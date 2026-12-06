@@ -1,11 +1,12 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
 import { normalizeWhatsappNumber } from '../utils/whatsappUtils';
+import { validateToppingOption, buildOrderItemPayload } from '../constants/orderDomain';
 
-describe('Halaman Formulir Catat Pesanan (Tasks 1-3)', () => {
+describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
   it('merender kerangka formulir Catat Pesanan dengan multi-item dan tanpa field harga', () => {
     render(
       <MemoryRouter initialEntries={['/admin/orders/new']}>
@@ -66,27 +67,66 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-3)', () => {
       </MemoryRouter>
     );
 
-    // Default: Takoyaki 10 pcs x 1 box = 10 pcs
     expect(screen.getByTestId('derived-qty-pcs-0')).toHaveTextContent('10 pcs');
 
-    // Ubah ukuran ke 15 pcs dan tambah jumlah box 2x (jadi 3 box -> 45 pcs)
     fireEvent.click(screen.getByRole('radio', { name: '15 pcs' }));
     fireEvent.click(screen.getByRole('button', { name: /Tambah jumlah box Item 1/i }));
     fireEvent.click(screen.getByRole('button', { name: /Tambah jumlah box Item 1/i }));
     expect(screen.getByTestId('derived-qty-pcs-0')).toHaveTextContent('45 pcs');
 
-    // Ganti produk ke Okonomiyaki -> ukuran terkunci 1 pcs, total pcs = 3 x 1 = 3 pcs
     fireEvent.click(screen.getByRole('radio', { name: 'Okonomiyaki' }));
     expect(screen.getByTestId('okonomiyaki-locked-size-0')).toHaveTextContent('1 pcs');
     expect(screen.queryByRole('radio', { name: '15 pcs' })).not.toBeInTheDocument();
     expect(screen.getByTestId('derived-qty-pcs-0')).toHaveTextContent('3 pcs');
 
-    // Validasi box_quantity <= 0 ditolak
     const boxInput = screen.getByRole('spinbutton', { name: /Jumlah box/i });
     fireEvent.change(boxInput, { target: { value: '0' } });
     fireEvent.blur(boxInput);
     expect(
       screen.getByText(/Jumlah box harus berupa bilangan bulat lebih dari 0/i)
     ).toBeInTheDocument();
+  });
+
+  it('menyediakan hanya 3 pilihan topping (Octopus, Keju, Campur) per baris item tanpa Polos/Sosis atau jumlah komponen', () => {
+    expect(validateToppingOption('OCTOPUS')).toBe('');
+    expect(validateToppingOption('KEJU')).toBe('');
+    expect(validateToppingOption('CAMPUR')).toBe('');
+    expect(validateToppingOption('POLOS')).not.toBe('');
+    expect(validateToppingOption('SOSIS')).not.toBe('');
+
+    const payload = buildOrderItemPayload({
+      product_type: 'TAKOYAKI',
+      box_quantity: 2,
+      pieces_per_box: 10,
+      topping_option: 'CAMPUR',
+    });
+    expect(payload).toEqual({
+      product_type: 'TAKOYAKI',
+      box_quantity: 2,
+      pieces_per_box: 10,
+      topping_option: 'CAMPUR',
+    });
+    expect(payload).not.toHaveProperty('order_item_toppings');
+
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText(/Polos/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Sosis/i)).not.toBeInTheDocument();
+
+    // Tambah baris item kedua dengan pilihan topping berbeda
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Baris Item/i }));
+
+    const row0 = screen.getByTestId('order-item-row-0');
+    const row1 = screen.getByTestId('order-item-row-1');
+
+    fireEvent.click(within(row0).getByRole('radio', { name: 'Campur' }));
+    fireEvent.click(within(row1).getByRole('radio', { name: 'Keju' }));
+
+    expect(screen.getByTestId('item-summary-bar-0')).toHaveTextContent(/topping_option: CAMPUR/i);
+    expect(screen.getByTestId('item-summary-bar-1')).toHaveTextContent(/topping_option: KEJU/i);
   });
 });

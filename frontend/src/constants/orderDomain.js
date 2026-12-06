@@ -131,3 +131,34 @@ export function validateProductAndBox(item) {
 
   return errors;
 }
+
+export const ALLOWED_TOPPING_KEYS = ['OCTOPUS', 'KEJU', 'CAMPUR'];
+
+export function validateToppingOption(toppingOption) {
+  if (!toppingOption || !ALLOWED_TOPPING_KEYS.includes(toppingOption)) {
+    return 'Pilih satu topping yang valid: Octopus, Keju, atau Campur.';
+  }
+  return '';
+}
+
+export function validateOrderItem(item) {
+  const errors = validateProductAndBox(item);
+  const toppingErr = validateToppingOption(item?.topping_option);
+  if (toppingErr) {
+    errors.topping_option = toppingErr;
+  }
+  return errors;
+}
+
+export function buildOrderItemPayload(item) {
+  const payload = {
+    product_type: item.product_type,
+    box_quantity: Number(item.box_quantity),
+    pieces_per_box: Number(item.pieces_per_box),
+    topping_option: item.topping_option,
+  };
+  if (item.notes && item.notes.trim()) {
+    payload.notes = item.notes.trim();
+  }
+  return payload;
+}

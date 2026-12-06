@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
 import ProductAndBoxSelector from '../components/orders/ProductAndBoxSelector';
+import ToppingOptionSelector from '../components/orders/ToppingOptionSelector';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
 import { validateCustomerName, validateCustomerWhatsapp } from '../utils/whatsappUtils';
 import {
@@ -11,7 +12,7 @@ import {
   PAYMENT_STATUS,
   createEmptyOrderItem,
   computeQtyPcs,
-  validateProductAndBox,
+  validateOrderItem,
 } from '../constants/orderDomain';
 
 export default function CreateOrderPage() {
@@ -32,7 +33,7 @@ export default function CreateOrderPage() {
         if (itemErrors[localId]) {
           setItemErrors((errs) => ({
             ...errs,
-            [localId]: validateProductAndBox(updated),
+            [localId]: validateOrderItem(updated),
           }));
         }
         return updated;
@@ -61,10 +62,14 @@ export default function CreateOrderPage() {
     updateItemField(localId, { box_quantity: nextBoxes });
   };
 
+  const handleToppingChange = (localId, nextTopping) => {
+    updateItemField(localId, { topping_option: nextTopping });
+  };
+
   const handleBlurBoxQuantity = (item) => {
     setItemErrors((prev) => ({
       ...prev,
-      [item.localId]: validateProductAndBox(item),
+      [item.localId]: validateOrderItem(item),
     }));
   };
 
@@ -137,7 +142,7 @@ export default function CreateOrderPage() {
     const whatsappError = validateCustomerWhatsapp(customerWhatsapp);
     const nextItemErrors = {};
     items.forEach((it) => {
-      nextItemErrors[it.localId] = validateProductAndBox(it);
+      nextItemErrors[it.localId] = validateOrderItem(it);
     });
     setTouchedFields((prev) => ({
       ...prev,
@@ -345,25 +350,12 @@ export default function CreateOrderPage() {
                       onBlurBoxQuantity={() => handleBlurBoxQuantity(item)}
                     />
 
-                    <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5 flex items-center justify-between">
-                      <div>
-                        <p className="text-[11px] font-semibold text-[#6F5A4A]">Pilihan Topping</p>
-                        <p className="text-[14px] font-bold text-[#2B1A10]">{toppingMeta.label}</p>
-                      </div>
-                      <span
-                        style={{
-                          backgroundColor: toppingMeta.bgColor,
-                          color: toppingMeta.textColor,
-                        }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold"
-                      >
-                        <span
-                          style={{ backgroundColor: toppingMeta.dotColor }}
-                          className="h-2 w-2 rounded-full"
-                        />
-                        {toppingMeta.label}
-                      </span>
-                    </div>
+                    <ToppingOptionSelector
+                      index={idx}
+                      item={item}
+                      error={itemErrors[item.localId]?.topping_option || ''}
+                      onChangeTopping={(top) => handleToppingChange(item.localId, top)}
+                    />
                   </div>
                 );
               })}
