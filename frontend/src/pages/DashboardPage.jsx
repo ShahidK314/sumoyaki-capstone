@@ -11,7 +11,11 @@ import {
 } from '../components/dashboard/DashboardCards';
 import { getMockDashboardData } from '../utils/mockDashboardService';
 
-export default function DashboardPage({ initialData = null, isLoading = false }) {
+export default function DashboardPage({
+  initialData = null,
+  isLoading = false,
+  onFilterChange = null,
+}) {
   const [month, setMonth] = useState('ALL');
   const [year, setYear] = useState('2026');
 
@@ -22,9 +26,20 @@ export default function DashboardPage({ initialData = null, isLoading = false })
     return getMockDashboardData({ month, year });
   }, [initialData, month, year]);
 
+  const handleMonthChange = (nextMonth) => {
+    setMonth(nextMonth);
+    onFilterChange?.({ month: nextMonth, year });
+  };
+
+  const handleYearChange = (nextYear) => {
+    setYear(nextYear);
+    onFilterChange?.({ month, year: nextYear });
+  };
+
   const handleReset = () => {
     setMonth('ALL');
     setYear('2026');
+    onFilterChange?.({ month: 'ALL', year: '2026' });
   };
 
   const summary = dashboardData?.summary || {};
@@ -42,13 +57,14 @@ export default function DashboardPage({ initialData = null, isLoading = false })
           <DashboardFilterBar
             month={month}
             year={year}
-            onMonthChange={setMonth}
-            onYearChange={setYear}
+            onMonthChange={handleMonthChange}
+            onYearChange={handleYearChange}
             onReset={handleReset}
           />
 
           <div
             data-testid="dashboard-bento-grid"
+            data-active-period={`${month}-${year}`}
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
           >
             {/* Row 1: Rekap Permintaan (2 cols) + Status Pembayaran (1 col) */}
