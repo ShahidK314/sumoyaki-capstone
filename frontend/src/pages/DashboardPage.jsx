@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import AdminShell from '../components/layout/AdminShell';
 import {
   DashboardFilterBar,
@@ -10,7 +10,10 @@ import {
   WeeklyTrendCard,
 } from '../components/dashboard/DashboardCards';
 import { DashboardEmptyState, DashboardErrorState } from '../components/dashboard/DashboardStates';
+import { fetchDashboardAnalytics } from '../api/dashboardApi';
 import { getMockDashboardData } from '../utils/mockDashboardService';
+
+const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 
 export default function DashboardPage({
   initialData = null,
@@ -18,16 +21,55 @@ export default function DashboardPage({
   error = null,
   onRetry = null,
   onFilterChange = null,
+  useApi = DEFAULT_USE_API,
 }) {
   const [month, setMonth] = useState('ALL');
   const [year, setYear] = useState('2026');
+  const [apiData, setApiData] = useState(null);
+  const [apiLoading, setApiLoading] = useState(false);
+  const [apiError, setApiError] = useState(null);
+
+  const shouldFetchFromApi = Boolean(useApi) && !initialData && !error;
+
+  const loadAnalytics = useCallback(
+    async (activeFilters) => {
+      if (!shouldFetchFromApi) return;
+      setApiLoading(true);
+      setApiError(null);
+      try {
+        const result = await fetchDashboardAnalytics(activeFilters);
+        setApiData(result);
+      } catch (err) {
+        setApiError(
+          err?.normalized || {
+            status: err?.response?.status || null,
+            code: err?.response?.data?.error?.code || err?.code || 'ANALYTICS_UNAVAILABLE',
+            message:
+              err?.response?.data?.error?.message ||
+              err?.message ||
+              'Layanan analisis tidak tersedia.',
+          }
+        );
+      } finally {
+        setApiLoading(false);
+      }
+    },
+    [shouldFetchFromApi]
+  );
+
+  useEffect(() => {
+    loadAnalytics({ month, year });
+  }, [loadAnalytics, month, year]);
 
   const dashboardData = useMemo(() => {
     if (initialData) {
       return initialData;
     }
+    if (shouldFetchFromApi) {
+      return apiData;
+    }
     return getMockDashboardData({ month, year });
-  }, [initialData, month, year]);
+  }, [initialData, shouldFetchFromApi, apiData, month, year]);
 
   const handleMonthChange = (nextMonth) => {
     setMonth(nextMonth);
@@ -51,11 +93,14 @@ export default function DashboardPage({
     : [];
   const okonomiyaki = dashboardData?.okonomiyaki || {};
 
+  const effectiveLoading = isLoading || apiLoading;
+  const effectiveError = error || apiError;
+  const handleEffectiveRetry = onRetry || (() => loadAnalytics({ month, year }));
   const isEmpty = Boolean(dashboardData?.meta?.empty);
 
   return (
     <AdminShell title="Halo, Admin" subtitle="Ringkasan permintaan Sumoyaki">
-      {isLoading ? (
+      {effectiveLoading ? (
         <DashboardSkeleton />
       ) : (
         <div className="space-y-4">
@@ -67,8 +112,8 @@ export default function DashboardPage({
             onReset={handleReset}
           />
 
-          {error ? (
-            <DashboardErrorState error={error} onRetry={onRetry} />
+          {effectiveError ? (
+            <DashboardErrorState error={effectiveError} onRetry={handleEffectiveRetry} />
           ) : isEmpty ? (
             <DashboardEmptyState onReset={handleReset} />
           ) : (
