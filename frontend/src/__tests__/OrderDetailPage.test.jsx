@@ -15,8 +15,8 @@ describe('Halaman Detail Pesanan (Data Tiruan)', () => {
     expect(screen.getByRole('heading', { name: 'Rina Maharani' })).toBeInTheDocument();
     expect(screen.getByText('081200001201')).toBeInTheDocument();
     expect(screen.getByText('SMY-20261206-K3M9QX')).toBeInTheDocument();
-    expect(screen.getByText('Diproses')).toBeInTheDocument();
-    expect(screen.getByText('Belum Dibayar')).toBeInTheDocument();
+    expect(screen.getAllByText('Diproses').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Belum Dibayar').length).toBeGreaterThanOrEqual(1);
 
     const item0 = screen.getByTestId('detail-item-0');
     expect(within(item0).getByText('Takoyaki')).toBeInTheDocument();

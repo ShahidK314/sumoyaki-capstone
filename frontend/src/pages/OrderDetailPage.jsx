@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
+import OrderStatusDetailSection from '../components/orders/OrderStatusDetailSection';
 import { PaymentBadge, StatusBadge, ToppingChip } from '../components/orders/OrderCard';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
 import { PAYMENT_STATUS, PRODUCTS, computeQtyPcs } from '../constants/orderDomain';
@@ -211,6 +212,8 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
                 </div>
               </div>
             </section>
+
+            <OrderStatusDetailSection order={order} />
           </div>
 
           <div className="space-y-5">

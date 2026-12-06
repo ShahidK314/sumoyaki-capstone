@@ -12,6 +12,7 @@ export function AppRoutes() {
       <Route path="/admin/orders" element={<OrdersPage />} />
       <Route path="/admin/orders/new" element={<CreateOrderPage />} />
       <Route path="/admin/orders/:orderCode" element={<OrderDetailPage />} />
+      <Route path="/admin/orders/:orderCode/status" element={<OrderDetailPage />} />
       <Route path="/admin/orders/:orderCode/edit" element={<EditOrderPage />} />
       <Route path="/admin/daftar-pesanan" element={<Navigate to="/admin/orders" replace />} />
       <Route path="/admin/catat-pesanan" element={<Navigate to="/admin/orders/new" replace />} />
