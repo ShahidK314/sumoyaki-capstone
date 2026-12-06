@@ -3,6 +3,14 @@ import { normalizeWhatsappNumber, isValidIndonesianWhatsapp } from '../utils/wha
 
 export const PRODUCT_TYPES = ['TAKOYAKI', 'OKONOMIYAKI'];
 export const TOPPING_OPTIONS = ['OCTOPUS', 'KEJU', 'CAMPUR'];
+export const ORDER_STATUSES = ['DIPROSES', 'SELESAI', 'DIBATALKAN'];
+export const PAYMENT_STATUSES = ['BELUM_DIBAYAR', 'LUNAS'];
+export const ALLOWED_SORT_OPTIONS = [
+  'created_at:desc',
+  'created_at:asc',
+  'fulfillment_date:asc',
+  'fulfillment_date:desc',
+];
 export const ALLOWED_PIECES_BY_PRODUCT = {
   TAKOYAKI: [5, 10, 15],
   OKONOMIYAKI: [1],
@@ -99,6 +107,67 @@ export const createOrderBodySchema = Joi.object({
     'any.required': 'Daftar item pesanan wajib diisi.',
   }),
 }).unknown(false);
+
+export const listOrdersQuerySchema = Joi.object({
+  q: Joi.string().trim().max(100).allow('').optional(),
+  status: Joi.string()
+    .valid(...ORDER_STATUSES)
+    .allow('')
+    .optional()
+    .messages({
+      'any.only': 'Filter status harus DIPROSES, SELESAI, atau DIBATALKAN.',
+    }),
+  payment_status: Joi.string()
+    .valid(...PAYMENT_STATUSES)
+    .allow('')
+    .optional()
+    .messages({
+      'any.only': 'Filter payment_status harus BELUM_DIBAYAR atau LUNAS.',
+    }),
+  fulfillment_date_from: Joi.string().trim().allow('').optional().custom((value, helpers) => {
+    if (!value) return value;
+    return isoDateValidator(value, helpers);
+  }).messages({
+    'any.invalid': 'fulfillment_date_from harus berupa tanggal kalender YYYY-MM-DD yang valid.',
+  }),
+  fulfillment_date_to: Joi.string().trim().allow('').optional().custom((value, helpers) => {
+    if (!value) return value;
+    return isoDateValidator(value, helpers);
+  }).messages({
+    'any.invalid': 'fulfillment_date_to harus berupa tanggal kalender YYYY-MM-DD yang valid.',
+  }),
+  page: Joi.number().integer().min(1).default(1).messages({
+    'number.base': 'page harus berupa angka bulat.',
+    'number.integer': 'page harus berupa angka bulat.',
+    'number.min': 'page minimal 1.',
+  }),
+  per_page: Joi.number().integer().min(1).max(100).default(20).messages({
+    'number.base': 'per_page harus berupa angka bulat.',
+    'number.integer': 'per_page harus berupa angka bulat.',
+    'number.min': 'per_page minimal 1.',
+    'number.max': 'per_page maksimal 100.',
+  }),
+  sort: Joi.string()
+    .valid(...ALLOWED_SORT_OPTIONS)
+    .default('created_at:desc')
+    .messages({
+      'any.only': 'Parameter sort tidak valid.',
+    }),
+})
+  .custom((query, helpers) => {
+    if (
+      query.fulfillment_date_from &&
+      query.fulfillment_date_to &&
+      query.fulfillment_date_from > query.fulfillment_date_to
+    ) {
+      return helpers.message(
+        'Rentang tanggal tidak valid: fulfillment_date_from tidak boleh melebihi fulfillment_date_to.',
+        { path: ['fulfillment_date_to'] }
+      );
+    }
+    return query;
+  })
+  .unknown(false);
 
 function formatPath(pathArr) {
   if (!Array.isArray(pathArr) || pathArr.length === 0) return 'body';

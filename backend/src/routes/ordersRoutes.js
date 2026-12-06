@@ -1,6 +1,10 @@
 import { Router } from 'express';
-import { createOrderBodySchema, validateRequest } from '../validators/orderValidator.js';
-import { createOrder } from '../services/orderService.js';
+import {
+  createOrderBodySchema,
+  listOrdersQuerySchema,
+  validateRequest,
+} from '../validators/orderValidator.js';
+import { createOrder, listOrders } from '../services/orderService.js';
 
 export function createOrdersRouter({ db, requireAdmin }) {
   const router = Router();
@@ -19,6 +23,16 @@ export function createOrdersRouter({ db, requireAdmin }) {
           }
           return next();
         };
+
+  // API-05 — GET /api/v1/orders (list orders with search, filters, sorting, and pagination)
+  router.get('/', authGuard, validateRequest({ query: listOrdersQuerySchema }), async (req, res, next) => {
+    try {
+      const result = await listOrders(db, req.query);
+      return res.status(200).json(result);
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   // API-04 — POST /api/v1/orders (manual order creation only)
   router.post('/', authGuard, validateRequest({ body: createOrderBodySchema }), async (req, res, next) => {

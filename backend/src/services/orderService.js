@@ -161,3 +161,99 @@ export async function getOrderById(db, orderId) {
     })),
   };
 }
+
+function formatTitleCase(value) {
+  if (!value || typeof value !== 'string') return '';
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}
+
+export function formatItemSummary(items = []) {
+  if (!Array.isArray(items) || items.length === 0) return '';
+  return items
+    .map(
+      (it) =>
+        `${it.box_quantity} box ${formatTitleCase(it.product_type)} (${formatTitleCase(it.topping_option)})`
+    )
+    .join(', ');
+}
+
+/**
+ * List orders with search, filters, sorting, and pagination (API-05).
+ */
+export async function listOrders(db, query = {}) {
+  if (!db || !db.order || typeof db.order.findMany !== 'function' || typeof db.order.count !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  const page = Number(query.page) || 1;
+  const perPage = Number(query.per_page) || 20;
+  const sort = query.sort || 'created_at:desc';
+  const [sortField, sortDir] = sort.split(':');
+
+  const where = {};
+  if (query.q && query.q.trim()) {
+    const keyword = query.q.trim();
+    where.OR = [
+      { customer_name: { contains: keyword, mode: 'insensitive' } },
+      { order_code: { contains: keyword, mode: 'insensitive' } },
+    ];
+  }
+  if (query.status) {
+    where.status = query.status;
+  }
+  if (query.payment_status) {
+    where.payment_status = query.payment_status;
+  }
+  if (query.fulfillment_date_from || query.fulfillment_date_to) {
+    where.fulfillment_date = {};
+    if (query.fulfillment_date_from) {
+      where.fulfillment_date.gte = new Date(`${query.fulfillment_date_from}T00:00:00.000Z`);
+    }
+    if (query.fulfillment_date_to) {
+      where.fulfillment_date.lte = new Date(`${query.fulfillment_date_to}T00:00:00.000Z`);
+    }
+  }
+
+  const skip = (page - 1) * perPage;
+  const orderBy = { [sortField]: sortDir === 'asc' ? 'asc' : 'desc' };
+
+  try {
+    const [orders, total] = await Promise.all([
+      db.order.findMany({
+        where,
+        orderBy,
+        skip,
+        take: perPage,
+        include: { items: true },
+      }),
+      db.order.count({ where }),
+    ]);
+
+    return {
+      data: orders.map((order) => ({
+        id: order.id,
+        order_code: order.order_code,
+        customer_name: order.customer_name,
+        status: order.status,
+        payment_status: order.payment_status,
+        fulfillment_date:
+          order.fulfillment_date instanceof Date
+            ? order.fulfillment_date.toISOString().slice(0, 10)
+            : order.fulfillment_date,
+        item_summary: formatItemSummary(order.items),
+        created_at:
+          order.created_at instanceof Date ? order.created_at.toISOString() : order.created_at,
+      })),
+      meta: {
+        page,
+        per_page: perPage,
+        total,
+      },
+    };
+  } catch (err) {
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+}
