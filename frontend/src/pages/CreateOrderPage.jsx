@@ -52,6 +52,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
   );
   const uncertainFields = resolvedDraft?.uncertain_fields || [];
   const rawChatText = resolvedDraft?.raw_text || '';
+  const fallbackReason = resolvedDraft?.fallback_reason || '';
   const [fieldErrors, setFieldErrors] = useState({});
   const [itemErrors, setItemErrors] = useState({});
   const [touchedFields, setTouchedFields] = useState({});
@@ -411,6 +412,31 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
                   </button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {rawChatText.trim() && (
+            <div
+              data-testid="manual-fallback-raw-chat"
+              className="rounded-xl border border-[#F4B63F] bg-[#FFF8E1] p-4 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[12px] font-bold uppercase tracking-wider text-[#7A4E00] inline-flex items-center gap-1.5">
+                  <Icon name="spark" size={14} />
+                  Referensi Teks Chat WhatsApp
+                </p>
+                {fallbackReason && (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white border border-[#F4B63F] text-[11px] font-bold text-[#7A4E00]">
+                    {fallbackReason}
+                  </span>
+                )}
+              </div>
+              <p className="text-[13px] text-[#2B1A10] bg-white/80 rounded-lg border border-[#F4B63F]/50 p-3 whitespace-pre-wrap break-words">
+                {rawChatText}
+              </p>
+              <p className="text-[11px] text-[#7A4E00]">
+                Teks chat tetap dipertahankan agar Anda dapat mencatat pesanan secara manual tanpa mengetik ulang dari awal.
+              </p>
             </div>
           )}
 

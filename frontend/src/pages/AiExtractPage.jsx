@@ -446,7 +446,12 @@ export default function AiExtractPage({
                 </button>
                 <Link
                   to="/admin/orders/new"
-                  state={{ initialDraft: { raw_text: rawText } }}
+                  state={{
+                    initialDraft: {
+                      raw_text: rawText,
+                      fallback_reason: extractError.title,
+                    },
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#AE3024] text-white text-[12px] font-bold hover:bg-[#8F241A]"
                 >
                   <Icon name="edit" size={14} />

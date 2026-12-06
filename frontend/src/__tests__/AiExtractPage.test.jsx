@@ -1,9 +1,10 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppRoutes } from '../App';
 import AiExtractPage from '../pages/AiExtractPage';
+import CreateOrderPage from '../pages/CreateOrderPage';
 
 describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
   beforeEach(() => {
@@ -338,5 +339,44 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
       screen.queryByRole('button', { name: /Konfirmasi & Simpan Pesanan/i })
     ).not.toBeInTheDocument();
     expect(confirmSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('mengarahkan ke formulir manual tanpa kehilangan teks saat AI gagal kuota (429) dan tetap bisa simpan pesanan', async () => {
+    const failingExtractor = vi.fn().mockRejectedValue({ response: { status: 429 } });
+    const chatText =
+      'Kak pesan takoyaki isi 10 2 box topping octopus atas nama Sari WA 081299998888 untuk 2026-12-15';
+
+    render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <Routes>
+          <Route path="/admin/ai-extract" element={<AiExtractPage onExtract={failingExtractor} />} />
+          <Route path="/admin/orders/new" element={<CreateOrderPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const textarea = screen.getByLabelText(/Teks Percakapan WhatsApp/i);
+    fireEvent.change(textarea, { target: { value: chatText } });
+    fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Kuota layanan AI sedang penuh/i);
+
+    fireEvent.click(screen.getByRole('link', { name: /Lanjut ke Formulir Manual/i }));
+
+    // Halaman Catat Pesanan tampil dengan teks chat asli terjaga
+    expect(screen.getAllByRole('heading', { name: /Catat Pesanan/i }).length).toBeGreaterThan(0);
+    const fallbackBox = screen.getByTestId('manual-fallback-raw-chat');
+    expect(fallbackBox).toHaveTextContent(chatText);
+    expect(fallbackBox).toHaveTextContent(/Kuota layanan AI sedang penuh/i);
+
+    // Formulir manual tetap berfungsi penuh untuk menyimpan pesanan
+    fireEvent.change(screen.getByLabelText(/Nama Pelanggan/i), { target: { value: 'Sari' } });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), { target: { value: '081299998888' } });
+    fireEvent.change(screen.getByLabelText(/Tanggal Pemenuhan/i), { target: { value: '2026-12-15' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+
+    expect(await screen.findByTestId('mock-order-code')).toHaveTextContent(
+      /^SMY-20261215-[A-Z0-9]{6}$/
+    );
   });
 });
