@@ -7,7 +7,7 @@ export function errorHandler(err, _req, res, _next) {
   // Never leak stack traces, SQL/Prisma details, or PII in API responses (NFR-13, NFR-16, DP-09)
   const isSafeClientError = statusCode >= 400 && statusCode < 500;
   const safeMessage =
-    isSafeClientError || statusCode === 503
+    isSafeClientError || statusCode === 503 || err?.exposeMessage
       ? redactPii(err.message || 'Permintaan tidak dapat diproses.')
       : 'Terjadi kesalahan internal pada server. Silakan coba beberapa saat lagi.';
 
@@ -17,6 +17,10 @@ export function errorHandler(err, _req, res, _next) {
       message: safeMessage,
     },
   };
+
+  if (err?.fallbackToManual) {
+    body.error.fallback_to_manual = true;
+  }
 
   if (Array.isArray(err?.details) && err.details.length > 0) {
     body.error.details = err.details;

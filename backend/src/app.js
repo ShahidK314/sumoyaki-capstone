@@ -2,6 +2,7 @@ import express from 'express';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createOrdersRouter } from './routes/ordersRoutes.js';
 import { createAnalyticsRouter, createDashboardRouter } from './routes/analyticsRoutes.js';
+import { createAiRouter } from './routes/aiRoutes.js';
 import { createSessionMiddleware } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -10,6 +11,8 @@ export function createApp({
   sessionStore = null,
   requireAdmin = null,
   attachSession = null,
+  envConfig = null,
+  fetchImpl = globalThis.fetch,
 } = {}) {
   const app = express();
 
@@ -30,6 +33,7 @@ export function createApp({
   app.use('/api/v1/orders', createOrdersRouter({ db, requireAdmin }));
   app.use('/api/v1/dashboard', createDashboardRouter({ db, requireAdmin }));
   app.use('/api/v1/analytics', createAnalyticsRouter({ db, requireAdmin }));
+  app.use('/api/v1/ai', createAiRouter({ db, requireAdmin, envConfig, fetchImpl }));
 
   app.use(errorHandler);
   return app;
