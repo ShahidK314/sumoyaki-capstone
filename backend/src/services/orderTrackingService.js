@@ -53,24 +53,21 @@ export function serializeTrackedOrder(order) {
 }
 
 /**
- * Memverifikasi kode pesanan dan nomor WhatsApp secara baca-saja (API-10).
- * Seluruh kegagalan verifikasi mengembalikan 401 TRACKING_VERIFICATION_FAILED yang identik.
+ * Mengambil record pesanan baca-saja dari database berdasarkan order_code.
+ * Hanya memilih kolom yang dibutuhkan untuk verifikasi dan tampilan pelanggan (tanpa operasi tulis).
  */
-export async function verifyOrderTracking(db, { orderCode, customerWhatsapp }) {
+export async function fetchReadOnlyOrderRecord(db, orderCode) {
   if (!db || !db.order || typeof db.order.findUnique !== 'function') {
     throw new ServiceUnavailableError();
   }
 
   const normalizedCode = String(orderCode || '').trim().toUpperCase();
-  const normalizedWhatsapp = normalizeWhatsappNumber(customerWhatsapp);
-
-  if (!normalizedCode || !normalizedWhatsapp) {
-    throw new TrackingVerificationError();
+  if (!normalizedCode) {
+    return null;
   }
 
-  let order;
   try {
-    order = await db.order.findUnique({
+    return await db.order.findUnique({
       where: { order_code: normalizedCode },
       select: {
         order_code: true,
@@ -96,7 +93,29 @@ export async function verifyOrderTracking(db, { orderCode, customerWhatsapp }) {
     }
     throw err;
   }
+}
 
+/**
+ * Mengembalikan detail pesanan baca-saja yang sudah disanitasi untuk pelanggan.
+ */
+export async function getReadOnlyOrderDetail(db, orderCode) {
+  const order = await fetchReadOnlyOrderRecord(db, orderCode);
+  return order ? serializeTrackedOrder(order) : null;
+}
+
+/**
+ * Memverifikasi kode pesanan dan nomor WhatsApp secara baca-saja (API-10).
+ * Seluruh kegagalan verifikasi mengembalikan 401 TRACKING_VERIFICATION_FAILED yang identik.
+ */
+export async function verifyOrderTracking(db, { orderCode, customerWhatsapp }) {
+  const normalizedCode = String(orderCode || '').trim().toUpperCase();
+  const normalizedWhatsapp = normalizeWhatsappNumber(customerWhatsapp);
+
+  if (!normalizedCode || !normalizedWhatsapp) {
+    throw new TrackingVerificationError();
+  }
+
+  const order = await fetchReadOnlyOrderRecord(db, normalizedCode);
   if (!order) {
     throw new TrackingVerificationError();
   }
