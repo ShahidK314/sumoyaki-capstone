@@ -16,7 +16,19 @@ ALLOWED_TAKOYAKI_SIZES = (5, 10, 15)
 
 
 class ExtractionRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra={
+            "example": {
+                "request_id": "550e8400-e29b-41d4-a716-446655440000",
+                "raw_text": "Halo kak, saya [NAMA_1] pesan takoyaki 2 box isi 10 campur untuk besok sore ya",
+                "privacy_mode": "MASKED",
+                "prompt_version": "v1.0.0",
+                "model_config_id": "default",
+                "locale": "id-ID",
+            }
+        },
+    )
 
     request_id: str | None = Field(default=None, max_length=128)
     raw_text: str = Field(..., min_length=1, max_length=MAX_RAW_TEXT_LENGTH)
@@ -68,9 +80,76 @@ class ModelInfo(BaseModel):
 
 
 class ExtractionResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "extraction": {
+                    "customer_name": None,
+                    "customer_whatsapp": None,
+                    "fulfillment_date": "2026-12-07",
+                    "notes": "",
+                    "items": [
+                        {
+                            "product_type": "TAKOYAKI",
+                            "box_quantity": 2,
+                            "pieces_per_box": 10,
+                            "qty_pcs": 20,
+                            "topping_option": "CAMPUR",
+                        }
+                    ],
+                },
+                "uncertain_fields": ["customer_name", "customer_whatsapp", "fulfillment_time"],
+                "missing_fields": ["customer_whatsapp"],
+                "model_info": {
+                    "provider": "google-gemini-developer-api",
+                    "model": "gemini-2.5-flash",
+                    "prompt_version": "v1.0.0",
+                },
+                "warnings": ["Jam tidak disimpan; hanya tanggal yang dicatat."],
+                "latency_ms": 1420,
+            }
+        }
+    )
+
     extraction: ExtractionData
     uncertain_fields: list[str]
     missing_fields: list[str]
     model_info: ModelInfo
     warnings: list[str]
     latency_ms: int
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+    details: list[dict[str, str | None]] | None = None
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail
+
+
+class HealthData(BaseModel):
+    status: Literal["ok"]
+    service: str
+    gemini_configured: bool
+    model: str
+
+
+class HealthResponse(BaseModel):
+    data: HealthData
+
+
+class ActiveModelInfo(BaseModel):
+    provider: str
+    model: str
+    prompt_version: str
+    timeout_seconds: int
+
+
+class ModelsData(BaseModel):
+    active_model: ActiveModelInfo
+
+
+class ModelsResponse(BaseModel):
+    data: ModelsData
