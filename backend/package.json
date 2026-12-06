@@ -6,14 +6,21 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "node -e \"import('./src/config/env.js').then(() => console.log('env config syntax ok'))\""
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate",
+    "build": "prisma generate && npm run check",
+    "check": "node -e \"import('./src/config/env.js').then(() => import('./src/db/prisma.js')).then(() => console.log('backend config & prisma ok'))\""
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "joi": "^17.13.3"
+    "joi": "^17.13.3",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "prisma": "^7.10.1",
     "supertest": "^7.0.0",
     "vitest": "^3.0.5"
   }

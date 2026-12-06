@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  DIPROSES
+  SELESAI
+  DIBATALKAN
+}
+
+enum PaymentStatus {
+  BELUM_DIBAYAR
+  LUNAS
+}
+
+enum OrderSource {
+  MANUAL
+  AI
+}
+
+enum ProductType {
+  TAKOYAKI
+  OKONOMIYAKI
+}
+
+enum ToppingOption {
+  OCTOPUS
+  KEJU
+  CAMPUR
+}
+
+enum AiDraftStatus {
+  PENDING
+  CONFIRMED
+  DISCARDED
+}
+
+model AdminUser {
+  id            String              @id @default(uuid()) @db.Uuid
+  name          String
+  email         String              @unique
+  password_hash String
+  created_at    DateTime            @default(now())
+  updated_at    DateTime            @updatedAt
+  orders        Order[]
+  status_logs   OrderStatusLog[]
+  ai_drafts     AiExtractionDraft[]
+
+  @@map("admin_users")
+}
+
+model Order {
+  id                   String              @id @default(uuid()) @db.Uuid
+  order_code           String              @unique
+  customer_name        String
+  customer_whatsapp    String
+  status               OrderStatus         @default(DIPROSES)
+  payment_status       PaymentStatus       @default(BELUM_DIBAYAR)
+  fulfillment_date     DateTime            @db.Date
+  source               OrderSource         @default(MANUAL)
+  notes                String?
+  created_by_admin_id  String?             @db.Uuid
+  created_at           DateTime            @default(now())
+  updated_at           DateTime            @updatedAt
+  created_by_admin     AdminUser?          @relation(fields: [created_by_admin_id], references: [id], onDelete: SetNull)
+  items                OrderItem[]
+  status_logs          OrderStatusLog[]
+  confirmed_from_draft AiExtractionDraft?
+
+  @@index([status])
+  @@index([fulfillment_date])
+  @@index([created_at])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String        @id @default(uuid()) @db.Uuid
+  order_id       String        @db.Uuid
+  product_type   ProductType
+  box_quantity   Int
+  pieces_per_box Int
+  topping_option ToppingOption
+  notes          String?
+  created_at     DateTime      @default(now())
+  order          Order         @relation(fields: [order_id], references: [id], onDelete: Cascade)
+
+  @@index([order_id])
+  @@map("order_items")
+}
+
+model OrderStatusLog {
+  id                  String       @id @default(uuid()) @db.Uuid
+  order_id            String       @db.Uuid
+  previous_status     OrderStatus?
+  new_status          OrderStatus
+  changed_by_admin_id String?      @db.Uuid
+  changed_at          DateTime     @default(now())
+  notes               String?
+  order               Order        @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  changed_by_admin    AdminUser?   @relation(fields: [changed_by_admin_id], references: [id], onDelete: SetNull)
+
+  @@index([order_id])
+  @@map("order_status_logs")
+}
+
+model AiExtractionDraft {
+  id                       String        @id @default(uuid()) @db.Uuid
+  raw_text                 String
+  raw_text_retention_until DateTime?
+  extracted_data           Json
+  uncertain_fields         Json
+  model_info               String?
+  status                   AiDraftStatus @default(PENDING)
+  confirmed_at             DateTime?
+  discarded_at             DateTime?
+  extraction_meta          Json?
+  created_by_admin_id      String?       @db.Uuid
+  confirmed_order_id       String?       @unique @db.Uuid
+  created_at               DateTime      @default(now())
+  updated_at               DateTime      @updatedAt
+  created_by_admin         AdminUser?    @relation(fields: [created_by_admin_id], references: [id], onDelete: SetNull)
+  confirmed_order          Order?        @relation(fields: [confirmed_order_id], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("ai_extraction_drafts")
+}
