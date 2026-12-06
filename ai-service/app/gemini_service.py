@@ -39,6 +39,50 @@ ATURAN DOMAIN WAJIB:
    - Jika tanggal tidak disebutkan atau masih relatif tanpa kepastian, set `null` (atau tandai di `uncertain_fields` dan `missing_fields`).
 5. JANGAN PERNAH mengarang data pelanggan, nomor WhatsApp, produk, atau harga. Tidak ada field harga (`price_per_box`, `total_price`).
 6. Setiap field yang kosong, ambigu, atau ragu wajib dicantumkan di `uncertain_fields` (dan `missing_fields` bila kosong).
+7. JANGAN pernah menyertakan field `topping_mode`, `topping_type`, `topping_components`, atau `order_item_toppings`.
+
+CONTOH FEW-SHOT:
+Contoh 1 (Menyebut "campur" dan jam):
+Input: "Halo kak, saya Rina (081234567890) mau pesan Takoyaki 2 box isi 10 topping campur buat besok tanggal 2026-12-10 jam 4 sore."
+Output JSON:
+{
+  "customer_name": "Rina",
+  "customer_whatsapp": "081234567890",
+  "fulfillment_date": "2026-12-10",
+  "notes": "",
+  "items": [
+    {
+      "product_type": "TAKOYAKI",
+      "box_quantity": 2,
+      "pieces_per_box": 10,
+      "topping_option": "CAMPUR"
+    }
+  ],
+  "uncertain_fields": ["fulfillment_time"],
+  "missing_fields": [],
+  "warnings": ["Penyebutan jam (jam 4 sore) tidak disimpan ke database; hanya tanggal yang dicatat."]
+}
+
+Contoh 2 (Okonomiyaki & data kurang lengkap):
+Input: "Kak pesan okonomiyaki 1 box keju ya, nanti kabari lagi"
+Output JSON:
+{
+  "customer_name": null,
+  "customer_whatsapp": null,
+  "fulfillment_date": null,
+  "notes": "",
+  "items": [
+    {
+      "product_type": "OKONOMIYAKI",
+      "box_quantity": 1,
+      "pieces_per_box": 1,
+      "topping_option": "KEJU"
+    }
+  ],
+  "uncertain_fields": ["customer_name", "customer_whatsapp", "fulfillment_date"],
+  "missing_fields": ["customer_name", "customer_whatsapp", "fulfillment_date"],
+  "warnings": ["Nama pelanggan, nomor WhatsApp, dan tanggal pemenuhan belum tersedia."]
+}
 """
 
 

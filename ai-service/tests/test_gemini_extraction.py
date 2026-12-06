@@ -100,6 +100,10 @@ class TestGeminiExtractionEndpoint(unittest.TestCase):
         self.assertEqual(body["model_info"]["model"], "gemini-2.5-flash")
         self.assertEqual(body["model_info"]["prompt_version"], "v1.0.0-test")
         self.assertIn("customer_whatsapp", body["uncertain_fields"])
+        self.assertIn("fulfillment_time", body["uncertain_fields"])
+        system_prompt = fake_client.models.last_call["config"].system_instruction
+        self.assertIn("CONTOH FEW-SHOT", system_prompt)
+        self.assertIn("CAMPUR", system_prompt)
 
     def test_rejects_forbidden_price_or_component_fields_from_gemini(self):
         bad_payload = {
