@@ -217,4 +217,34 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.getByText(/^Belum disimpan$/i)).toBeInTheDocument();
     expect(screen.getByText('Keju')).toBeInTheDocument();
   });
+
+  it('menandai field ragu dalam daftar periksa interaktif dan mengurangi tanda setelah dikoreksi', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    // Contoh default memiliki 3 field ragu: fulfillment_date, fulfillment_time, items[1].topping_option
+    const checklist = screen.getByTestId('uncertain-fields-checklist');
+    expect(checklist).toHaveTextContent(/Tanggal Pemenuhan/i);
+    expect(checklist).toHaveTextContent(/Penyebutan Jam/i);
+    expect(checklist).toHaveTextContent(/Item #2: Pilihan Topping/i);
+    expect(screen.getByText(/3 field perlu Anda periksa/i)).toBeInTheDocument();
+
+    // Centang Penyebutan Jam pada daftar periksa -> sisa berkurang menjadi 2
+    const checkboxes = checklist.querySelectorAll('input[type="checkbox"]');
+    expect(checkboxes.length).toBe(3);
+    fireEvent.click(checkboxes[1]);
+    expect(screen.getByText(/2 field perlu Anda periksa/i)).toBeInTheDocument();
+
+    // Lengkapi topping Item #2 melalui Koreksi Draft -> Item #2: Pilihan Topping hilang dari daftar
+    fireEvent.click(screen.getByRole('button', { name: /Lengkapi Draft/i }));
+    const kejuRadios = screen.getAllByRole('radio', { name: /Keju/i });
+    fireEvent.click(kejuRadios[1]);
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Koreksi Draft/i }));
+
+    const updatedChecklist = screen.getByTestId('uncertain-fields-checklist');
+    expect(updatedChecklist).not.toHaveTextContent(/Item #2: Pilihan Topping/i);
+  });
 });

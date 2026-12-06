@@ -4,6 +4,7 @@ import AdminShell from '../components/layout/AdminShell';
 import AiDraftResultPanel from '../components/orders/AiDraftResultPanel';
 import AiDraftCorrectionForm from '../components/orders/AiDraftCorrectionForm';
 import { Icon } from '../components/icons/SumoyakiIcons';
+import { PRODUCTS } from '../constants/orderDomain';
 import {
   MAX_CHAT_LENGTH,
   MOCK_CHAT_PRESETS,
@@ -35,6 +36,7 @@ export default function AiExtractPage({
   const [processStatus, setProcessStatus] = useState('idle');
   const [extractError, setExtractError] = useState(null);
   const [isEditingDraft, setIsEditingDraft] = useState(false);
+  const [checkedUncertainFields, setCheckedUncertainFields] = useState([]);
 
   useEffect(() => {
     savePersistedQuickInput({ rawText, draftResult, activeStep });
@@ -66,6 +68,7 @@ export default function AiExtractPage({
     try {
       const result = await onExtract(rawText);
       setDraftResult(result);
+      setCheckedUncertainFields([]);
       setProcessStatus('success');
       setActiveStep('review');
       setIsEditingDraft(false);
@@ -83,13 +86,27 @@ export default function AiExtractPage({
         if (field === 'customer_whatsapp' && correctedExtraction.customer_whatsapp) return false;
         if (field === 'fulfillment_date' && correctedExtraction.fulfillment_date) return false;
         if (field === 'items' && correctedExtraction.items.length > 0) return false;
-        const itemMatch = field.match(/^items\[(\d+)\]\.topping_option$/);
-        if (itemMatch) {
-          const idx = Number(itemMatch[1]);
+        const toppingMatch = field.match(/^items\[(\d+)\]\.topping_option$/);
+        if (toppingMatch) {
+          const idx = Number(toppingMatch[1]);
           if (correctedExtraction.items[idx]?.topping_option) return false;
+        }
+        const sizeMatch = field.match(/^items\[(\d+)\]\.pieces_per_box$/);
+        if (sizeMatch) {
+          const idx = Number(sizeMatch[1]);
+          const item = correctedExtraction.items[idx];
+          if (
+            item &&
+            PRODUCTS[item.product_type]?.allowedPiecesPerBox.includes(Number(item.pieces_per_box))
+          ) {
+            return false;
+          }
         }
         return true;
       });
+      setCheckedUncertainFields((prevChecked) =>
+        prevChecked.filter((field) => nextUncertain.includes(field))
+      );
       return {
         ...prev,
         status: 'DRAFT',
@@ -99,6 +116,12 @@ export default function AiExtractPage({
       };
     });
     setIsEditingDraft(false);
+  };
+
+  const handleToggleCheckedField = (field) => {
+    setCheckedUncertainFields((prev) =>
+      prev.includes(field) ? prev.filter((item) => item !== field) : [...prev, field]
+    );
   };
 
   const handleExtract = (e) => {
@@ -334,7 +357,13 @@ export default function AiExtractPage({
               onCancel={() => setIsEditingDraft(false)}
             />
           ) : (
-            <AiDraftResultPanel draftResult={draftResult} rawText={rawText} />
+            <AiDraftResultPanel
+              draftResult={draftResult}
+              rawText={rawText}
+              checkedFields={checkedUncertainFields}
+              onToggleCheckedField={handleToggleCheckedField}
+              onEditDraft={() => setIsEditingDraft(true)}
+            />
           )}
         </section>
       </div>
