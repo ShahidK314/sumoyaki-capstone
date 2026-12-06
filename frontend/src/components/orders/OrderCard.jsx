@@ -14,6 +14,7 @@ export function StatusBadge({ status }) {
   const meta = ORDER_STATUS[status] || ORDER_STATUS.DIPROSES;
   return (
     <span
+      aria-label={`Status pesanan: ${meta.label}`}
       style={{ backgroundColor: meta.bgColor, color: meta.textColor }}
       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold"
     >
@@ -31,6 +32,7 @@ export function PaymentBadge({ paymentStatus }) {
   const meta = PAYMENT_STATUS[paymentStatus] || PAYMENT_STATUS.BELUM_DIBAYAR;
   return (
     <span
+      aria-label={`Status pembayaran: ${meta.label}`}
       style={{ backgroundColor: meta.bgColor, color: meta.textColor }}
       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold"
     >
@@ -142,12 +144,26 @@ export default function OrderCard({ order }) {
         <PaymentBadge paymentStatus={order.payment_status} />
       </div>
 
-      <Link
-        to={`/admin/orders/${order.order_code}`}
-        className="mt-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] w-full rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors"
-      >
-        <span>Lihat Detail</span>
-      </Link>
+      {isCancelled && (
+        <p className="rounded-lg border border-[#E5D7C6] bg-[#F3ECE3] px-2.5 py-1.5 text-[11px] font-semibold text-[#5B4A3C]">
+          Dikecualikan dari metrik permintaan
+        </p>
+      )}
+
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        <Link
+          to={`/admin/orders/${order.order_code}`}
+          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors"
+        >
+          <span>Lihat Detail</span>
+        </Link>
+        <Link
+          to={`/admin/orders/${order.order_code}/status`}
+          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#AE3024] transition-colors"
+        >
+          <span>Kelola Status</span>
+        </Link>
+      </div>
     </article>
   );
 }
