@@ -4,6 +4,7 @@ import CreateOrderPage from './pages/CreateOrderPage';
 import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import EditOrderPage from './pages/EditOrderPage';
+import AiExtractPage from './pages/AiExtractPage';
 
 export function AppRoutes() {
   return (
@@ -14,6 +15,8 @@ export function AppRoutes() {
       <Route path="/admin/orders/:orderCode" element={<OrderDetailPage />} />
       <Route path="/admin/orders/:orderCode/status" element={<OrderDetailPage />} />
       <Route path="/admin/orders/:orderCode/edit" element={<EditOrderPage />} />
+      <Route path="/admin/ai-extract" element={<AiExtractPage />} />
+      <Route path="/admin/input-cepat" element={<Navigate to="/admin/ai-extract" replace />} />
       <Route path="/admin/daftar-pesanan" element={<Navigate to="/admin/orders" replace />} />
       <Route path="/admin/catat-pesanan" element={<Navigate to="/admin/orders/new" replace />} />
       <Route path="*" element={<Navigate to="/admin/orders/new" replace />} />
