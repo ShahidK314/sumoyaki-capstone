@@ -5,7 +5,7 @@ Aplikasi web pencatatan, pengelolaan, pelacakan, dan analisis pesanan untuk UMKM
 ## Struktur Direktori
 
 - `frontend/` — React + Vite + Tailwind CSS + Axios + Recharts
-- `backend/` — Node.js + Express.js + Joi + Prisma ORM 7.x (`@prisma/adapter-pg` + `pg`)
+- `backend/` — Node.js + Express.js + Joi + Prisma ORM 7.x (`@prisma/adapter-pg` + `pg`) ([Panduan Supabase, Role Baca-Saja, & Backup Manual](backend/SUPABASE_SETUP.md))
 - `ai-service/` — Python + FastAPI + Google Gemini Developer API ([Dokumentasi API Internal](ai-service/INTERNAL_API.md), Swagger UI `/docs`, & [Laporan Evaluasi Model](ai-service/EVALUATION_REPORT.md))
 - `docs/` — PRD Baseline (`docs/PRD.md`), spesifikasi fitur (`docs/features/*.md`), dan urutan eksekusi
 - `design/` — Token dan rancangan UI FigCraft (`design/sumoyaki-ui.figcraft`)
