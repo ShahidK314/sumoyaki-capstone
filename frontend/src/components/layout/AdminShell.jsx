@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 
 export default function AdminShell({ title, subtitle, children }) {
   return (
-    <div className="min-h-screen bg-[#FBF4EA] text-[#2B1A10] flex flex-col xl:flex-row">
+    <div className="min-h-screen overflow-x-hidden bg-[#FBF4EA] text-[#2B1A10] flex flex-col xl:flex-row">
       {/* Desktop Sidebar */}
       <aside
         aria-label="Navigasi Admin"
@@ -79,7 +79,7 @@ export default function AdminShell({ title, subtitle, children }) {
       </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-20 xl:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-24 xl:pb-0">
         {/* Desktop Header */}
         <header className="hidden xl:flex items-center justify-between h-[76px] px-7 bg-[#AE3024] border-b border-[#8F241A]">
           <div>

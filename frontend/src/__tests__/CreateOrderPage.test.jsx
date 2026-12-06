@@ -405,4 +405,25 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
     expect(await screen.findByTestId('order-save-success')).toHaveTextContent('SMY-20261206-RETRY1');
   });
+
+  it('menyediakan struktur responsif mobile/desktop tanpa overflow horizontal dan tap target >= 44px', () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    // Outer shell mencegah horizontal overflow di mobile
+    const shellRoot = container.firstChild;
+    expect(shellRoot.className).toContain('overflow-x-hidden');
+
+    // Navigasi mobile & desktop tersedia
+    expect(screen.getByLabelText('Navigasi Admin')).toBeInTheDocument();
+    expect(screen.getByLabelText('Navigasi Bawah Mobile')).toBeInTheDocument();
+
+    // Tombol utama dan input memakai min-h >= 44px
+    const submitBtn = screen.getByRole('button', { name: /Simpan Pesanan/i });
+    expect(submitBtn.className).toContain('min-h-[46px]');
+    expect(screen.getByLabelText(/Nama pelanggan/i).className).toContain('min-h-[44px]');
+  });
 });

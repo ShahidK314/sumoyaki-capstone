@@ -59,7 +59,7 @@ export default function ToppingOptionSelector({
         <div
           role="radiogroup"
           aria-labelledby={`item-${index}-topping-label`}
-          className="grid grid-cols-3 gap-2.5"
+          className="grid grid-cols-3 gap-2 sm:gap-2.5"
         >
           {ALLOWED_TOPPING_KEYS.map((key) => {
             const opt = TOPPING_OPTIONS[key];
@@ -72,7 +72,7 @@ export default function ToppingOptionSelector({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => onChangeTopping(key)}
-                className={`min-h-[44px] px-3 rounded-[10px] text-[13px] transition-colors flex items-center justify-center gap-2 ${
+                className={`min-h-[44px] px-2 sm:px-3 rounded-[10px] text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 sm:gap-2 ${
                   selected
                     ? 'bg-[#FFE9D9] border-2 border-[#AE3024] text-[#8F241A] font-bold'
                     : 'bg-white border border-[#EADCCB] text-[#2B1A10] font-semibold hover:bg-[#FBF4EA]'

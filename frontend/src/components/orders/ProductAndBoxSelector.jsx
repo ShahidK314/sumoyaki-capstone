@@ -82,7 +82,7 @@ export default function ProductAndBoxSelector({
           <div
             role="radiogroup"
             aria-labelledby={`item-${index}-size-label`}
-            className="grid grid-cols-3 gap-2.5"
+            className="grid grid-cols-3 gap-2 sm:gap-2.5"
           >
             {PRODUCTS.TAKOYAKI.allowedPiecesPerBox.map((size) => {
               const selected = Number(item.pieces_per_box) === size;
@@ -93,7 +93,7 @@ export default function ProductAndBoxSelector({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onChangePiecesPerBox(size)}
-                  className={`min-h-[44px] px-3 rounded-[10px] text-[13px] transition-colors flex items-center justify-center ${
+                  className={`min-h-[44px] px-2 sm:px-3 rounded-[10px] text-[13px] transition-colors flex items-center justify-center ${
                     selected
                       ? 'bg-[#FFE9D9] border-2 border-[#AE3024] text-[#8F241A] font-bold'
                       : 'bg-white border border-[#EADCCB] text-[#2B1A10] font-semibold hover:bg-[#FBF4EA]'
@@ -193,7 +193,7 @@ export default function ProductAndBoxSelector({
             htmlFor={`item-${index}-box-quantity`}
             data-testid={`derived-qty-pcs-${index}`}
             aria-label={`Total pcs Item ${index + 1}`}
-            className="min-h-[44px] px-3.5 inline-flex items-center gap-2 rounded-[10px] bg-[#EFE8DF] text-[#2B1A10]"
+            className="w-full sm:w-auto min-h-[44px] px-3.5 inline-flex items-center justify-between sm:justify-start gap-2 rounded-[10px] bg-[#EFE8DF] text-[#2B1A10]"
           >
             <span className="text-[15px] font-bold">{qtyPcs} pcs</span>
             <span className="text-[12px] text-[#6F5A4A]">

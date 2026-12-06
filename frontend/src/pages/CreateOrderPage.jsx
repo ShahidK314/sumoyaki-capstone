@@ -282,7 +282,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
       subtitle="Formulir pencatatan pesanan manual terpadu untuk Takoyaki dan Okonomiyaki"
     >
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
-        <div className="bg-white rounded-2xl border border-[#EADCCB] shadow-xs overflow-hidden">
+        <div className="min-w-0 bg-white rounded-2xl border border-[#EADCCB] shadow-xs overflow-hidden">
         {/* Form Header & Mode Tabs */}
         <div className="px-5 sm:px-7 pt-5 pb-0 border-b border-[#EADCCB] bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
@@ -324,12 +324,12 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
             </div>
           </div>
 
-          <div className="grid grid-cols-2 max-w-md" role="tablist" aria-label="Metode pencatatan pesanan">
+          <div className="grid grid-cols-2 w-full sm:max-w-md" role="tablist" aria-label="Metode pencatatan pesanan">
             <button
               type="button"
               role="tab"
               aria-selected="true"
-              className="flex items-center justify-center gap-2 min-h-[46px] px-3 border-b-[3px] border-[#AE3024] text-[#8F241A] font-bold text-[14px]"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] px-2 sm:px-3 border-b-[3px] border-[#AE3024] text-[#8F241A] font-bold text-[13px] sm:text-[14px]"
             >
               <Icon name="edit" size={18} className="text-[#AE3024]" />
               <span>Input Manual</span>
@@ -338,7 +338,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
               role="tab"
               aria-selected="false"
               aria-disabled="true"
-              className="flex items-center justify-center gap-2 min-h-[46px] px-3 border-b border-[#EADCCB] text-[#6F5A4A]/70 font-semibold text-[13px] cursor-not-allowed"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] px-2 sm:px-3 border-b border-[#EADCCB] text-[#6F5A4A]/70 font-semibold text-[12px] sm:text-[13px] cursor-not-allowed"
             >
               <Icon name="spark" size={17} />
               <span>Input Chat AI (Segera)</span>
