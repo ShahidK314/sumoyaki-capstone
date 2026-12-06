@@ -12,6 +12,7 @@ venv/
 Thumbs.db
 # Dataset dengan nama asli pelanggan
 docs/DATA_REVISI_2.0.*
+data-science/output/*.csv
 design/references/*
 .bikinpakeai/pending.json
 .bikinpakeai/summaries.json

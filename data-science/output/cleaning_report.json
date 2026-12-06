@@ -1,0 +1,24 @@
+{
+  "source_rows": 371,
+  "cleaned_rows": 371,
+  "duplicates_removed": 0,
+  "invalid_dates": {
+    "tanggal_pesanan": 0,
+    "tanggal_pengantaran": 0
+  },
+  "qty_mismatch_rows": 0,
+  "missing_values": {},
+  "product_counts": {
+    "TAKOYAKI": 277,
+    "OKONOMIYAKI": 94
+  },
+  "topping_counts": {
+    "OCTOPUS": 66,
+    "KEJU": 132,
+    "CAMPUR": 173
+  },
+  "unknown_products": [],
+  "unknown_toppings": [],
+  "campur_is_single_category": true,
+  "notes": "Campur adalah satu label kategori utuh (CAMPUR) dan tidak dipecah menjadi komponen Octopus/Keju maupun dihitung kebutuhan bahan bakunya (Q-35, BR-09)."
+}
