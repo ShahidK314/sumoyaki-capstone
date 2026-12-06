@@ -12,6 +12,11 @@ import { formatDateDisplayId } from '../utils/dateUtils';
 import { validateCustomerWhatsapp } from '../utils/whatsappUtils';
 import { verifyMockOrderTracking } from '../utils/mockOrderService';
 
+const GENERIC_VERIFY_ERROR =
+  'Kode pesanan atau nomor WhatsApp tidak cocok. Periksa kembali data Anda dan coba lagi.';
+const GENERIC_RATE_LIMIT_ERROR =
+  'Terlalu banyak percobaan verifikasi gagal. Silakan tunggu beberapa menit sebelum mencoba lagi.';
+
 export default function OrderTrackingPage({ onVerifyTracking = null }) {
   const [orderCode, setOrderCode] = useState('');
   const [customerWhatsapp, setCustomerWhatsapp] = useState('');
@@ -44,6 +49,7 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
     }
 
     setIsChecking(true);
+    setTrackedOrder(null);
     try {
       const result = onVerifyTracking
         ? await onVerifyTracking({
@@ -54,9 +60,10 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
 
       if (!result?.ok || !result?.order) {
         setTrackedOrder(null);
+        const isRateLimited =
+          result?.status === 429 || result?.code === 'RATE_LIMITED';
         setVerifyError(
-          result?.message ||
-            'Kode pesanan atau nomor WhatsApp tidak cocok. Periksa kembali data Anda dan coba lagi.'
+          isRateLimited ? GENERIC_RATE_LIMIT_ERROR : GENERIC_VERIFY_ERROR
         );
         return;
       }
@@ -65,15 +72,9 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
     } catch (err) {
       setTrackedOrder(null);
       const status = err?.response?.status || 0;
-      if (status === 429) {
-        setVerifyError(
-          'Terlalu banyak percobaan verifikasi gagal. Silakan tunggu beberapa menit sebelum mencoba lagi.'
-        );
-      } else {
-        setVerifyError(
-          'Kode pesanan atau nomor WhatsApp tidak cocok. Periksa kembali data Anda dan coba lagi.'
-        );
-      }
+      setVerifyError(
+        status === 429 ? GENERIC_RATE_LIMIT_ERROR : GENERIC_VERIFY_ERROR
+      );
     } finally {
       setIsChecking(false);
     }

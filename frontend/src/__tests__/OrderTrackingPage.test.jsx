@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
+import OrderTrackingPage from '../pages/OrderTrackingPage';
 
 describe('Halaman Pelacakan Pesanan Pelanggan (/lacak)', () => {
   it('merender form verifikasi kode pesanan dan nomor WhatsApp tanpa perlu login maupun field harga', () => {
@@ -170,5 +171,81 @@ describe('Halaman Pelacakan Pesanan Pelanggan (/lacak)', () => {
     expect(screen.getByTestId('tracking-order-progress')).toHaveTextContent('Selesai');
     expect(screen.queryByText(/Siap Diantar|Diantar/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ubah|Batalkan|Selesai/i })).not.toBeInTheDocument();
+  });
+
+  it('menghapus detail sebelumnya saat verifikasi ulang gagal, tidak membocorkan pesan server, dan menangani 429 secara umum', async () => {
+    let attempt = 0;
+    const mockVerify = async () => {
+      attempt += 1;
+      if (attempt === 1) {
+        return {
+          ok: true,
+          order: {
+            order_code: 'SMY-20261206-K3M9QX',
+            customer_name: 'Rina Maharani',
+            fulfillment_date: '2026-12-06',
+            status: 'DIPROSES',
+            payment_status: 'BELUM_DIBAYAR',
+            notes: '',
+            items: [
+              {
+                id: 'item-1',
+                product_type: 'TAKOYAKI',
+                pieces_per_box: 10,
+                box_quantity: 2,
+                topping_option: 'OCTOPUS',
+              },
+            ],
+          },
+        };
+      }
+      if (attempt === 2) {
+        return {
+          ok: false,
+          status: 401,
+          code: 'TRACKING_VERIFICATION_FAILED',
+          message: 'Nomor WhatsApp salah untuk kode ini',
+        };
+      }
+      const err = new Error('Too Many Requests');
+      err.response = { status: 429 };
+      throw err;
+    };
+
+    render(
+      <MemoryRouter>
+        <OrderTrackingPage onVerifyTracking={mockVerify} />
+      </MemoryRouter>
+    );
+
+    // Percobaan 1: berhasil menampilkan detail
+    fireEvent.change(screen.getByLabelText(/Kode Pesanan/i), {
+      target: { value: 'SMY-20261206-K3M9QX' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '081200001201' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Lacak Pesanan/i }));
+
+    expect(await screen.findByTestId('tracking-order-result')).toBeInTheDocument();
+
+    // Percobaan 2: gagal 401 -> detail sebelumnya harus hilang dan pesan server spesifik tidak boleh bocor
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '089900001111' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Lacak Pesanan$/i }));
+
+    const errBanner = await screen.findByTestId('tracking-verify-error');
+    expect(errBanner).toHaveTextContent(
+      /Kode pesanan atau nomor WhatsApp tidak cocok\. Periksa kembali data Anda dan coba lagi\./i
+    );
+    expect(errBanner).not.toHaveTextContent(/Nomor WhatsApp salah untuk kode ini/i);
+    expect(screen.queryByTestId('tracking-order-result')).not.toBeInTheDocument();
+
+    // Percobaan 3: 429 rate limit -> pesan penolakan sementara yang umum
+    fireEvent.click(screen.getByRole('button', { name: /^Lacak Pesanan$/i }));
+    const limitBanner = await screen.findByTestId('tracking-verify-error');
+    expect(limitBanner).toHaveTextContent(/Terlalu banyak percobaan verifikasi gagal/i);
+    expect(screen.queryByTestId('tracking-order-result')).not.toBeInTheDocument();
   });
 });
