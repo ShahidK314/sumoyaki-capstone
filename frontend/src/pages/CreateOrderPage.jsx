@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
 import FulfillmentDateField from '../components/orders/FulfillmentDateField';
@@ -31,13 +32,15 @@ import {
 } from '../constants/orderDomain';
 
 export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = null }) {
-  const [customerName, setCustomerName] = useState(initialDraft?.customer_name || '');
-  const [customerWhatsapp, setCustomerWhatsapp] = useState(initialDraft?.customer_whatsapp || '');
-  const [fulfillmentDate, setFulfillmentDate] = useState(initialDraft?.fulfillment_date || '');
-  const [orderNotes, setOrderNotes] = useState(initialDraft?.notes || '');
+  const location = useLocation();
+  const resolvedDraft = initialDraft || location.state?.initialDraft || null;
+  const [customerName, setCustomerName] = useState(resolvedDraft?.customer_name || '');
+  const [customerWhatsapp, setCustomerWhatsapp] = useState(resolvedDraft?.customer_whatsapp || '');
+  const [fulfillmentDate, setFulfillmentDate] = useState(resolvedDraft?.fulfillment_date || '');
+  const [orderNotes, setOrderNotes] = useState(resolvedDraft?.notes || '');
   const [items, setItems] = useState(() =>
-    Array.isArray(initialDraft?.items) && initialDraft.items.length > 0
-      ? initialDraft.items.map((it, idx) => ({
+    Array.isArray(resolvedDraft?.items) && resolvedDraft.items.length > 0
+      ? resolvedDraft.items.map((it, idx) => ({
           localId: `draft-item-${idx + 1}`,
           product_type: it.product_type || 'TAKOYAKI',
           pieces_per_box: Number(it.pieces_per_box) || 10,
@@ -47,8 +50,8 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
         }))
       : [createEmptyOrderItem(1)]
   );
-  const uncertainFields = initialDraft?.uncertain_fields || [];
-  const rawChatText = initialDraft?.raw_text || '';
+  const uncertainFields = resolvedDraft?.uncertain_fields || [];
+  const rawChatText = resolvedDraft?.raw_text || '';
   const [fieldErrors, setFieldErrors] = useState({});
   const [itemErrors, setItemErrors] = useState({});
   const [touchedFields, setTouchedFields] = useState({});

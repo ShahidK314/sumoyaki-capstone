@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
@@ -6,14 +6,27 @@ import { PRODUCTS, TOPPING_OPTIONS } from '../constants/orderDomain';
 import {
   MAX_CHAT_LENGTH,
   MOCK_CHAT_PRESETS,
+  clearPersistedQuickInput,
+  loadPersistedQuickInput,
+  savePersistedQuickInput,
   simulateExtractChat,
   validateQuickChatText,
 } from '../utils/mockAiExtractService';
 
 export default function AiExtractPage() {
-  const [rawText, setRawText] = useState(MOCK_CHAT_PRESETS[0].text);
+  const initialPersisted = loadPersistedQuickInput();
+  const [rawText, setRawText] = useState(
+    () => initialPersisted?.rawText ?? MOCK_CHAT_PRESETS[0].text
+  );
   const [textError, setTextError] = useState('');
-  const [draftResult, setDraftResult] = useState(() => simulateExtractChat(MOCK_CHAT_PRESETS[0].text));
+  const [draftResult, setDraftResult] = useState(
+    () => initialPersisted?.draftResult ?? simulateExtractChat(MOCK_CHAT_PRESETS[0].text)
+  );
+  const [activeStep, setActiveStep] = useState(() => initialPersisted?.activeStep || 'paste');
+
+  useEffect(() => {
+    savePersistedQuickInput({ rawText, draftResult, activeStep });
+  }, [rawText, draftResult, activeStep]);
 
   const handleSelectPreset = (presetText) => {
     setRawText(presetText);
@@ -38,6 +51,7 @@ export default function AiExtractPage() {
     setTextError('');
     const result = simulateExtractChat(rawText);
     setDraftResult(result);
+    setActiveStep('review');
   };
 
   const extraction = draftResult?.extraction;
@@ -126,6 +140,7 @@ export default function AiExtractPage() {
                   onClick={() => {
                     setRawText('');
                     setTextError('');
+                    clearPersistedQuickInput();
                   }}
                   className="text-[#AE3024] font-semibold hover:underline cursor-pointer"
                 >
@@ -144,6 +159,12 @@ export default function AiExtractPage() {
               </button>
               <Link
                 to="/admin/orders/new"
+                state={{
+                  initialDraft: {
+                    ...(draftResult?.extraction || {}),
+                    raw_text: rawText,
+                  },
+                }}
                 className="inline-flex items-center justify-center gap-2 min-h-[46px] px-4 rounded-xl border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[#2B1A10] font-semibold text-[13px] transition-colors"
               >
                 <Icon name="edit" size={16} />
@@ -167,11 +188,35 @@ export default function AiExtractPage() {
                 Draf belum disimpan sebagai pesanan sampai Anda memeriksanya.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[12px] font-bold">
-              <Icon name="spark" size={14} />
-              Belum disimpan
-            </span>
+            <div className="flex items-center gap-2">
+              {activeStep === 'review' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveStep('paste')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[#2B1A10] text-[12px] font-semibold cursor-pointer"
+                >
+                  <Icon name="edit" size={13} />
+                  Kembali ke Teks Chat
+                </button>
+              )}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[12px] font-bold">
+                <Icon name="spark" size={14} />
+                Belum disimpan
+              </span>
+            </div>
           </div>
+
+          {rawText.trim() && (
+            <div
+              data-testid="preserved-raw-chat"
+              className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5 space-y-1"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                Teks Chat Asli Tersimpan
+              </p>
+              <p className="text-[13px] text-[#2B1A10] whitespace-pre-wrap break-words">{rawText}</p>
+            </div>
+          )}
 
           {!extraction ? (
             <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-6 text-center text-[14px] text-[#6F5A4A]">

@@ -135,6 +135,39 @@ function extractItemsFromChat(text, uncertainFields) {
   return items;
 }
 
+const QUICK_INPUT_STORAGE_KEY = 'sumoyaki_quick_input_state';
+
+export function loadPersistedQuickInput() {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return null;
+    const raw = window.sessionStorage.getItem(QUICK_INPUT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function savePersistedQuickInput(state) {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    window.sessionStorage.setItem(QUICK_INPUT_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota/access errors in restricted environments
+  }
+}
+
+export function clearPersistedQuickInput() {
+  try {
+    if (typeof window === 'undefined' || !window.sessionStorage) return;
+    window.sessionStorage.removeItem(QUICK_INPUT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function simulateExtractChat(rawText) {
   const text = String(rawText || '').trim();
   const uncertainFields = [];
