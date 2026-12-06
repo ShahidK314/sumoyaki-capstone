@@ -4,9 +4,19 @@ import CustomerIdentityFields from '../components/orders/CustomerIdentityFields'
 import FulfillmentDateField from '../components/orders/FulfillmentDateField';
 import ProductAndBoxSelector from '../components/orders/ProductAndBoxSelector';
 import ToppingOptionSelector from '../components/orders/ToppingOptionSelector';
+import FormErrorBanner from '../components/orders/FormErrorBanner';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
-import { validateCustomerName, validateCustomerWhatsapp } from '../utils/whatsappUtils';
+import {
+  normalizeWhatsappNumber,
+  validateCustomerName,
+  validateCustomerWhatsapp,
+} from '../utils/whatsappUtils';
 import { validateFulfillmentDate } from '../utils/dateUtils';
+import {
+  validateFullOrderForm,
+  validateOrderNotes,
+  mapApiErrorToFormState,
+} from '../utils/orderFormValidation';
 import {
   PRODUCTS,
   TOPPING_OPTIONS,
@@ -15,9 +25,10 @@ import {
   createEmptyOrderItem,
   computeQtyPcs,
   validateOrderItem,
+  buildOrderItemPayload,
 } from '../constants/orderDomain';
 
-export default function CreateOrderPage({ initialDraft = null }) {
+export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = null }) {
   const [customerName, setCustomerName] = useState(initialDraft?.customer_name || '');
   const [customerWhatsapp, setCustomerWhatsapp] = useState(initialDraft?.customer_whatsapp || '');
   const [fulfillmentDate, setFulfillmentDate] = useState(initialDraft?.fulfillment_date || '');
@@ -39,6 +50,12 @@ export default function CreateOrderPage({ initialDraft = null }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [itemErrors, setItemErrors] = useState({});
   const [touchedFields, setTouchedFields] = useState({});
+  const [bannerState, setBannerState] = useState({
+    title: '',
+    message: '',
+    summaryList: [],
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const updateItemField = (localId, updater) => {
     setItems((prev) =>
@@ -136,6 +153,14 @@ export default function CreateOrderPage({ initialDraft = null }) {
     }));
   };
 
+  const handleChangeNotes = (value) => {
+    setOrderNotes(value);
+    setFieldErrors((prev) => ({
+      ...prev,
+      notes: validateOrderNotes(value),
+    }));
+  };
+
   const handleAddItem = () => {
     setItems((prev) => [...prev, createEmptyOrderItem(prev.length + 1)]);
   };
@@ -158,6 +183,7 @@ export default function CreateOrderPage({ initialDraft = null }) {
     setFieldErrors({});
     setItemErrors({});
     setTouchedFields({});
+    setBannerState({ title: '', message: '', summaryList: [] });
   };
 
   const totalBoxes = items.reduce((acc, item) => {
@@ -169,28 +195,62 @@ export default function CreateOrderPage({ initialDraft = null }) {
     0
   );
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    const nameError = validateCustomerName(customerName);
-    const whatsappError = validateCustomerWhatsapp(customerWhatsapp);
-    const dateError = validateFulfillmentDate(fulfillmentDate);
-    const nextItemErrors = {};
-    items.forEach((it) => {
-      nextItemErrors[it.localId] = validateOrderItem(it);
+    if (isSubmitting) return;
+
+    const validation = validateFullOrderForm({
+      customerName,
+      customerWhatsapp,
+      fulfillmentDate,
+      orderNotes,
+      items,
     });
-    setTouchedFields((prev) => ({
-      ...prev,
+
+    setTouchedFields({
       customer_name: true,
       customer_whatsapp: true,
       fulfillment_date: true,
-    }));
-    setFieldErrors((prev) => ({
-      ...prev,
-      customer_name: nameError,
-      customer_whatsapp: whatsappError,
-      fulfillment_date: dateError,
-    }));
-    setItemErrors(nextItemErrors);
+    });
+    setFieldErrors(validation.fieldErrors);
+    setItemErrors(validation.itemErrors);
+
+    if (!validation.isValid) {
+      setBannerState({
+        title: `Terdapat ${validation.summaryList.length} kolom yang perlu diperbaiki`,
+        message: 'Mohon lengkapi atau perbaiki kolom bertanda merah sebelum menyimpan pesanan.',
+        summaryList: validation.summaryList,
+      });
+      return;
+    }
+
+    setBannerState({ title: '', message: '', summaryList: [] });
+
+    const payload = {
+      customer_name: customerName.trim(),
+      customer_whatsapp: normalizeWhatsappNumber(customerWhatsapp),
+      fulfillment_date: fulfillmentDate.trim(),
+      ...(orderNotes.trim() ? { notes: orderNotes.trim() } : {}),
+      items: items.map(buildOrderItemPayload),
+    };
+
+    if (typeof onSubmitOrder === 'function') {
+      try {
+        setIsSubmitting(true);
+        await onSubmitOrder(payload);
+      } catch (err) {
+        const mapped = mapApiErrorToFormState(err, items);
+        setFieldErrors((prev) => ({ ...prev, ...mapped.fieldErrors }));
+        setItemErrors((prev) => ({ ...prev, ...mapped.itemErrors }));
+        setBannerState({
+          title: mapped.bannerTitle,
+          message: mapped.bannerMessage,
+          summaryList: mapped.summaryList,
+        });
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
   };
 
   return (
@@ -264,6 +324,13 @@ export default function CreateOrderPage({ initialDraft = null }) {
 
         {/* Main Order Form */}
         <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-7 space-y-7">
+          <FormErrorBanner
+            title={bannerState.title}
+            message={bannerState.message}
+            summaryList={bannerState.summaryList}
+            onDismiss={() => setBannerState({ title: '', message: '', summaryList: [] })}
+          />
+
           {/* Section 1: Data Pelanggan */}
           <CustomerIdentityFields
             customerName={customerName}
@@ -281,11 +348,12 @@ export default function CreateOrderPage({ initialDraft = null }) {
             fulfillmentDate={fulfillmentDate}
             orderNotes={orderNotes}
             dateError={fieldErrors.fulfillment_date || ''}
+            notesError={fieldErrors.notes || ''}
             uncertainFields={uncertainFields}
             rawChatText={rawChatText}
             onChangeDate={handleChangeDate}
             onBlurDate={handleBlurDate}
-            onChangeNotes={setOrderNotes}
+            onChangeNotes={handleChangeNotes}
           />
 
           {/* Section 3: Daftar Baris Item Pesanan */}

@@ -10,6 +10,7 @@ export default function FulfillmentDateField({
   fulfillmentDate,
   orderNotes,
   dateError = '',
+  notesError = '',
   uncertainFields = [],
   rawChatText = '',
   onChangeDate,
@@ -131,12 +132,27 @@ export default function FulfillmentDateField({
             type="text"
             value={orderNotes}
             onChange={(e) => onChangeNotes(e.target.value)}
+            aria-invalid={Boolean(notesError)}
+            aria-describedby={notesError ? 'order_notes_error' : 'order_notes_hint'}
             placeholder="Catatan tambahan pengantaran atau kemasan"
-            className="w-full min-h-[44px] px-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F]"
+            className={`w-full min-h-[44px] px-3.5 rounded-[10px] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F] ${
+              notesError ? 'border-[1.5px] border-[#B42318]' : 'border border-[#EADCCB]'
+            }`}
           />
-          <p className="text-[12px] text-[#6F5A4A]">
-            Opsional untuk keterangan umum pesanan (bukan rincian komponen topping).
-          </p>
+          {notesError ? (
+            <p
+              id="order_notes_error"
+              role="alert"
+              className="flex items-center gap-1.5 text-[12px] font-semibold text-[#B42318]"
+            >
+              <Icon name="alert" size={14} />
+              <span>{notesError}</span>
+            </p>
+          ) : (
+            <p id="order_notes_hint" className="text-[12px] text-[#6F5A4A]">
+              Opsional untuk keterangan umum pesanan (bukan rincian komponen topping).
+            </p>
+          )}
         </div>
       </div>
     </section>

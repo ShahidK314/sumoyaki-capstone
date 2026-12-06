@@ -172,4 +172,84 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
       /Teks menyebut waktu/i
     );
   });
+
+  it('menampilkan ringkasan validasi per kolom saat submit gagal dan memetakan error 422/500 API tanpa bocor stack trace', async () => {
+    const { default: CreateOrderPage } = await import('../pages/CreateOrderPage');
+
+    const rejectingApi = async () => {
+      const err = new Error('Validation failed');
+      err.response = {
+        status: 422,
+        data: {
+          error: {
+            code: 'VALIDATION_ERROR',
+            message: 'Validasi request gagal',
+            details: [
+              { field: 'customer_whatsapp', message: 'Nomor WhatsApp sudah tidak aktif.' },
+              { field: 'items[0].box_quantity', message: 'Jumlah box melebihi kapasitas.' },
+            ],
+          },
+        },
+      };
+      throw err;
+    };
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <CreateOrderPage onSubmitOrder={rejectingApi} />
+      </MemoryRouter>
+    );
+
+    // Klik Simpan Pesanan saat form kosong -> ringkasan error + error per kolom muncul
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+    expect(screen.getByTestId('form-error-banner')).toHaveTextContent(/kolom yang perlu diperbaiki/i);
+    expect(screen.getAllByText(/Nama pelanggan wajib diisi/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Nomor WhatsApp pelanggan wajib diisi/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Tanggal pemenuhan wajib diisi/i).length).toBeGreaterThanOrEqual(1);
+
+    // Isi data valid secara lokal lalu submit -> error 422 dari API dipetakan ke masing-masing field
+    fireEvent.change(screen.getByLabelText(/Nama pelanggan/i), { target: { value: 'Ibu Rina' } });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), { target: { value: '081234567890' } });
+    fireEvent.change(screen.getByLabelText(/Tanggal pemenuhan/i), { target: { value: '2026-12-06' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+
+    expect(await screen.findByTestId('form-error-banner')).toHaveTextContent(/Periksa kembali kolom yang ditandai/i);
+    expect(screen.getAllByText(/Nomor WhatsApp sudah tidak aktif/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Jumlah box melebihi kapasitas/i).length).toBeGreaterThanOrEqual(1);
+
+    unmount();
+
+    // Error 500 dengan stack trace sensitif disaring menjadi pesan ramah pengguna
+    const crashingApi = async () => {
+      const err = new Error('Crash');
+      err.response = {
+        status: 500,
+        data: {
+          error: {
+            code: 'INTERNAL_ERROR',
+            message: 'PrismaClientKnownRequestError at Object.execute (sql stack)',
+          },
+        },
+      };
+      throw err;
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <CreateOrderPage
+          initialDraft={{
+            customer_name: 'Budi Santoso',
+            customer_whatsapp: '081300002284',
+            fulfillment_date: '2026-12-06',
+          }}
+          onSubmitOrder={crashingApi}
+        />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+    const banner = await screen.findByTestId('form-error-banner');
+    expect(banner).toHaveTextContent(/Terjadi kendala saat memproses pesanan di server/i);
+    expect(banner).not.toHaveTextContent(/PrismaClientKnownRequestError/i);
+  });
 });
