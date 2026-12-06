@@ -4,7 +4,7 @@ import {
   listOrdersQuerySchema,
   validateRequest,
 } from '../validators/orderValidator.js';
-import { createOrder, listOrders } from '../services/orderService.js';
+import { createOrder, getOrderById, listOrders, OrderNotFoundError } from '../services/orderService.js';
 
 export function createOrdersRouter({ db, requireAdmin }) {
   const router = Router();
@@ -29,6 +29,19 @@ export function createOrdersRouter({ db, requireAdmin }) {
     try {
       const result = await listOrders(db, req.query);
       return res.status(200).json(result);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // API-06 — GET /api/v1/orders/:orderId (order detail for detail & edit pages)
+  router.get('/:orderId', authGuard, async (req, res, next) => {
+    try {
+      const order = await getOrderById(db, req.params.orderId);
+      if (!order) {
+        return next(new OrderNotFoundError());
+      }
+      return res.status(200).json({ data: order });
     } catch (err) {
       return next(err);
     }

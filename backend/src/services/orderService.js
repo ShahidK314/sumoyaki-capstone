@@ -9,6 +9,15 @@ export class ServiceUnavailableError extends Error {
   }
 }
 
+export class OrderNotFoundError extends Error {
+  constructor(message = 'Pesanan tidak ditemukan.') {
+    super(message);
+    this.name = 'OrderNotFoundError';
+    this.statusCode = 404;
+    this.code = 'ORDER_NOT_FOUND';
+  }
+}
+
 export function isDatabaseUnavailableError(err) {
   if (!err) return false;
   return (
@@ -122,13 +131,24 @@ export async function getOrderById(db, orderId) {
     throw new ServiceUnavailableError();
   }
 
-  const order = await db.order.findUnique({
-    where: { id: orderId },
-    include: {
-      items: true,
-      status_logs: true,
-    },
-  });
+  let order;
+  try {
+    order = await db.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: true,
+        status_logs: true,
+      },
+    });
+  } catch (err) {
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      return null;
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
 
   if (!order) return null;
 
