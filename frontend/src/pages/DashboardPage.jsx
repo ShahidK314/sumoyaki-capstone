@@ -4,6 +4,7 @@ import {
   DashboardFilterBar,
   DashboardSkeleton,
   DemandRecapCard,
+  OkonomiyakiCard,
   PaymentStatusCard,
   ProductPortionCard,
   WeeklyTrendCard,
@@ -83,17 +84,7 @@ export default function DashboardPage({ initialData = null, isLoading = false })
               data={dashboardData?.weekly_trends}
               className="md:col-span-2 xl:col-span-2 order-last xl:order-none"
             />
-            <ProductPortionCard
-              title={okonomiyaki.title || 'Okonomiyaki'}
-              piecesPerBox={okonomiyaki.pieces_per_box ?? 1}
-              categoryLabel="Produk"
-              portionLabel="Porsi Produk"
-              orderCount={okonomiyaki.order_count}
-              boxQuantity={okonomiyaki.box_quantity}
-              qtyPcs={okonomiyaki.qty_pcs}
-              sharePct={okonomiyaki.product_share_pct}
-              toppings={okonomiyaki.toppings}
-            />
+            <OkonomiyakiCard data={okonomiyaki} />
           </div>
         </div>
       )}
