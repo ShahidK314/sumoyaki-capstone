@@ -53,6 +53,7 @@ export default function DashboardPage({ initialData = null, isLoading = false })
             {/* Row 1: Rekap Permintaan (2 cols) + Status Pembayaran (1 col) */}
             <DemandRecapCard
               totalOrders={summary.total_orders}
+              byStatus={summary.by_status}
               products={dashboardData?.products}
               toppings={dashboardData?.toppings}
             />

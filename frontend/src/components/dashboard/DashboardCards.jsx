@@ -10,6 +10,7 @@ import {
 } from 'recharts';
 import { Icon } from '../icons/SumoyakiIcons';
 import { TOPPING_OPTIONS } from '../../constants/orderDomain';
+import OrderStatusSummary from './OrderStatusSummary';
 import {
   DASHBOARD_MONTH_OPTIONS,
   DASHBOARD_YEAR_OPTIONS,
@@ -145,7 +146,7 @@ export function DashboardFilterBar({ month, year, onMonthChange, onYearChange, o
   );
 }
 
-export function DemandRecapCard({ totalOrders, products = [], toppings = [] }) {
+export function DemandRecapCard({ totalOrders, byStatus = {}, products = [], toppings = [] }) {
   const safeTotal = Number(totalOrders) || 0;
   const toppingList = [
     { key: 'OCTOPUS', token: TOPPING_OPTIONS.OCTOPUS },
@@ -177,16 +178,7 @@ export function DemandRecapCard({ totalOrders, products = [], toppings = [] }) {
         icon="orders"
       />
 
-      <div className="flex items-center gap-3">
-        <span className="font-heading text-[40px] sm:text-[44px] font-semibold leading-none text-[#2B1A10] tabular-nums">
-          {formatInt(safeTotal)}
-        </span>
-        <span className="text-[12px] text-[#6F5A4A] leading-snug">
-          pesanan aktif
-          <br />
-          (Diproses + Selesai)
-        </span>
-      </div>
+      <OrderStatusSummary totalOrders={safeTotal} byStatus={byStatus} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-3.5">
