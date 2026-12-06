@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import AdminShell from '../components/layout/AdminShell';
+import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
+import { validateCustomerName, validateCustomerWhatsapp } from '../utils/whatsappUtils';
 import {
   PRODUCTS,
   TOPPING_OPTIONS,
@@ -16,6 +18,38 @@ export default function CreateOrderPage() {
   const [fulfillmentDate, setFulfillmentDate] = useState('');
   const [orderNotes, setOrderNotes] = useState('');
   const [items, setItems] = useState(() => [createEmptyOrderItem(1)]);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [touchedFields, setTouchedFields] = useState({});
+
+  const handleChangeName = (value) => {
+    setCustomerName(value);
+    if (touchedFields.customer_name) {
+      setFieldErrors((prev) => ({ ...prev, customer_name: validateCustomerName(value) }));
+    }
+  };
+
+  const handleBlurName = () => {
+    setTouchedFields((prev) => ({ ...prev, customer_name: true }));
+    setFieldErrors((prev) => ({ ...prev, customer_name: validateCustomerName(customerName) }));
+  };
+
+  const handleChangeWhatsapp = (value) => {
+    setCustomerWhatsapp(value);
+    if (touchedFields.customer_whatsapp) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        customer_whatsapp: validateCustomerWhatsapp(value),
+      }));
+    }
+  };
+
+  const handleBlurWhatsapp = () => {
+    setTouchedFields((prev) => ({ ...prev, customer_whatsapp: true }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      customer_whatsapp: validateCustomerWhatsapp(customerWhatsapp),
+    }));
+  };
 
   const handleAddItem = () => {
     setItems((prev) => [...prev, createEmptyOrderItem(prev.length + 1)]);
@@ -31,6 +65,8 @@ export default function CreateOrderPage() {
     setFulfillmentDate('');
     setOrderNotes('');
     setItems([createEmptyOrderItem(1)]);
+    setFieldErrors({});
+    setTouchedFields({});
   };
 
   const totalBoxes = items.reduce((acc, item) => acc + (Number(item.box_quantity) || 0), 0);
@@ -41,6 +77,18 @@ export default function CreateOrderPage() {
 
   const handleSubmit = (event) => {
     event.preventDefault();
+    const nameError = validateCustomerName(customerName);
+    const whatsappError = validateCustomerWhatsapp(customerWhatsapp);
+    setTouchedFields((prev) => ({
+      ...prev,
+      customer_name: true,
+      customer_whatsapp: true,
+    }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      customer_name: nameError,
+      customer_whatsapp: whatsappError,
+    }));
   };
 
   return (
@@ -115,58 +163,16 @@ export default function CreateOrderPage() {
         {/* Main Order Form */}
         <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-7 space-y-7">
           {/* Section 1: Data Pelanggan */}
-          <section aria-labelledby="section-pelanggan" className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h3
-                id="section-pelanggan"
-                className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]"
-              >
-                Data Pelanggan
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="customer_name" className="block text-[13px] font-bold text-[#2B1A10]">
-                  Nama pelanggan <span className="text-[#B42318]">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <span className="pointer-events-none absolute left-3.5 text-[#6F5A4A]">
-                    <Icon name="user" size={18} />
-                  </span>
-                  <input
-                    id="customer_name"
-                    name="customer_name"
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Contoh: Ibu Rina"
-                    className="w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F]"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="customer_whatsapp" className="block text-[13px] font-bold text-[#2B1A10]">
-                  Nomor WhatsApp <span className="text-[#B42318]">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <span className="pointer-events-none absolute left-3.5 text-[#6F5A4A]">
-                    <Icon name="wa" size={18} />
-                  </span>
-                  <input
-                    id="customer_whatsapp"
-                    name="customer_whatsapp"
-                    type="tel"
-                    value={customerWhatsapp}
-                    onChange={(e) => setCustomerWhatsapp(e.target.value)}
-                    placeholder="08xx-xxxx-xxxx"
-                    className="w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F]"
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
+          <CustomerIdentityFields
+            customerName={customerName}
+            customerWhatsapp={customerWhatsapp}
+            nameError={fieldErrors.customer_name || ''}
+            whatsappError={fieldErrors.customer_whatsapp || ''}
+            onChangeName={handleChangeName}
+            onChangeWhatsapp={handleChangeWhatsapp}
+            onBlurName={handleBlurName}
+            onBlurWhatsapp={handleBlurWhatsapp}
+          />
 
           {/* Section 2: Jadwal Pemenuhan & Catatan */}
           <section aria-labelledby="section-jadwal" className="space-y-4 border-t border-[#EADCCB] pt-6">

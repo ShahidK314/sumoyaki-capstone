@@ -3,8 +3,9 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
+import { normalizeWhatsappNumber } from '../utils/whatsappUtils';
 
-describe('Halaman Formulir Catat Pesanan (Task 1)', () => {
+describe('Halaman Formulir Catat Pesanan (Tasks 1-2)', () => {
   it('merender kerangka formulir Catat Pesanan dengan multi-item dan tanpa field harga', () => {
     render(
       <MemoryRouter initialEntries={['/admin/orders/new']}>
@@ -18,16 +19,43 @@ describe('Halaman Formulir Catat Pesanan (Task 1)', () => {
     expect(screen.getByLabelText(/Tanggal pemenuhan/i)).toBeInTheDocument();
     expect(screen.getByTestId('order-item-row-0')).toBeInTheDocument();
 
-    // Tambah baris item kedua
     fireEvent.click(screen.getByRole('button', { name: /Tambah Baris Item/i }));
     expect(screen.getByTestId('order-item-row-1')).toBeInTheDocument();
 
-    // Hapus baris item kedua
     fireEvent.click(screen.getByRole('button', { name: /Hapus Item 2/i }));
     expect(screen.queryByTestId('order-item-row-1')).not.toBeInTheDocument();
 
-    // Pastikan tidak ada kolom atau label harga (price_per_box / total_price / Rp)
     expect(screen.queryByText(/harga per box/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/total harga/i)).not.toBeInTheDocument();
+  });
+
+  it('menormalisasi nomor WhatsApp ke +62 dan memvalidasi input nama & WhatsApp pelanggan', () => {
+    expect(normalizeWhatsappNumber('0812-3456-7890')).toBe('+6281234567890');
+    expect(normalizeWhatsappNumber('6281300002284')).toBe('+6281300002284');
+    expect(normalizeWhatsappNumber('+62 857 0000 3342')).toBe('+6285700003342');
+    expect(normalizeWhatsappNumber('abc123')).toBe('');
+
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    const nameInput = screen.getByLabelText(/Nama pelanggan/i);
+    const waInput = screen.getByLabelText(/Nomor WhatsApp/i);
+
+    fireEvent.blur(nameInput);
+    expect(screen.getByText(/Nama pelanggan wajib diisi/i)).toBeInTheDocument();
+
+    fireEvent.change(waInput, { target: { value: '12345' } });
+    fireEvent.blur(waInput);
+    expect(screen.getByText(/Masukkan nomor WhatsApp Indonesia yang valid/i)).toBeInTheDocument();
+
+    fireEvent.change(nameInput, { target: { value: 'Rina Maharani' } });
+    fireEvent.change(waInput, { target: { value: '0812-0000-1201' } });
+    fireEvent.blur(waInput);
+
+    expect(screen.queryByText(/Nama pelanggan wajib diisi/i)).not.toBeInTheDocument();
+    expect(screen.getByText('+6281200001201')).toBeInTheDocument();
   });
 });
