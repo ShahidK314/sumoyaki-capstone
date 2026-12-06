@@ -7,6 +7,7 @@ import EditOrderPage from './pages/EditOrderPage';
 import AiExtractPage from './pages/AiExtractPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 import LandingPage from './pages/LandingPage';
+import DashboardPage from './pages/DashboardPage';
 
 export function AppRoutes() {
   return (
@@ -16,6 +17,7 @@ export function AppRoutes() {
       <Route path="/lacak" element={<OrderTrackingPage />} />
       <Route path="/track" element={<Navigate to="/lacak" replace />} />
       <Route path="/admin/orders" element={<OrdersPage />} />
+      <Route path="/admin/dashboard" element={<DashboardPage />} />
       <Route path="/admin/orders/new" element={<CreateOrderPage />} />
       <Route path="/admin/orders/:orderCode" element={<OrderDetailPage />} />
       <Route path="/admin/orders/:orderCode/status" element={<OrderDetailPage />} />

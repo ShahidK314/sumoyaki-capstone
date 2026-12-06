@@ -5,7 +5,7 @@ import { Icon, LogoLockup } from '../icons/SumoyakiIcons';
 const NAV_ITEMS = [
   { to: '/admin/orders/new', label: 'Catat Pesanan', icon: 'edit', available: true },
   { to: '/admin/orders', label: 'Daftar Pesanan', icon: 'orders', available: true },
-  { to: '/admin/dashboard', label: 'Dashboard', icon: 'dash', available: false },
+  { to: '/admin/dashboard', label: 'Dashboard', icon: 'dash', available: true },
   { to: '/admin/ai-extract', label: 'Input Cepat Chat AI', icon: 'spark', available: true },
 ];
 
@@ -148,13 +148,17 @@ export default function AdminShell({ title, subtitle, children }) {
           <Icon name="spark" size={18} />
           <span className="text-[11px]">Input AI</span>
         </NavLink>
-        <div
-          aria-disabled="true"
-          className="flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 text-[#F9CB4B]/60"
+        <NavLink
+          to="/admin/dashboard"
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 rounded-xl ${
+              isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
+            }`
+          }
         >
           <Icon name="dash" size={18} />
           <span className="text-[11px]">Dashboard</span>
-        </div>
+        </NavLink>
       </nav>
     </div>
   );
