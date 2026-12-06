@@ -84,8 +84,41 @@ describe('Halaman Daftar Pesanan (Data Tiruan)', () => {
     fireEvent.change(searchInput, { target: { value: 'TIDAKADA999' } });
     expect(screen.getByText(/Tidak ada pesanan yang cocok/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Hapus Pencarian/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Reset Pencarian & Filter/i }));
     expect(screen.getByText('(6 pesanan)')).toBeInTheDocument();
     expect(screen.getByTestId('order-card-SMY-20261206-K3M9QX')).toBeInTheDocument();
+  });
+
+  it('menyaring pesanan berdasarkan status, status pembayaran, dan rentang tanggal pengantaran', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/orders']}>
+        <OrdersPage />
+      </MemoryRouter>
+    );
+
+    const statusSelect = screen.getByLabelText(/Filter status pesanan/i);
+    expect(within(statusSelect).queryByText(/Siap Diantar/i)).not.toBeInTheDocument();
+    expect(within(statusSelect).queryByText(/Diantar/i)).not.toBeInTheDocument();
+
+    fireEvent.change(statusSelect, { target: { value: 'DIPROSES' } });
+    expect(screen.getByText('(4 dari 6 pesanan)')).toBeInTheDocument();
+
+    const paymentSelect = screen.getByLabelText(/Filter status pembayaran/i);
+    fireEvent.change(paymentSelect, { target: { value: 'LUNAS' } });
+    expect(screen.getByText('(2 dari 6 pesanan)')).toBeInTheDocument();
+    expect(screen.getByTestId('order-card-SMY-20261205-T7B2LD')).toBeInTheDocument();
+    expect(screen.getByTestId('order-card-SMY-20261207-M8X1UE')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Filter dari tanggal pengantaran/i), {
+      target: { value: '2026-12-06' },
+    });
+    fireEvent.change(screen.getByLabelText(/Filter sampai tanggal pengantaran/i), {
+      target: { value: '2026-12-07' },
+    });
+    expect(screen.getByText('(1 dari 6 pesanan)')).toBeInTheDocument();
+    expect(screen.getByTestId('order-card-SMY-20261207-M8X1UE')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reset Filter/i }));
+    expect(screen.getByText('(6 pesanan)')).toBeInTheDocument();
   });
 });

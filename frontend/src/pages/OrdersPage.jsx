@@ -3,29 +3,77 @@ import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import OrderCard from '../components/orders/OrderCard';
 import OrderSummaryBar from '../components/orders/OrderSummaryBar';
+import OrderFiltersBar from '../components/orders/OrderFiltersBar';
 import { Icon } from '../components/icons/SumoyakiIcons';
 import { MOCK_ORDERS } from '../utils/mockOrderService';
 
-export function filterOrdersBySearch(orders, query) {
-  const normalized = typeof query === 'string' ? query.trim().toLowerCase() : '';
-  if (!normalized) return orders;
+export function filterOrders(
+  orders,
+  { searchQuery = '', statusFilter = 'ALL', paymentFilter = 'ALL', dateFrom = '', dateTo = '' } = {}
+) {
+  const normalizedQuery = typeof searchQuery === 'string' ? searchQuery.trim().toLowerCase() : '';
+
   return orders.filter((order) => {
-    const name = String(order?.customer_name || '').toLowerCase();
-    const code = String(order?.order_code || '').toLowerCase();
-    return name.includes(normalized) || code.includes(normalized);
+    if (normalizedQuery) {
+      const name = String(order?.customer_name || '').toLowerCase();
+      const code = String(order?.order_code || '').toLowerCase();
+      if (!name.includes(normalizedQuery) && !code.includes(normalizedQuery)) {
+        return false;
+      }
+    }
+
+    if (statusFilter && statusFilter !== 'ALL' && order?.status !== statusFilter) {
+      return false;
+    }
+
+    if (paymentFilter && paymentFilter !== 'ALL' && order?.payment_status !== paymentFilter) {
+      return false;
+    }
+
+    const orderDate = String(order?.fulfillment_date || '');
+    if (dateFrom && orderDate < dateFrom) {
+      return false;
+    }
+    if (dateTo && orderDate > dateTo) {
+      return false;
+    }
+
+    return true;
   });
 }
 
 export default function OrdersPage({ orders = MOCK_ORDERS }) {
   const safeOrders = useMemo(() => (Array.isArray(orders) ? orders : []), [orders]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [paymentFilter, setPaymentFilter] = useState('ALL');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
 
   const filteredOrders = useMemo(
-    () => filterOrdersBySearch(safeOrders, searchQuery),
-    [safeOrders, searchQuery]
+    () =>
+      filterOrders(safeOrders, {
+        searchQuery,
+        statusFilter,
+        paymentFilter,
+        dateFrom,
+        dateTo,
+      }),
+    [safeOrders, searchQuery, statusFilter, paymentFilter, dateFrom, dateTo]
   );
 
   const hasSearch = searchQuery.trim().length > 0;
+  const hasFilterControls =
+    statusFilter !== 'ALL' || paymentFilter !== 'ALL' || Boolean(dateFrom) || Boolean(dateTo);
+  const hasAnyCriteria = hasSearch || hasFilterControls;
+
+  const handleResetAll = () => {
+    setSearchQuery('');
+    setStatusFilter('ALL');
+    setPaymentFilter('ALL');
+    setDateFrom('');
+    setDateTo('');
+  };
 
   return (
     <AdminShell
@@ -69,11 +117,24 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
           </Link>
         </div>
 
+        <OrderFiltersBar
+          statusFilter={statusFilter}
+          onStatusChange={setStatusFilter}
+          paymentFilter={paymentFilter}
+          onPaymentChange={setPaymentFilter}
+          dateFrom={dateFrom}
+          onDateFromChange={setDateFrom}
+          dateTo={dateTo}
+          onDateToChange={setDateTo}
+          hasActiveFilters={hasAnyCriteria}
+          onReset={handleResetAll}
+        />
+
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-heading text-[18px] font-semibold text-[#2B1A10]">
             Semua Pesanan{' '}
             <span className="text-[13px] font-normal text-[#6F5A4A]">
-              {hasSearch
+              {hasAnyCriteria
                 ? `(${filteredOrders.length} dari ${safeOrders.length} pesanan)`
                 : `(${safeOrders.length} pesanan)`}
             </span>
@@ -116,15 +177,17 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
               Tidak ada pesanan yang cocok
             </h3>
             <p className="text-[14px] text-[#6F5A4A] max-w-md mx-auto">
-              Tidak ditemukan pesanan dengan kata kunci &ldquo;{searchQuery.trim()}&rdquo;. Coba nama pelanggan atau kode pesanan lain.
+              {hasSearch
+                ? `Tidak ditemukan pesanan untuk kata kunci "${searchQuery.trim()}" dengan kriteria filter saat ini.`
+                : 'Tidak ada pesanan yang sesuai dengan kombinasi filter status dan tanggal yang dipilih.'}
             </p>
             <div className="pt-1">
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={handleResetAll}
                 className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[#2B1A10] text-[14px] font-bold transition-colors"
               >
-                Hapus Pencarian
+                Reset Pencarian & Filter
               </button>
             </div>
           </div>
