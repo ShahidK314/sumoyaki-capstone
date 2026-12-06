@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: sumoyaki-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: CORS_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SESSION_TTL_HOURS
+        value: 12
+      - key: SESSION_COOKIE_SECURE
+        value: true
+      - key: INTERNAL_AI_SERVICE_URL
+        sync: false
+      - key: INTERNAL_AI_SERVICE_SECRET
+        sync: false
+      - key: AI_REQUEST_TIMEOUT_MS
+        value: 75000
+      - key: RAW_TEXT_RETENTION_DAYS
+        value: 30
+      - key: TRACKING_RATE_LIMIT_MAX_PER_CODE
+        value: 5
+      - key: TRACKING_RATE_LIMIT_MAX_PER_IP
+        value: 20
+      - key: TRACKING_RATE_LIMIT_WINDOW_MINUTES
+        value: 15

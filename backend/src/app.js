@@ -12,6 +12,7 @@ export function createApp({
 } = {}) {
   const app = express();
 
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
   if (typeof attachSession === 'function') {
