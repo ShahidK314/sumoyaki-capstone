@@ -3,8 +3,12 @@ import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import AiDraftResultPanel from '../components/orders/AiDraftResultPanel';
 import AiDraftCorrectionForm from '../components/orders/AiDraftCorrectionForm';
+import FormErrorBanner from '../components/orders/FormErrorBanner';
 import { Icon } from '../components/icons/SumoyakiIcons';
-import { PRODUCTS } from '../constants/orderDomain';
+import { PRODUCTS, buildOrderItemPayload } from '../constants/orderDomain';
+import { normalizeWhatsappNumber } from '../utils/whatsappUtils';
+import { validateFullOrderForm, mapApiErrorToFormState } from '../utils/orderFormValidation';
+import { simulateCreateOrder } from '../utils/mockOrderService';
 import {
   MAX_CHAT_LENGTH,
   MOCK_CHAT_PRESETS,
@@ -14,12 +18,14 @@ import {
   mapAiExtractError,
   savePersistedQuickInput,
   simulateExtractChat,
+  validateExtractionSchema,
   validateQuickChatText,
 } from '../utils/mockAiExtractService';
 
 export default function AiExtractPage({
   initialDraftResult = null,
   onExtract = extractChatDraftMock,
+  onConfirmOrder = null,
 }) {
   const initialPersisted = loadPersistedQuickInput();
   const [rawText, setRawText] = useState(
@@ -37,6 +43,9 @@ export default function AiExtractPage({
   const [extractError, setExtractError] = useState(null);
   const [isEditingDraft, setIsEditingDraft] = useState(false);
   const [checkedUncertainFields, setCheckedUncertainFields] = useState([]);
+  const [confirmBanner, setConfirmBanner] = useState({ title: '', message: '', summaryList: [] });
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirmedOrder, setConfirmedOrder] = useState(null);
 
   useEffect(() => {
     savePersistedQuickInput({ rawText, draftResult, activeStep });
@@ -69,6 +78,8 @@ export default function AiExtractPage({
       const result = await onExtract(rawText);
       setDraftResult(result);
       setCheckedUncertainFields([]);
+      setConfirmBanner({ title: '', message: '', summaryList: [] });
+      setConfirmedOrder(null);
       setProcessStatus('success');
       setActiveStep('review');
       setIsEditingDraft(false);
@@ -115,7 +126,76 @@ export default function AiExtractPage({
         uncertain_fields: nextUncertain,
       };
     });
+    setConfirmBanner({ title: '', message: '', summaryList: [] });
     setIsEditingDraft(false);
+  };
+
+  const handleConfirmSaveOrder = async () => {
+    if (!draftResult?.extraction || isConfirming || confirmedOrder) return;
+
+    const schemaCheck = validateExtractionSchema(draftResult);
+    if (!schemaCheck.valid) {
+      setConfirmBanner({
+        title: 'Draf tidak dapat dikonfirmasi',
+        message: schemaCheck.reason,
+        summaryList: [],
+      });
+      return;
+    }
+
+    const extraction = draftResult.extraction;
+    const normalizedItems = (extraction.items || []).map((item, idx) => ({
+      ...item,
+      localId: item.localId || `confirm-item-${idx}`,
+    }));
+
+    const validation = validateFullOrderForm({
+      customerName: extraction.customer_name || '',
+      customerWhatsapp: extraction.customer_whatsapp || '',
+      fulfillmentDate: extraction.fulfillment_date || '',
+      orderNotes: extraction.notes || '',
+      items: normalizedItems,
+    });
+
+    if (!validation.isValid) {
+      setConfirmBanner({
+        title: `Data wajib belum lengkap (${validation.summaryList.length} bagian perlu dilengkapi)`,
+        message: 'Pesanan tidak dapat disimpan sebelum seluruh data wajib dilengkapi melalui Koreksi Draft.',
+        summaryList: validation.summaryList,
+      });
+      return;
+    }
+
+    setConfirmBanner({ title: '', message: '', summaryList: [] });
+    setIsConfirming(true);
+
+    const payload = {
+      source: 'AI_CHAT',
+      draft_id: draftResult.draft_id || null,
+      customer_name: extraction.customer_name.trim(),
+      customer_whatsapp: normalizeWhatsappNumber(extraction.customer_whatsapp),
+      fulfillment_date: extraction.fulfillment_date,
+      notes: (extraction.notes || '').trim(),
+      items: normalizedItems.map(buildOrderItemPayload),
+    };
+
+    try {
+      const created = onConfirmOrder
+        ? await onConfirmOrder(payload, draftResult)
+        : simulateCreateOrder(payload);
+
+      setConfirmedOrder(created);
+      setDraftResult((prev) => (prev ? { ...prev, status: 'CONFIRMED' } : prev));
+    } catch (err) {
+      const mapped = mapApiErrorToFormState(err, normalizedItems);
+      setConfirmBanner({
+        title: mapped.bannerTitle,
+        message: mapped.bannerMessage,
+        summaryList: mapped.summaryList,
+      });
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   const handleToggleCheckedField = (field) => {
@@ -273,7 +353,7 @@ export default function AiExtractPage({
                   Kembali ke Teks Chat
                 </button>
               )}
-              {draftResult?.extraction && !isEditingDraft && (
+              {draftResult?.extraction && !isEditingDraft && !confirmedOrder && (
                 <button
                   type="button"
                   onClick={() => setIsEditingDraft(true)}
@@ -283,16 +363,23 @@ export default function AiExtractPage({
                   Koreksi Draft
                 </button>
               )}
-              {draftResult?.is_corrected && (
+              {draftResult?.is_corrected && !confirmedOrder && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E3F2E1] text-[#2F6B3F] text-[11px] font-bold">
                   <Icon name="check" size={12} />
                   Draft dikoreksi
                 </span>
               )}
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[12px] font-bold">
-                <Icon name="spark" size={14} />
-                Belum disimpan
-              </span>
+              {confirmedOrder ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E3F2E1] text-[#2F6B3F] text-[12px] font-bold">
+                  <Icon name="check" size={14} />
+                  Tersimpan · {confirmedOrder.order_code}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[12px] font-bold">
+                  <Icon name="spark" size={14} />
+                  Belum disimpan
+                </span>
+              )}
             </div>
           </div>
 
@@ -357,13 +444,73 @@ export default function AiExtractPage({
               onCancel={() => setIsEditingDraft(false)}
             />
           ) : (
-            <AiDraftResultPanel
-              draftResult={draftResult}
-              rawText={rawText}
-              checkedFields={checkedUncertainFields}
-              onToggleCheckedField={handleToggleCheckedField}
-              onEditDraft={() => setIsEditingDraft(true)}
-            />
+            <>
+              <FormErrorBanner
+                title={confirmBanner.title}
+                message={confirmBanner.message}
+                summaryList={confirmBanner.summaryList}
+              />
+
+              {confirmedOrder && (
+                <div
+                  role="status"
+                  data-testid="confirmed-order-card"
+                  className="rounded-xl bg-[#E3F2E1] border border-[#9CC997] p-4 space-y-2 text-[#1E4628]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 font-bold text-[14px]">
+                      <Icon name="check" size={18} />
+                      <span>Pesanan berhasil dikonfirmasi &amp; disimpan</span>
+                    </div>
+                    <span className="font-mono text-[13px] font-bold bg-white px-2.5 py-0.5 rounded-lg border border-[#9CC997]">
+                      {confirmedOrder.order_code}
+                    </span>
+                  </div>
+                  <p className="text-[12px]">
+                    Pesanan untuk <strong>{confirmedOrder.customer_name}</strong> ({confirmedOrder.fulfillment_date}) tercatat dengan status awal <strong>DIPROSES</strong>.
+                  </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Link
+                      to={`/admin/orders/${confirmedOrder.order_code}`}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2F6B3F] text-white text-[12px] font-bold hover:bg-[#245330]"
+                    >
+                      Lihat Detail Pesanan
+                    </Link>
+                    <Link
+                      to="/admin/orders"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#9CC997] text-[#2F6B3F] text-[12px] font-bold hover:bg-[#F3FAF2]"
+                    >
+                      Ke Daftar Pesanan
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              <AiDraftResultPanel
+                draftResult={draftResult}
+                rawText={rawText}
+                checkedFields={checkedUncertainFields}
+                onToggleCheckedField={handleToggleCheckedField}
+                onEditDraft={confirmedOrder ? undefined : () => setIsEditingDraft(true)}
+              />
+
+              {draftResult?.extraction && !confirmedOrder && (
+                <div className="pt-4 border-t border-[#EFE3D5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-[12px] text-[#6F5A4A]">
+                    Pastikan seluruh data wajib sudah benar sebelum menyimpan ke daftar pesanan.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleConfirmSaveOrder}
+                    disabled={isConfirming}
+                    className="inline-flex items-center justify-center gap-2 min-h-[46px] px-5 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:bg-[#C97B72] disabled:cursor-not-allowed text-white font-bold text-[14px] transition-colors cursor-pointer shrink-0"
+                  >
+                    <Icon name="check" size={18} />
+                    {isConfirming ? 'Menyimpan pesanan...' : 'Konfirmasi & Simpan Pesanan'}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </section>
       </div>

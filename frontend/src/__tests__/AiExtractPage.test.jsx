@@ -247,4 +247,40 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     const updatedChecklist = screen.getByTestId('uncertain-fields-checklist');
     expect(updatedChecklist).not.toHaveTextContent(/Item #2: Pilihan Topping/i);
   });
+
+  it('menolak konfirmasi simpan bila data wajib draft belum lengkap dan menampilkan bagian yang harus dilengkapi', async () => {
+    const confirmSpy = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AiExtractPage onConfirmOrder={confirmSpy} />
+      </MemoryRouter>
+    );
+
+    // Contoh default memiliki Item #2 (Okonomiyaki) tanpa topping_option
+    fireEvent.click(screen.getByRole('button', { name: /Konfirmasi & Simpan Pesanan/i }));
+
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Data wajib belum lengkap/i);
+    expect(screen.getByRole('alert')).toHaveTextContent(/Item 2:/i);
+  });
+
+  it('menyimpan pesanan dengan kode SMY-YYYYMMDD-XXXXXX setelah konfirmasi draft yang lengkap', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    // Gunakan Contoh 2 yang semua data wajibnya lengkap
+    fireEvent.click(screen.getByRole('button', { name: /Contoh 2: Takoyaki Campur/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
+    expect(await screen.findByText('Budi')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Konfirmasi & Simpan Pesanan/i }));
+
+    const card = await screen.findByTestId('confirmed-order-card');
+    expect(card).toHaveTextContent(/Pesanan berhasil dikonfirmasi/i);
+    expect(card).toHaveTextContent(/SMY-\d{8}-[A-Z0-9]{6}/);
+    expect(screen.getByText(/Tersimpan · SMY-\d{8}-[A-Z0-9]{6}/)).toBeInTheDocument();
+  });
 });

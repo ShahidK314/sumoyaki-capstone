@@ -172,7 +172,7 @@ export function simulateCreateOrder(payload) {
     order_code: orderCode,
     status: 'DIPROSES',
     payment_status: 'BELUM_DIBAYAR',
-    source: 'MANUAL',
+    source: payload?.source || 'MANUAL',
     is_mock: true,
     customer_name: payload.customer_name,
     customer_whatsapp: payload.customer_whatsapp,
