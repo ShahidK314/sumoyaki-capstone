@@ -9,6 +9,8 @@ class Settings:
     gemini_model: str
     internal_shared_secret: str
     request_timeout_seconds: int
+    provider_timeout_seconds: int
+    prompt_version: str
 
 
 def load_settings() -> Settings:
@@ -19,4 +21,6 @@ def load_settings() -> Settings:
         gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
         internal_shared_secret=os.getenv("INTERNAL_AI_SERVICE_SECRET", "").strip(),
         request_timeout_seconds=int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "60")),
+        provider_timeout_seconds=int(os.getenv("GEMINI_PROVIDER_TIMEOUT_SECONDS", "45")),
+        prompt_version=os.getenv("AI_PROMPT_VERSION", "v1.0.0-mvp").strip() or "v1.0.0-mvp",
     )
