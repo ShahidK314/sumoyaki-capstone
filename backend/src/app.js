@@ -35,7 +35,7 @@ export function createApp({
   app.use('/api/v1/dashboard', createDashboardRouter({ db, requireAdmin }));
   app.use('/api/v1/analytics', createAnalyticsRouter({ db, requireAdmin }));
   app.use('/api/v1/ai', createAiRouter({ db, requireAdmin, envConfig, fetchImpl }));
-  app.use('/api/v1/public', createPublicRouter({ db }));
+  app.use('/api/v1/public', createPublicRouter({ db, envConfig }));
 
   app.use(errorHandler);
   return app;
