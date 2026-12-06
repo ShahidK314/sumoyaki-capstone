@@ -136,6 +136,19 @@ export const updateOrderBodySchema = Joi.object({
     'object.min': 'Minimal satu field pesanan harus dikirim untuk diperbarui.',
   });
 
+export const updateOrderStatusBodySchema = Joi.object({
+  status: Joi.string()
+    .valid(...ORDER_STATUSES)
+    .required()
+    .messages({
+      'any.only': 'Status pesanan hanya boleh DIPROSES, SELESAI, atau DIBATALKAN.',
+      'any.required': 'Status pesanan wajib diisi.',
+    }),
+  notes: Joi.string().trim().max(500).allow('', null).optional().messages({
+    'string.max': 'Catatan perubahan status maksimal 500 karakter.',
+  }),
+}).unknown(false);
+
 export const listOrdersQuerySchema = Joi.object({
   q: Joi.string().trim().max(100).allow('').optional(),
   status: Joi.string()

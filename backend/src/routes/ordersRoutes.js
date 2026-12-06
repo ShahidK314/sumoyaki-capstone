@@ -3,6 +3,7 @@ import {
   createOrderBodySchema,
   listOrdersQuerySchema,
   updateOrderBodySchema,
+  updateOrderStatusBodySchema,
   validateRequest,
 } from '../validators/orderValidator.js';
 import {
@@ -11,6 +12,7 @@ import {
   listOrders,
   OrderNotFoundError,
   updateOrder,
+  updateOrderStatus,
 } from '../services/orderService.js';
 
 export function createOrdersRouter({ db, requireAdmin }) {
@@ -63,6 +65,25 @@ export function createOrdersRouter({ db, requireAdmin }) {
       return next(err);
     }
   });
+
+  // API-08 — PATCH /api/v1/orders/:orderId/status (update order status + audit log)
+  router.patch(
+    '/:orderId/status',
+    authGuard,
+    validateRequest({ body: updateOrderStatusBodySchema }),
+    async (req, res, next) => {
+      try {
+        const updated = await updateOrderStatus(db, req.params.orderId, {
+          status: req.body.status,
+          notes: req.body.notes,
+          adminId: req.admin?.id || null,
+        });
+        return res.status(200).json({ data: updated });
+      } catch (err) {
+        return next(err);
+      }
+    }
+  );
 
   // API-04 — POST /api/v1/orders (manual order creation only)
   router.post('/', authGuard, validateRequest({ body: createOrderBodySchema }), async (req, res, next) => {

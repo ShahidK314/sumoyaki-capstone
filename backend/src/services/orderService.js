@@ -27,6 +27,21 @@ export class OrderLockedError extends Error {
   }
 }
 
+export class InvalidStatusTransitionError extends Error {
+  constructor(message = 'Transisi status pesanan tidak diizinkan.') {
+    super(message);
+    this.name = 'InvalidStatusTransitionError';
+    this.statusCode = 409;
+    this.code = 'INVALID_STATUS_TRANSITION';
+  }
+}
+
+const ALLOWED_STATUS_TRANSITIONS = {
+  DIPROSES: ['SELESAI', 'DIBATALKAN'],
+  SELESAI: [],
+  DIBATALKAN: [],
+};
+
 export function isDatabaseUnavailableError(err) {
   if (!err) return false;
   return (
@@ -298,6 +313,86 @@ export async function updateOrder(db, orderId, payload = {}) {
     return formatOrderDetail(updated);
   } catch (err) {
     if (err instanceof OrderNotFoundError || err instanceof OrderLockedError) {
+      throw err;
+    }
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+}
+
+/**
+ * Update order status with terminal-state transition validation and audit log (API-08).
+ */
+export async function updateOrderStatus(db, orderId, { status, notes = null, adminId = null } = {}) {
+  if (!db || !db.order || typeof db.order.findUnique !== 'function' || typeof db.$transaction !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  let existing;
+  try {
+    existing = await db.order.findUnique({ where: { id: orderId } });
+  } catch (err) {
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+
+  if (!existing) {
+    throw new OrderNotFoundError();
+  }
+
+  const previousStatus = existing.status;
+  const allowedNext = ALLOWED_STATUS_TRANSITIONS[previousStatus] || [];
+  if (!allowedNext.includes(status)) {
+    throw new InvalidStatusTransitionError(
+      `Transisi status dari ${previousStatus} ke ${status} tidak diizinkan.`
+    );
+  }
+
+  try {
+    const updated = await db.$transaction(
+      async (tx) => {
+        const order = await tx.order.update({
+          where: { id: orderId },
+          data: { status },
+        });
+
+        await tx.orderStatusLog.create({
+          data: {
+            order_id: orderId,
+            previous_status: previousStatus,
+            new_status: status,
+            changed_by_admin_id: adminId || null,
+            notes: notes ? notes.trim() || null : null,
+          },
+        });
+
+        return order;
+      },
+      { maxWait: 5000, timeout: 10000 }
+    );
+
+    return {
+      id: updated.id,
+      order_code: updated.order_code,
+      status: updated.status,
+      payment_status: updated.payment_status,
+      updated_at:
+        updated.updated_at instanceof Date
+          ? updated.updated_at.toISOString()
+          : updated.updated_at || new Date().toISOString(),
+    };
+  } catch (err) {
+    if (err instanceof OrderNotFoundError || err instanceof InvalidStatusTransitionError) {
       throw err;
     }
     if (err?.code === 'P2023' || err?.code === 'P2025') {
