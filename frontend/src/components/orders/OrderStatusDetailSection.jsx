@@ -23,6 +23,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
   const [simulateError, setSimulateError] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState(null);
   const [paymentFeedback, setPaymentFeedback] = useState(null);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
   if (!order) return null;
 
@@ -50,6 +51,32 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
       message: 'Status pesanan berhasil diperbarui menjadi Selesai.',
     });
     setStatusReason('');
+    setConfirmCancelOpen(false);
+    if (typeof onOrderUpdated === 'function') {
+      onOrderUpdated(result.order);
+    }
+  }
+
+  function handleConfirmCancel() {
+    const result = simulateUpdateOrderStatus(order, 'DIBATALKAN', {
+      reason: statusReason || 'Dibatalkan oleh Admin',
+      simulateError,
+    });
+
+    if (!result.ok) {
+      setStatusFeedback({
+        type: 'error',
+        message: result.message,
+      });
+      return;
+    }
+
+    setStatusFeedback({
+      type: 'success',
+      message: 'Pesanan berhasil dibatalkan. Status pembayaran tidak berubah otomatis.',
+    });
+    setStatusReason('');
+    setConfirmCancelOpen(false);
     if (typeof onOrderUpdated === 'function') {
       onOrderUpdated(result.order);
     }
@@ -213,7 +240,53 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
             <Icon name="check" size={16} />
             <span>{isTerminal ? 'Status Terkunci' : 'Tandai Selesai'}</span>
           </button>
+
+          {!isTerminal && !confirmCancelOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmCancelOpen(true);
+                setStatusFeedback(null);
+              }}
+              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-xl border border-[#F3B7B1] bg-[#FDE7E4] hover:bg-[#FAD4CF] text-[#B42318] text-[13px] font-bold transition-colors shrink-0"
+            >
+              <Icon name="x" size={16} />
+              <span>Batalkan Pesanan</span>
+            </button>
+          )}
         </div>
+
+        {!isTerminal && confirmCancelOpen && (
+          <div
+            role="region"
+            aria-label="Konfirmasi pembatalan pesanan"
+            data-testid="cancel-confirmation-box"
+            className="rounded-xl border border-[#F3B7B1] bg-[#FFF5F4] p-3.5 space-y-2.5"
+          >
+            <p className="text-[13px] font-bold text-[#B42318]">
+              Konfirmasi Batalkan Pesanan
+            </p>
+            <p className="text-[12px] text-[#6F5A4A]">
+              Pesanan berstatus Dibatalkan bersifat final, dikecualikan dari metrik permintaan, dan tidak mengubah status pembayaran secara otomatis.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleConfirmCancel}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-[#B42318] hover:bg-[#911B12] text-white text-[12px] font-bold transition-colors"
+              >
+                <span>Ya, Batalkan Pesanan</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmCancelOpen(false)}
+                className="inline-flex items-center justify-center min-h-[38px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10] text-[12px] font-bold transition-colors"
+              >
+                <span>Kembali</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <div
