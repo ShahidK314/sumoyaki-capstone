@@ -283,4 +283,60 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(card).toHaveTextContent(/SMY-\d{8}-[A-Z0-9]{6}/);
     expect(screen.getByText(/Tersimpan · SMY-\d{8}-[A-Z0-9]{6}/)).toBeInTheDocument();
   });
+
+  it('mencegah konfirmasi berulang pada draft yang sama (klik ganda & setelah kembali ke halaman)', async () => {
+    let resolveConfirm;
+    const confirmSpy = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          resolveConfirm = resolve;
+        })
+    );
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AiExtractPage onConfirmOrder={confirmSpy} />
+      </MemoryRouter>
+    );
+
+    // Pilih Contoh 2 yang lengkap
+    fireEvent.click(screen.getByRole('button', { name: /Contoh 2: Takoyaki Campur/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
+    expect(await screen.findByText('Budi')).toBeInTheDocument();
+
+    const confirmBtn = screen.getByRole('button', { name: /Konfirmasi & Simpan Pesanan/i });
+    // Klik ganda cepat saat request masih berjalan
+    fireEvent.click(confirmBtn);
+    fireEvent.click(confirmBtn);
+
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(confirmSpy.mock.calls[0][0].idempotency_key).toMatch(/^mock-draft-/);
+
+    resolveConfirm({
+      order_code: 'SMY-20261210-ABC123',
+      customer_name: 'Budi',
+      fulfillment_date: '2026-12-10',
+      status: 'DIPROSES',
+    });
+
+    const card = await screen.findByTestId('confirmed-order-card');
+    expect(card).toHaveTextContent('SMY-20261210-ABC123');
+    expect(
+      screen.queryByRole('button', { name: /Konfirmasi & Simpan Pesanan/i })
+    ).not.toBeInTheDocument();
+
+    // Simulasikan navigasi keluar lalu kembali ke halaman yang sama (sessionStorage masih menyimpan draft)
+    unmount();
+    render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AiExtractPage onConfirmOrder={confirmSpy} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('confirmed-order-card')).toHaveTextContent('SMY-20261210-ABC123');
+    expect(
+      screen.queryByRole('button', { name: /Konfirmasi & Simpan Pesanan/i })
+    ).not.toBeInTheDocument();
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+  });
 });

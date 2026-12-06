@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import AiDraftResultPanel from '../components/orders/AiDraftResultPanel';
@@ -45,11 +45,18 @@ export default function AiExtractPage({
   const [checkedUncertainFields, setCheckedUncertainFields] = useState([]);
   const [confirmBanner, setConfirmBanner] = useState({ title: '', message: '', summaryList: [] });
   const [isConfirming, setIsConfirming] = useState(false);
-  const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [confirmedOrder, setConfirmedOrder] = useState(
+    () =>
+      initialDraftResult?.confirmed_order ||
+      initialPersisted?.confirmedOrder ||
+      initialPersisted?.draftResult?.confirmed_order ||
+      null
+  );
+  const confirmLockRef = useRef(false);
 
   useEffect(() => {
-    savePersistedQuickInput({ rawText, draftResult, activeStep });
-  }, [rawText, draftResult, activeStep]);
+    savePersistedQuickInput({ rawText, draftResult, activeStep, confirmedOrder });
+  }, [rawText, draftResult, activeStep, confirmedOrder]);
 
   const handleSelectPreset = (presetText) => {
     setRawText(presetText);
@@ -131,7 +138,15 @@ export default function AiExtractPage({
   };
 
   const handleConfirmSaveOrder = async () => {
-    if (!draftResult?.extraction || isConfirming || confirmedOrder) return;
+    if (
+      !draftResult?.extraction ||
+      confirmLockRef.current ||
+      isConfirming ||
+      confirmedOrder ||
+      draftResult.status === 'CONFIRMED'
+    ) {
+      return;
+    }
 
     const schemaCheck = validateExtractionSchema(draftResult);
     if (!schemaCheck.valid) {
@@ -166,12 +181,14 @@ export default function AiExtractPage({
       return;
     }
 
+    confirmLockRef.current = true;
     setConfirmBanner({ title: '', message: '', summaryList: [] });
     setIsConfirming(true);
 
     const payload = {
       source: 'AI_CHAT',
       draft_id: draftResult.draft_id || null,
+      idempotency_key: draftResult.draft_id || undefined,
       customer_name: extraction.customer_name.trim(),
       customer_whatsapp: normalizeWhatsappNumber(extraction.customer_whatsapp),
       fulfillment_date: extraction.fulfillment_date,
@@ -185,7 +202,9 @@ export default function AiExtractPage({
         : simulateCreateOrder(payload);
 
       setConfirmedOrder(created);
-      setDraftResult((prev) => (prev ? { ...prev, status: 'CONFIRMED' } : prev));
+      setDraftResult((prev) =>
+        prev ? { ...prev, status: 'CONFIRMED', confirmed_order: created } : prev
+      );
     } catch (err) {
       const mapped = mapApiErrorToFormState(err, normalizedItems);
       setConfirmBanner({
@@ -194,6 +213,7 @@ export default function AiExtractPage({
         summaryList: mapped.summaryList,
       });
     } finally {
+      confirmLockRef.current = false;
       setIsConfirming(false);
     }
   };
