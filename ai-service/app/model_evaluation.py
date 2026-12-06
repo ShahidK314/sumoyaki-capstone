@@ -320,6 +320,56 @@ def compare_models(
     }
 
 
+def generate_evaluation_report_markdown(summary: dict[str, Any]) -> str:
+    """Render a structured Markdown evaluation report from compare_models() output."""
+    lines = [
+        "# Laporan Evaluasi & Keputusan Model GenAI Sumoyaki (AI-21 / Q-08 / Q-18)",
+        "",
+        f"- **Dataset Held-Out:** `{summary['dataset']}` ({summary['total_cases']} kasus pesanan unik)",
+        f"- **Model Dibandingkan:** {', '.join(f'`{m}`' for m in summary['models_compared'])}",
+        f"- **Model Terpilih (Rekomendasi):** `{summary['recommended_model']}`",
+        "",
+        "## Tabel Perbandingan Metrik (Q-18)",
+        "",
+        "| Model | Prompt | JSON Validity | Order Exact Match | Date Exact Match | Item Precision | Item Recall | Item F1 | Completeness | Hallucination Rate | Avg Latency (ms) | P95 Latency (ms) |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for res in summary["results"]:
+        m = res["metrics"]
+        lines.append(
+            f"| `{res['model']}` | `{res['prompt_version']}` | {m['json_validity_rate']:.4f} | "
+            f"{m['order_exact_match']:.4f} | {m['fulfillment_date_exact_match']:.4f} | "
+            f"{m['item_precision']:.4f} | {m['item_recall']:.4f} | {m['item_f1']:.4f} | "
+            f"{m['field_completeness']:.4f} | {m['hallucination_rate']:.4f} | "
+            f"{m['avg_latency_ms']:.2f} | {m['p95_latency_ms']} |"
+        )
+
+    lines.extend(["", "## Analisis Contoh Kesalahan Ekstraksi", ""])
+    for res in summary["results"]:
+        lines.append(f"### `{res['model']}`")
+        examples = res.get("error_examples") or []
+        if not examples:
+            lines.append("- Tidak ditemukan kesalahan ekstraksi pada sampel evaluasi.")
+        else:
+            for ex in examples:
+                lines.append(
+                    f"- `{ex.get('kode_pesanan')}` — `{ex.get('error_type')}`: `{json.dumps(ex, ensure_ascii=False)}`"
+                )
+        lines.append("")
+
+    lines.extend(
+        [
+            "## Keputusan & Alasan Pemilihan Model (Q-08)",
+            "",
+            f"- Model **`{summary['recommended_model']}`** dipilih berdasarkan urutan prioritas metrik Q-18: "
+            "`item_f1` tertinggi, `order_exact_match` tertinggi, `hallucination_rate` terendah, dan `avg_latency_ms` terendah.",
+            "- Konfigurasi model dibaca dari environment variable `GEMINI_MODEL` sehingga dapat diganti tanpa mengubah kode.",
+            "",
+        ]
+    )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare >= 2 Gemini models on Sumoyaki held-out dataset.")
     parser.add_argument(
@@ -329,6 +379,7 @@ def main() -> None:
     parser.add_argument("--models", default="", help="Comma-separated model names (defaults to AI_EVAL_MODELS).")
     parser.add_argument("--limit", type=int, default=0, help="Optional cap on number of cases.")
     parser.add_argument("--output-json", default="", help="Optional path to save evaluation JSON.")
+    parser.add_argument("--output-md", default="", help="Optional path to save Markdown evaluation report.")
     args = parser.parse_args()
 
     models = [m.strip() for m in args.models.split(",") if m.strip()] if args.models else load_eval_models_from_env()
@@ -342,6 +393,10 @@ def main() -> None:
         out_path = pathlib.Path(args.output_json)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         out_path.write_text(output_text + "\n", encoding="utf-8")
+    if args.output_md:
+        md_path = pathlib.Path(args.output_md)
+        md_path.parent.mkdir(parents=True, exist_ok=True)
+        md_path.write_text(generate_evaluation_report_markdown(summary), encoding="utf-8")
     print(output_text)
 
 

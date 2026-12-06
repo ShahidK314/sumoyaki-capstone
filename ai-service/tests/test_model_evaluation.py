@@ -8,6 +8,7 @@ from app.config import Settings
 from app.model_evaluation import (
     build_held_out_cases,
     compare_models,
+    generate_evaluation_report_markdown,
     load_eval_models_from_env,
 )
 from app.schemas import (
@@ -132,6 +133,59 @@ class TestModelEvaluation(unittest.TestCase):
                 load_eval_models_from_env(),
                 ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
             )
+
+    def test_generates_markdown_report_and_links_in_readme(self):
+        sample_summary = {
+            "dataset": "ai-service/data/splits/held_out_test.json",
+            "total_cases": 53,
+            "models_compared": ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+            "recommended_model": "gemini-2.5-flash",
+            "results": [
+                {
+                    "model": "gemini-2.5-flash",
+                    "prompt_version": "v1.0.0",
+                    "metrics": {
+                        "json_validity_rate": 1.0,
+                        "order_exact_match": 0.95,
+                        "fulfillment_date_exact_match": 1.0,
+                        "item_precision": 0.98,
+                        "item_recall": 0.98,
+                        "item_f1": 0.98,
+                        "field_completeness": 1.0,
+                        "hallucination_rate": 0.0,
+                        "avg_latency_ms": 820.5,
+                        "p95_latency_ms": 1100,
+                    },
+                    "error_examples": [],
+                },
+                {
+                    "model": "gemini-2.5-flash-lite",
+                    "prompt_version": "v1.0.0",
+                    "metrics": {
+                        "json_validity_rate": 0.96,
+                        "order_exact_match": 0.85,
+                        "fulfillment_date_exact_match": 0.95,
+                        "item_precision": 0.9,
+                        "item_recall": 0.88,
+                        "item_f1": 0.89,
+                        "field_completeness": 0.95,
+                        "hallucination_rate": 0.04,
+                        "avg_latency_ms": 540.0,
+                        "p95_latency_ms": 800,
+                    },
+                    "error_examples": [{"kode_pesanan": "SMY-001", "error_type": "EXTRACTION_MISMATCH"}],
+                },
+            ],
+        }
+        md = generate_evaluation_report_markdown(sample_summary)
+        self.assertIn("| `gemini-2.5-flash` |", md)
+        self.assertIn("EXTRACTION_MISMATCH", md)
+        self.assertIn("GEMINI_MODEL", md)
+
+        report_doc = (AI_SERVICE_ROOT / "EVALUATION_REPORT.md").read_text(encoding="utf-8")
+        readme = (AI_SERVICE_ROOT.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn("held_out_test.json", report_doc)
+        self.assertIn("EVALUATION_REPORT.md", readme)
 
 
 if __name__ == "__main__":
