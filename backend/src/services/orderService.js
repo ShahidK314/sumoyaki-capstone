@@ -116,3 +116,48 @@ export async function createOrder(
     throw err;
   }
 }
+
+export async function getOrderById(db, orderId) {
+  if (!db || !db.order || typeof db.order.findUnique !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  const order = await db.order.findUnique({
+    where: { id: orderId },
+    include: {
+      items: true,
+      status_logs: true,
+    },
+  });
+
+  if (!order) return null;
+
+  return {
+    id: order.id,
+    order_code: order.order_code,
+    customer_name: order.customer_name,
+    customer_whatsapp: order.customer_whatsapp,
+    status: order.status,
+    payment_status: order.payment_status,
+    fulfillment_date:
+      order.fulfillment_date instanceof Date
+        ? order.fulfillment_date.toISOString().slice(0, 10)
+        : order.fulfillment_date,
+    source: order.source,
+    notes: order.notes || null,
+    items: (order.items || []).map((it) => ({
+      id: it.id,
+      product_type: it.product_type,
+      box_quantity: it.box_quantity,
+      pieces_per_box: it.pieces_per_box,
+      qty_pcs: it.box_quantity * it.pieces_per_box,
+      topping_option: it.topping_option,
+    })),
+    status_logs: (order.status_logs || []).map((log) => ({
+      previous_status: log.previous_status,
+      new_status: log.new_status,
+      changed_at:
+        log.changed_at instanceof Date ? log.changed_at.toISOString() : log.changed_at,
+    })),
+  };
+}
