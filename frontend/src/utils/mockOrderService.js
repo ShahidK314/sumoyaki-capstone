@@ -109,6 +109,37 @@ export function findMockOrderByCode(orderCode, orders = MOCK_ORDERS) {
   return orders.find((o) => String(o.order_code || '').toUpperCase() === target) || null;
 }
 
+export function simulateUpdateOrder(orderCode, payload, orders = MOCK_ORDERS) {
+  const existing = findMockOrderByCode(orderCode, orders);
+  if (!existing) {
+    return null;
+  }
+
+  const items = Array.isArray(payload?.items)
+    ? payload.items.map((item, idx) => ({
+        id: existing.items?.[idx]?.id || `mock-item-upd-${idx + 1}`,
+        product_type: item.product_type,
+        box_quantity: Number(item.box_quantity),
+        pieces_per_box: Number(item.pieces_per_box),
+        qty_pcs: computeQtyPcs(item.box_quantity, item.pieces_per_box),
+        topping_option: item.topping_option,
+      }))
+    : existing.items;
+
+  return {
+    ...existing,
+    order_code: existing.order_code,
+    status: existing.status,
+    payment_status: existing.payment_status,
+    customer_name: payload.customer_name,
+    customer_whatsapp: payload.customer_whatsapp,
+    fulfillment_date: payload.fulfillment_date,
+    notes: payload.notes || '',
+    items,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 export function generateMockOrderCode(fulfillmentDate = '') {
   const datePartSource =
     typeof fulfillmentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fulfillmentDate.trim())
