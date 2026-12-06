@@ -8,6 +8,7 @@ from app.main import API_PREFIX, app
 ENV_KEYS = [
     "GEMINI_API_KEY",
     "GEMINI_MODEL",
+    "GEMINI_MODEL_CANDIDATES",
     "GEMINI_TIMEOUT_S",
     "SERVICE_TIMEOUT_S",
     "INTERNAL_AI_SERVICE_SECRET",
@@ -35,6 +36,7 @@ def test_settings_defaults(clean_env):
     s = Settings(_env_file=None)
     assert s.gemini_api_key is None
     assert s.gemini_model is None
+    assert s.model_candidates == ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
     assert s.gemini_timeout_s == 45
     assert s.service_timeout_s == 60
     assert s.internal_ai_service_secret is None
@@ -47,6 +49,7 @@ def test_settings_defaults(clean_env):
 def test_settings_reads_env(clean_env):
     clean_env.setenv("GEMINI_API_KEY", "dummy-key")
     clean_env.setenv("GEMINI_MODEL", "dummy-model")
+    clean_env.setenv("GEMINI_MODEL_CANDIDATES", " model-a , ,model-b ")
     clean_env.setenv("GEMINI_TIMEOUT_S", "10")
     clean_env.setenv("SERVICE_TIMEOUT_S", "20")
     clean_env.setenv("INTERNAL_AI_SERVICE_SECRET", "dummy-secret")
@@ -59,6 +62,7 @@ def test_settings_reads_env(clean_env):
     assert s.gemini_api_key.get_secret_value() == "dummy-key"
     assert "dummy-key" not in repr(s)
     assert s.gemini_model == "dummy-model"
+    assert s.model_candidates == ["model-a", "model-b"]
     assert s.gemini_timeout_s == 10
     assert s.service_timeout_s == 20
     assert s.internal_ai_service_secret.get_secret_value() == "dummy-secret"

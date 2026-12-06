@@ -17,6 +17,18 @@ class AIServiceError(Exception):
         super().__init__(self.message)
 
 
+class Unauthorized(AIServiceError):
+    status_code = 401
+    code = "UNAUTHORIZED"
+    default_message = "Kredensial internal tidak valid."
+
+
+class GenValidationError(AIServiceError):
+    status_code = 422
+    code = "GEN_VALIDATION_ERROR"
+    default_message = "Request tidak valid."
+
+
 class QuotaExceeded(AIServiceError):
     status_code = 429
     code = "QUOTA_EXCEEDED"

@@ -1,0 +1,67 @@
+[
+  {
+    "today": "2026-03-02 (Senin)",
+    "chat": "Halo kak, aku Sari Contoh, wa 0812-0000-0001. Pesan takoyaki 2 box isi 10 campur ya, ambil besok sore",
+    "output": {
+      "customer_name": "Sari Contoh",
+      "customer_whatsapp": "081200000001",
+      "fulfillment_date": "2026-03-03",
+      "items": [
+        {"product_type": "TAKOYAKI", "box_quantity": 2, "pieces_per_box": 10, "topping_option": "CAMPUR"}
+      ],
+      "time_mentioned": true,
+      "date_from_weekday_only": false,
+      "uncertain_fields": ["fulfillment_date.waktu"],
+      "warnings": ["Chat menyebut waktu (sore); hanya tanggal yang disimpan, periksa jadwal."]
+    }
+  },
+  {
+    "today": "2026-03-04 (Rabu)",
+    "chat": "Kak mau okonomiyaki 1 box keju sama takoyaki 3 box isi 5 octopus. Buat Sabtu ya. Atas nama Budi Contoh 081200000002",
+    "output": {
+      "customer_name": "Budi Contoh",
+      "customer_whatsapp": "081200000002",
+      "fulfillment_date": "2026-03-07",
+      "items": [
+        {"product_type": "OKONOMIYAKI", "box_quantity": 1, "pieces_per_box": 1, "topping_option": "KEJU"},
+        {"product_type": "TAKOYAKI", "box_quantity": 3, "pieces_per_box": 5, "topping_option": "OCTOPUS"}
+      ],
+      "time_mentioned": false,
+      "date_from_weekday_only": true,
+      "uncertain_fields": ["fulfillment_date"],
+      "warnings": ["Tanggal diambil dari nama hari (Sabtu) tanpa tanggal; pastikan tanggalnya ke pelanggan."]
+    }
+  },
+  {
+    "today": "2026-03-05 (Kamis)",
+    "chat": "mau takoyaki 1 box yang isi 10 ya kak",
+    "output": {
+      "customer_name": null,
+      "customer_whatsapp": null,
+      "fulfillment_date": null,
+      "items": [
+        {"product_type": "TAKOYAKI", "box_quantity": 1, "pieces_per_box": 10, "topping_option": null}
+      ],
+      "time_mentioned": false,
+      "date_from_weekday_only": false,
+      "uncertain_fields": ["customer_name", "customer_whatsapp", "fulfillment_date", "items[0].topping_option"],
+      "warnings": ["Topping belum disebut.", "Tanggal pengambilan belum disebut."]
+    }
+  },
+  {
+    "today": "2026-03-09 (Senin)",
+    "chat": "Halo, Dewi Contoh nih. Okonomiyaki 2 box octopus, minggu depan aja kak, nanti aku kabari harinya",
+    "output": {
+      "customer_name": "Dewi Contoh",
+      "customer_whatsapp": null,
+      "fulfillment_date": null,
+      "items": [
+        {"product_type": "OKONOMIYAKI", "box_quantity": 2, "pieces_per_box": 1, "topping_option": "OCTOPUS"}
+      ],
+      "time_mentioned": false,
+      "date_from_weekday_only": false,
+      "uncertain_fields": ["customer_whatsapp", "fulfillment_date"],
+      "warnings": ["Tanggal belum pasti (minggu depan); tanyakan harinya ke pelanggan."]
+    }
+  }
+]

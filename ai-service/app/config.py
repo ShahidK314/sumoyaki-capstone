@@ -15,6 +15,8 @@ class Settings(BaseSettings):
 
     gemini_api_key: SecretStr | None = None
     gemini_model: str | None = None  # Q-08 [TBD]
+    # Q-08: daftar model yang boleh dipilih lewat model_config_id (dipisah koma).
+    gemini_model_candidates: str = "gemini-3.8-flash,gemini-3.5-flash-lite"
     gemini_timeout_s: float = Field(default=45, gt=0)  # Q-28
     service_timeout_s: float = Field(default=60, gt=0)  # Q-28
     internal_ai_service_secret: SecretStr | None = None  # Q-29
@@ -44,6 +46,10 @@ class Settings(BaseSettings):
     @classmethod
     def _normalize_log_level(cls, value: str) -> str:
         return value.strip().upper()
+
+    @property
+    def model_candidates(self) -> list[str]:
+        return [m.strip() for m in self.gemini_model_candidates.split(",") if m.strip()]
 
     @property
     def split_ratio_tuple(self) -> tuple[int, int, int]:
