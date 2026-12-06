@@ -177,19 +177,7 @@ export function formatItemSummary(items = []) {
     .join(', ');
 }
 
-/**
- * List orders with search, filters, sorting, and pagination (API-05).
- */
-export async function listOrders(db, query = {}) {
-  if (!db || !db.order || typeof db.order.findMany !== 'function' || typeof db.order.count !== 'function') {
-    throw new ServiceUnavailableError();
-  }
-
-  const page = Number(query.page) || 1;
-  const perPage = Number(query.per_page) || 20;
-  const sort = query.sort || 'created_at:desc';
-  const [sortField, sortDir] = sort.split(':');
-
+export function buildOrdersWhere(query = {}) {
   const where = {};
   if (query.q && query.q.trim()) {
     const keyword = query.q.trim();
@@ -213,6 +201,23 @@ export async function listOrders(db, query = {}) {
       where.fulfillment_date.lte = new Date(`${query.fulfillment_date_to}T00:00:00.000Z`);
     }
   }
+  return where;
+}
+
+/**
+ * List orders with search, filters, sorting, and pagination (API-05).
+ */
+export async function listOrders(db, query = {}) {
+  if (!db || !db.order || typeof db.order.findMany !== 'function' || typeof db.order.count !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  const page = Number(query.page) || 1;
+  const perPage = Number(query.per_page) || 20;
+  const sort = query.sort || 'created_at:desc';
+  const [sortField, sortDir] = sort.split(':');
+
+  const where = buildOrdersWhere(query);
 
   const skip = (page - 1) * perPage;
   const orderBy = { [sortField]: sortDir === 'asc' ? 'asc' : 'desc' };
