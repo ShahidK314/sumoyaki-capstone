@@ -54,7 +54,7 @@ function CardHeader({ title, subtitle, icon, onDark = false }) {
 
 function MetricProgressBar({ label, value, max, color, badgeBg, badgeText, totalForPct = null }) {
   const safeMax = max > 0 ? max : 1;
-  const widthPct = value > 0 ? Math.max(4, Math.min(100, Math.round((value / safeMax) * 100))) : 0;
+  const pctForBar = value > 0 ? Math.max(4, Math.min(100, Math.round((value / safeMax) * 100))) : 0;
   const pct = totalForPct && totalForPct > 0 ? Math.round((value / totalForPct) * 100) : null;
 
   return (
@@ -82,10 +82,17 @@ function MetricProgressBar({ label, value, max, color, badgeBg, badgeText, total
           {pct !== null && <span className="text-[12px] text-[#6F5A4A]">{pct}%</span>}
         </div>
       </div>
-      <div className="h-2 w-full rounded-full bg-[#EFE8DF] overflow-hidden">
+      <div
+        role="progressbar"
+        aria-label={`Proporsi ${label}`}
+        aria-valuenow={pct ?? pctForBar}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-2 w-full rounded-full bg-[#EFE8DF] overflow-hidden"
+      >
         <div
           className="h-full rounded-full transition-all duration-300"
-          style={{ width: `${widthPct}%`, backgroundColor: color }}
+          style={{ width: `${pctForBar}%`, backgroundColor: color }}
         />
       </div>
     </div>
@@ -237,6 +244,8 @@ export function ProductPortionCard({
   className = '',
 }) {
   const safeOrders = Number(orderCount) || 0;
+  const safeBoxes = Number(boxQuantity) || 0;
+  const derivedPcs = Number(qtyPcs) || safeBoxes * (Number(piecesPerBox) || 0);
   const toppingItems = [
     { key: 'OCTOPUS', token: TOPPING_OPTIONS.OCTOPUS },
     { key: 'KEJU', token: TOPPING_OPTIONS.KEJU },
@@ -272,7 +281,7 @@ export function ProductPortionCard({
         </div>
         <div>
           <p className="text-[11px] text-[#6F5A4A]">Total pcs</p>
-          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums">{formatInt(qtyPcs)}</p>
+          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums">{formatInt(derivedPcs)}</p>
         </div>
         <div>
           <p className="text-[11px] text-[#6F5A4A]">{portionLabel}</p>
