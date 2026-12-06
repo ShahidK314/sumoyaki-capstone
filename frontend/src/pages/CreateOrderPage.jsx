@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
+import FulfillmentDateField from '../components/orders/FulfillmentDateField';
 import ProductAndBoxSelector from '../components/orders/ProductAndBoxSelector';
 import ToppingOptionSelector from '../components/orders/ToppingOptionSelector';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
 import { validateCustomerName, validateCustomerWhatsapp } from '../utils/whatsappUtils';
+import { validateFulfillmentDate } from '../utils/dateUtils';
 import {
   PRODUCTS,
   TOPPING_OPTIONS,
@@ -15,12 +17,25 @@ import {
   validateOrderItem,
 } from '../constants/orderDomain';
 
-export default function CreateOrderPage() {
-  const [customerName, setCustomerName] = useState('');
-  const [customerWhatsapp, setCustomerWhatsapp] = useState('');
-  const [fulfillmentDate, setFulfillmentDate] = useState('');
-  const [orderNotes, setOrderNotes] = useState('');
-  const [items, setItems] = useState(() => [createEmptyOrderItem(1)]);
+export default function CreateOrderPage({ initialDraft = null }) {
+  const [customerName, setCustomerName] = useState(initialDraft?.customer_name || '');
+  const [customerWhatsapp, setCustomerWhatsapp] = useState(initialDraft?.customer_whatsapp || '');
+  const [fulfillmentDate, setFulfillmentDate] = useState(initialDraft?.fulfillment_date || '');
+  const [orderNotes, setOrderNotes] = useState(initialDraft?.notes || '');
+  const [items, setItems] = useState(() =>
+    Array.isArray(initialDraft?.items) && initialDraft.items.length > 0
+      ? initialDraft.items.map((it, idx) => ({
+          localId: `draft-item-${idx + 1}`,
+          product_type: it.product_type || 'TAKOYAKI',
+          pieces_per_box: Number(it.pieces_per_box) || 10,
+          box_quantity: Number(it.box_quantity) || 1,
+          topping_option: it.topping_option || 'OCTOPUS',
+          notes: it.notes || '',
+        }))
+      : [createEmptyOrderItem(1)]
+  );
+  const uncertainFields = initialDraft?.uncertain_fields || [];
+  const rawChatText = initialDraft?.raw_text || '';
   const [fieldErrors, setFieldErrors] = useState({});
   const [itemErrors, setItemErrors] = useState({});
   const [touchedFields, setTouchedFields] = useState({});
@@ -103,6 +118,24 @@ export default function CreateOrderPage() {
     }));
   };
 
+  const handleChangeDate = (value) => {
+    setFulfillmentDate(value);
+    if (touchedFields.fulfillment_date) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        fulfillment_date: validateFulfillmentDate(value),
+      }));
+    }
+  };
+
+  const handleBlurDate = () => {
+    setTouchedFields((prev) => ({ ...prev, fulfillment_date: true }));
+    setFieldErrors((prev) => ({
+      ...prev,
+      fulfillment_date: validateFulfillmentDate(fulfillmentDate),
+    }));
+  };
+
   const handleAddItem = () => {
     setItems((prev) => [...prev, createEmptyOrderItem(prev.length + 1)]);
   };
@@ -140,6 +173,7 @@ export default function CreateOrderPage() {
     event.preventDefault();
     const nameError = validateCustomerName(customerName);
     const whatsappError = validateCustomerWhatsapp(customerWhatsapp);
+    const dateError = validateFulfillmentDate(fulfillmentDate);
     const nextItemErrors = {};
     items.forEach((it) => {
       nextItemErrors[it.localId] = validateOrderItem(it);
@@ -148,11 +182,13 @@ export default function CreateOrderPage() {
       ...prev,
       customer_name: true,
       customer_whatsapp: true,
+      fulfillment_date: true,
     }));
     setFieldErrors((prev) => ({
       ...prev,
       customer_name: nameError,
       customer_whatsapp: whatsappError,
+      fulfillment_date: dateError,
     }));
     setItemErrors(nextItemErrors);
   };
@@ -241,53 +277,16 @@ export default function CreateOrderPage() {
           />
 
           {/* Section 2: Jadwal Pemenuhan & Catatan */}
-          <section aria-labelledby="section-jadwal" className="space-y-4 border-t border-[#EADCCB] pt-6">
-            <h3
-              id="section-jadwal"
-              className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]"
-            >
-              Jadwal Pemenuhan & Catatan
-            </h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="fulfillment_date" className="block text-[13px] font-bold text-[#2B1A10]">
-                  Tanggal pemenuhan <span className="text-[#B42318]">*</span>
-                </label>
-                <div className="relative flex items-center">
-                  <span className="pointer-events-none absolute left-3.5 text-[#6F5A4A]">
-                    <Icon name="cal" size={18} />
-                  </span>
-                  <input
-                    id="fulfillment_date"
-                    name="fulfillment_date"
-                    type="date"
-                    value={fulfillmentDate}
-                    onChange={(e) => setFulfillmentDate(e.target.value)}
-                    className="w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10]"
-                  />
-                </div>
-                <p className="text-[12px] text-[#6F5A4A]">
-                  Hanya tanggal pemenuhan yang disimpan (zona waktu Asia/Jakarta). Jam tidak disimpan.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="order_notes" className="block text-[13px] font-bold text-[#2B1A10]">
-                  Catatan pesanan <span className="font-normal text-[#6F5A4A]">(opsional)</span>
-                </label>
-                <input
-                  id="order_notes"
-                  name="notes"
-                  type="text"
-                  value={orderNotes}
-                  onChange={(e) => setOrderNotes(e.target.value)}
-                  placeholder="Catatan tambahan pengantaran atau kemasan"
-                  className="w-full min-h-[44px] px-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F]"
-                />
-              </div>
-            </div>
-          </section>
+          <FulfillmentDateField
+            fulfillmentDate={fulfillmentDate}
+            orderNotes={orderNotes}
+            dateError={fieldErrors.fulfillment_date || ''}
+            uncertainFields={uncertainFields}
+            rawChatText={rawChatText}
+            onChangeDate={handleChangeDate}
+            onBlurDate={handleBlurDate}
+            onChangeNotes={setOrderNotes}
+          />
 
           {/* Section 3: Daftar Baris Item Pesanan */}
           <section aria-labelledby="section-items" className="space-y-4 border-t border-[#EADCCB] pt-6">

@@ -129,4 +129,47 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
     expect(screen.getByTestId('item-summary-bar-0')).toHaveTextContent(/topping_option: CAMPUR/i);
     expect(screen.getByTestId('item-summary-bar-1')).toHaveTextContent(/topping_option: KEJU/i);
   });
+
+  it('memvalidasi tanggal pemenuhan (DD/MM/YYYY WIB), tanpa field jam, serta menampilkan peringatan bila draft AI menyebut waktu', async () => {
+    const { default: CreateOrderPage } = await import('../pages/CreateOrderPage');
+
+    const { container, unmount } = render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <CreateOrderPage />
+      </MemoryRouter>
+    );
+
+    // Pastikan tidak ada input bertipe time atau datetime-local
+    expect(container.querySelector('input[type="time"]')).toBeNull();
+    expect(container.querySelector('input[type="datetime-local"]')).toBeNull();
+
+    const dateInput = screen.getByLabelText(/Tanggal pemenuhan/i);
+    fireEvent.blur(dateInput);
+    expect(screen.getByText(/Tanggal pemenuhan wajib diisi/i)).toBeInTheDocument();
+
+    fireEvent.change(dateInput, { target: { value: '2026-12-06' } });
+    fireEvent.blur(dateInput);
+    expect(screen.queryByText(/Tanggal pemenuhan wajib diisi/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('formatted-fulfillment-date')).toHaveTextContent('06/12/2026');
+
+    unmount();
+
+    // Render dengan draft AI yang menyebut "jam 4 sore"
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <CreateOrderPage
+          initialDraft={{
+            customer_name: 'Rina',
+            fulfillment_date: '2026-12-06',
+            uncertain_fields: ['fulfillment_date.waktu'],
+            raw_text: 'Pesan takoyaki 2 box buat besok jam 4 sore ya',
+          }}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('fulfillment-time-warning')).toHaveTextContent(
+      /Teks menyebut waktu/i
+    );
+  });
 });
