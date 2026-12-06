@@ -1,0 +1,930 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sumoyaki AI Service",
+    "description": "Kontrak internal GenAI (GEN-01..GEN-03, PRD 8.12) — hanya untuk backend Express, terpisah dari dokumentasi API utama Express.js. Semua endpoint wajib header `X-Internal-API-Key`. Error memakai bentuk `{\"error\": {\"code\", \"message\"}}`. Contoh memakai data sintetis.",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/internal/v1/extractions": {
+      "post": {
+        "tags": [
+          "GenAI internal"
+        ],
+        "summary": "GEN-01: ekstraksi draft pesanan dari teks chat",
+        "description": "Mengubah teks chat menjadi draft pesanan terstruktur beserta `uncertain_fields`, `missing_fields`, dan `warnings` (deterministik). Tidak menyimpan apa pun ke database.",
+        "operationId": "create_extraction_internal_v1_extractions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionRequest"
+              },
+              "examples": {
+                "minimal": {
+                  "summary": "Minimal (prompt & model default dari environment)",
+                  "value": {
+                    "request_id": "3f1c2b9e-0000-4000-8000-000000000001",
+                    "raw_text": "Halo kak, pesan takoyaki 2 box isi 10 campur, antar besok sore ya"
+                  }
+                },
+                "lengkap": {
+                  "summary": "Dengan privacy_mode, prompt_version, dan locale",
+                  "value": {
+                    "request_id": "3f1c2b9e-0000-4000-8000-000000000002",
+                    "raw_text": "Kak, atas nama [NAMA] no [NOMOR], okonomiyaki 1 keju sama takoyaki 3 box isi 5 octopus buat Sabtu",
+                    "privacy_mode": "MASKED",
+                    "prompt_version": "v1",
+                    "locale": "id-ID"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "X-Internal-API-Key salah atau kosong (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Kredensial internal tidak valid."
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "raw_text kosong/terlalu panjang, prompt_version atau model_config_id tidak dikenal (GEN_VALIDATION_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "GEN_VALIDATION_ERROR",
+                    "message": "Request tidak valid."
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Kuota penyedia AI habis (QUOTA_EXCEEDED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "QUOTA_EXCEEDED",
+                    "message": "Kuota penyedia AI habis. Coba lagi nanti."
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Penyedia AI error atau keluaran di luar skema/aturan bisnis (PROVIDER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "PROVIDER_ERROR",
+                    "message": "Penyedia AI mengembalikan error atau respons tidak valid."
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Layanan belum dikonfigurasi atau penyedia tidak tersedia (AI_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "AI_UNAVAILABLE",
+                    "message": "AI service tidak tersedia saat ini."
+                  }
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Melebihi batas waktu (AI_TIMEOUT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "AI_TIMEOUT",
+                    "message": "Penyedia AI tidak merespons dalam batas waktu."
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan tak terduga (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Terjadi kesalahan internal pada AI service."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/health": {
+      "get": {
+        "tags": [
+          "GenAI internal"
+        ],
+        "summary": "GEN-02: kesiapan layanan dan konektivitas provider",
+        "description": "Melaporkan apakah GEMINI_API_KEY, GEMINI_MODEL, dan INTERNAL_AI_SERVICE_SECRET terkonfigurasi (hanya true/false, nilainya tidak pernah dikembalikan). Dengan `?deep=true` dilakukan panggilan ringan ke Gemini (metadata model, tanpa generasi) dan hasilnya di `provider_check`. Selalu HTTP 200 bila autentikasi lolos; `status` = `degraded` bila konfigurasi kurang atau cek provider gagal.",
+        "operationId": "health_internal_v1_health_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "deep",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "true = lakukan panggilan ringan ke Gemini.",
+              "default": false,
+              "title": "Deep"
+            },
+            "description": "true = lakukan panggilan ringan ke Gemini."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "X-Internal-API-Key salah atau kosong (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Kredensial internal tidak valid."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Layanan belum dikonfigurasi atau penyedia tidak tersedia (AI_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "AI_UNAVAILABLE",
+                    "message": "AI service tidak tersedia saat ini."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan tak terduga (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Terjadi kesalahan internal pada AI service."
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/models": {
+      "get": {
+        "tags": [
+          "GenAI internal"
+        ],
+        "summary": "GEN-03: model & versi prompt untuk audit dan reproduksi evaluasi",
+        "description": "Model aktif (GEMINI_MODEL), kandidat (GEMINI_MODEL_CANDIDATES), serta versi prompt aktif dan yang tersedia.",
+        "operationId": "models_internal_v1_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "X-Internal-API-Key salah atau kosong (UNAUTHORIZED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNAUTHORIZED",
+                    "message": "Kredensial internal tidak valid."
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Layanan belum dikonfigurasi atau penyedia tidak tersedia (AI_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "AI_UNAVAILABLE",
+                    "message": "AI service tidak tersedia saat ini."
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan tak terduga (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "INTERNAL_ERROR",
+                    "message": "Terjadi kesalahan internal pada AI service."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "ExtractedItem": {
+        "properties": {
+          "product_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "box_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Box Quantity"
+          },
+          "pieces_per_box": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pieces Per Box"
+          },
+          "topping_option": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToppingOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ExtractedItem"
+      },
+      "Extraction": {
+        "properties": {
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "customer_whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Whatsapp"
+          },
+          "fulfillment_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfillment Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractedItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "title": "Extraction"
+      },
+      "ExtractionRequest": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "raw_text": {
+            "type": "string",
+            "title": "Raw Text"
+          },
+          "privacy_mode": {
+            "$ref": "#/components/schemas/PrivacyMode",
+            "default": "MASKED"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version",
+            "description": "Default: PROMPT_VERSION dari environment."
+          },
+          "model_config_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Config Id",
+            "description": "Harus salah satu dari GEMINI_MODEL_CANDIDATES; kosong = GEMINI_MODEL."
+          },
+          "locale": {
+            "type": "string",
+            "title": "Locale",
+            "default": "id-ID"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "raw_text"
+        ],
+        "title": "ExtractionRequest",
+        "examples": [
+          {
+            "locale": "id-ID",
+            "privacy_mode": "MASKED",
+            "prompt_version": "v1",
+            "raw_text": "Halo kak, pesan takoyaki 2 box isi 10 campur, antar besok sore ya",
+            "request_id": "3f1c2b9e-0000-4000-8000-000000000001"
+          }
+        ]
+      },
+      "ExtractionResponse": {
+        "properties": {
+          "extraction": {
+            "$ref": "#/components/schemas/Extraction"
+          },
+          "uncertain_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uncertain Fields"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Fields"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "model_info": {
+            "$ref": "#/components/schemas/ModelInfo"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extraction",
+          "uncertain_fields",
+          "missing_fields",
+          "warnings",
+          "model_info",
+          "latency_ms"
+        ],
+        "title": "ExtractionResponse",
+        "examples": [
+          {
+            "extraction": {
+              "fulfillment_date": "2026-03-03",
+              "items": [
+                {
+                  "box_quantity": 2,
+                  "pieces_per_box": 10,
+                  "product_type": "TAKOYAKI",
+                  "topping_option": "CAMPUR"
+                }
+              ]
+            },
+            "latency_ms": 1420,
+            "missing_fields": [
+              "customer_name",
+              "customer_whatsapp"
+            ],
+            "model_info": {
+              "model": "gemini-3.8-flash",
+              "prompt_version": "v1",
+              "provider": "google-gemini-developer-api"
+            },
+            "uncertain_fields": [
+              "customer_name",
+              "customer_whatsapp",
+              "fulfillment_date.waktu"
+            ],
+            "warnings": [
+              "Chat menyebut jam/waktu; hanya tanggal yang disimpan, periksa jadwal."
+            ]
+          }
+        ]
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthConfig": {
+        "properties": {
+          "gemini_api_key_configured": {
+            "type": "boolean",
+            "title": "Gemini Api Key Configured"
+          },
+          "gemini_model_configured": {
+            "type": "boolean",
+            "title": "Gemini Model Configured"
+          },
+          "internal_secret_configured": {
+            "type": "boolean",
+            "title": "Internal Secret Configured"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gemini_api_key_configured",
+          "gemini_model_configured",
+          "internal_secret_configured"
+        ],
+        "title": "HealthConfig",
+        "description": "Hanya status terkonfigurasi (true/false); nilai rahasia tidak pernah dikembalikan."
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "config": {
+            "$ref": "#/components/schemas/HealthConfig"
+          },
+          "provider_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProviderCheck"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hanya diisi bila ?deep=true (panggilan ringan ke Gemini)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "version",
+          "config"
+        ],
+        "title": "HealthResponse",
+        "examples": [
+          {
+            "config": {
+              "gemini_api_key_configured": true,
+              "gemini_model_configured": true,
+              "internal_secret_configured": true
+            },
+            "provider_check": {
+              "latency_ms": 210,
+              "ok": true
+            },
+            "service": "sumoyaki-ai-service",
+            "status": "ok",
+            "version": "0.2.0"
+          },
+          {
+            "config": {
+              "gemini_api_key_configured": true,
+              "gemini_model_configured": true,
+              "internal_secret_configured": true
+            },
+            "provider_check": {
+              "error_code": "QUOTA_EXCEEDED",
+              "ok": false
+            },
+            "service": "sumoyaki-ai-service",
+            "status": "degraded",
+            "version": "0.2.0"
+          }
+        ]
+      },
+      "ModelInfo": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "prompt_version"
+        ],
+        "title": "ModelInfo"
+      },
+      "ModelsResponse": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "active_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Model",
+            "description": "GEMINI_MODEL; null bila belum diset."
+          },
+          "model_candidates": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Model Candidates",
+            "description": "GEMINI_MODEL_CANDIDATES (nilai sah untuk model_config_id)."
+          },
+          "active_prompt_version": {
+            "type": "string",
+            "title": "Active Prompt Version",
+            "description": "PROMPT_VERSION default."
+          },
+          "available_prompt_versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Prompt Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "active_model",
+          "model_candidates",
+          "active_prompt_version",
+          "available_prompt_versions"
+        ],
+        "title": "ModelsResponse",
+        "examples": [
+          {
+            "active_model": "gemini-3.8-flash",
+            "active_prompt_version": "v1",
+            "available_prompt_versions": [
+              "v1"
+            ],
+            "model_candidates": [
+              "gemini-3.8-flash",
+              "gemini-3.5-flash-lite"
+            ],
+            "provider": "google-gemini-developer-api"
+          }
+        ]
+      },
+      "PrivacyMode": {
+        "type": "string",
+        "enum": [
+          "AS_IS",
+          "MASKED"
+        ],
+        "title": "PrivacyMode"
+      },
+      "ProductType": {
+        "type": "string",
+        "enum": [
+          "TAKOYAKI",
+          "OKONOMIYAKI"
+        ],
+        "title": "ProductType"
+      },
+      "ProviderCheck": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code",
+            "description": "Kode error internal bila gagal, mis. QUOTA_EXCEEDED."
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "ProviderCheck"
+      },
+      "ToppingOption": {
+        "type": "string",
+        "enum": [
+          "OCTOPUS",
+          "KEJU",
+          "CAMPUR"
+        ],
+        "title": "ToppingOption"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Internal-API-Key"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "GenAI internal",
+      "description": "Endpoint internal Express → ai-service."
+    }
+  ]
+}

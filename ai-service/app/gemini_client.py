@@ -154,10 +154,31 @@ class GeminiClient:
         except _CONNECTION_ERRORS:
             raise _Retryable(AIUnavailable("Gagal terhubung ke penyedia AI.")) from None
 
+    def ping(self, model: str | None = None) -> int:
+        """Cek ringan konektivitas (GEN-02 deep): ambil metadata model, tanpa generasi token.
+
+        Satu percobaan tanpa retry. Mengembalikan latensi (ms); error dipetakan ke
+        exception internal yang sama dengan generate_structured.
+        """
+        model_name = self._resolve_model(model)
+        client = self._get_client()
+        start = time.perf_counter()
+        try:
+            client.models.get(model=model_name)
+        except genai_errors.APIError as exc:
+            mapped = _map_api_error(exc, model_name)
+            raise (mapped.final_error if isinstance(mapped, _Retryable) else mapped) from None
+        except _TIMEOUT_ERRORS:
+            logger.warning("Gemini timeout", extra={"model": model_name})
+            raise AITimeout() from None
+        except _CONNECTION_ERRORS:
+            raise AIUnavailable("Gagal terhubung ke penyedia AI.") from None
+        return int((time.perf_counter() - start) * 1000)
+
 
 def _map_api_error(exc: genai_errors.APIError, model_name: str) -> Exception:
     code = exc.code
-    logger.warning("Gemini API error", extra={"model": model_name, "status_code": code})
+    logger.warning("Gemini API error %s", code, extra={"model": model_name, "status_code": code})
     if code == 429:
         return QuotaExceeded()  # tidak di-retry
     if isinstance(code, int) and code >= 500:
@@ -198,3 +219,8 @@ def generate_structured(
 ) -> StructuredResult[T]:
     """Shortcut modul memakai klien default yang dibangun dari environment."""
     return get_gemini_client().generate_structured(prompt, response_schema, model=model)
+
+
+def ping(model: str | None = None) -> int:
+    """Shortcut modul untuk GeminiClient.ping dengan klien default."""
+    return get_gemini_client().ping(model=model)

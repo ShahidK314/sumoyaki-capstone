@@ -43,11 +43,21 @@ VALID_PIECES = {
 ITEM_FIELDS = ("product_type", "box_quantity", "pieces_per_box", "topping_option")
 TOP_FIELDS = ("customer_name", "customer_whatsapp", "fulfillment_date")
 
-MAX_WARNINGS = 10
-MAX_WARNING_CHARS = 300
-
+# Semua warnings dibuat deterministik di Python; warnings dari model diabaikan
+# agar tidak dobel dan tidak membawa teks bebas dari model.
 WARN_TIME = "Chat menyebut jam/waktu; hanya tanggal yang disimpan, periksa jadwal."
 WARN_WEEKDAY = "Tanggal diambil dari nama hari tanpa tanggal pasti; konfirmasi tanggal ke pelanggan."
+WARN_DATE_MISSING = "Tanggal pengambilan/pengantaran tidak disebut; tanyakan ke pelanggan."
+# {items} diisi nomor item 1-based, mis. "1, 3".
+WARN_TOPPING_MISSING = "Topping belum disebut untuk item {items}; tanyakan ke pelanggan."
+WARN_SIZE_MISSING = "Ukuran (isi per box) belum disebut untuk item {items}; tanyakan ke pelanggan."
+WARN_QTY_MISSING = "Jumlah box belum disebut untuk item {items}; tanyakan ke pelanggan."
+
+_ITEM_WARNINGS = (
+    ("topping_option", WARN_TOPPING_MISSING),
+    ("pieces_per_box", WARN_SIZE_MISSING),
+    ("box_quantity", WARN_QTY_MISSING),
+)
 
 _GREETING_RE = re.compile(r"\bselamat\s+(pagi|siang|sore|malam)\b", re.IGNORECASE)
 _TIME_RE = re.compile(
@@ -174,16 +184,19 @@ def build_response(
         uncertain.append("fulfillment_date")
         warnings.append(WARN_WEEKDAY)
 
-    for w in llm.warnings:
-        w = w.strip()
-        if w:
-            warnings.append(w[:MAX_WARNING_CHARS])
+    if extraction.fulfillment_date is None:
+        warnings.append(WARN_DATE_MISSING)
+
+    for field, template in _ITEM_WARNINGS:
+        numbers = [str(i) for i, item in enumerate(extraction.items, start=1) if getattr(item, field) is None]
+        if numbers:
+            warnings.append(template.format(items=", ".join(numbers)))
 
     return ExtractionResponse(
         extraction=extraction,
         uncertain_fields=_dedupe(uncertain),
         missing_fields=_dedupe(missing),
-        warnings=_dedupe(warnings)[:MAX_WARNINGS],
+        warnings=_dedupe(warnings),
         model_info=model_info,
         latency_ms=latency_ms,
     )

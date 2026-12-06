@@ -39,6 +39,16 @@ def _load_files(version: str) -> tuple[str, tuple[dict[str, Any], ...]]:
     return template, tuple(few_shot)
 
 
+def available_versions() -> list[str]:
+    """Versi prompt yang punya pasangan template + few-shot lengkap, urut numerik (GEN-03)."""
+    versions = []
+    for path in PROMPT_DIR.glob("template_v*.md"):
+        version = path.stem.removeprefix("template_")
+        if _VERSION_RE.match(version) and (PROMPT_DIR / f"few_shot_{version}.json").is_file():
+            versions.append(version)
+    return sorted(versions, key=lambda v: int(v[1:]))
+
+
 def load_few_shot(version: str) -> list[dict[str, Any]]:
     return list(_load_files(version)[1])
 

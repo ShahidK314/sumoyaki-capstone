@@ -168,6 +168,7 @@ def test_missing_topping_and_customer(client, gemini):
     # Okonomiyaki tanpa ukuran -> 1 (satu-satunya nilai sah), tidak ditandai.
     assert body["extraction"]["items"][1]["pieces_per_box"] == 1
     assert "items[1].pieces_per_box" not in body["uncertain_fields"]
+    assert body["warnings"] == [extraction.WARN_TOPPING_MISSING.format(items="1")]
 
 
 def test_missing_takoyaki_size_flagged(client, gemini):
@@ -175,6 +176,60 @@ def test_missing_takoyaki_size_flagged(client, gemini):
     body = _post(client, "takoyaki 2 box campur").json()
     assert "items[0].pieces_per_box" in body["uncertain_fields"]
     assert "items[0].pieces_per_box" in body["missing_fields"]
+
+
+def test_complete_chat_has_no_warnings(client, gemini):
+    gemini(_llm([_item()]))
+    body = _post(client, "takoyaki 2 box isi 10 campur, ambil 3/3 ya").json()
+    assert body["warnings"] == []
+
+
+def test_llm_warnings_are_ignored(client, gemini):
+    gemini(_llm([_item()], warnings=["RAHASIA teks bebas dari model", "Topping belum disebut."]))
+    body = _post(client, "takoyaki 2 box isi 10 campur, ambil 3/3 ya").json()
+    assert body["warnings"] == []
+
+
+def test_llm_warning_not_duplicated_with_python_warning(client, gemini):
+    gemini(_llm([_item()], time_mentioned=True, warnings=["Chat menyebut waktu (sore); periksa jadwal."]))
+    body = _post(client, "takoyaki 2 box isi 10 campur, ambil 3/3 sore ya").json()
+    assert body["warnings"] == [extraction.WARN_TIME]
+
+
+def test_missing_date_warning(client, gemini):
+    gemini(_llm([_item()], fulfillment_date=None))
+    body = _post(client, "takoyaki 2 box isi 10 campur").json()
+    assert body["warnings"] == [extraction.WARN_DATE_MISSING]
+    assert "fulfillment_date" in body["missing_fields"]
+
+
+def test_missing_item_fields_warnings(client, gemini):
+    gemini(
+        _llm(
+            [
+                _item(topping=None),
+                _item(pieces=None, qty=None),
+                _item(topping=None, pieces=None),
+                _item(product="OKONOMIYAKI", qty=1, pieces=None, topping="KEJU"),
+            ]
+        )
+    )
+    body = _post(client, "pesanan sintetis, ambil 3/3").json()
+    assert body["warnings"] == [
+        extraction.WARN_TOPPING_MISSING.format(items="1, 3"),
+        extraction.WARN_SIZE_MISSING.format(items="2, 3"),
+        extraction.WARN_QTY_MISSING.format(items="2"),
+    ]
+
+
+def test_warning_order_is_deterministic(client, gemini):
+    gemini(_llm([_item(topping=None)], fulfillment_date="2026-03-07"))
+    body = _post(client, "takoyaki 2 box isi 10 buat Sabtu jam 4").json()
+    assert body["warnings"] == [
+        extraction.WARN_TIME,
+        extraction.WARN_WEEKDAY,
+        extraction.WARN_TOPPING_MISSING.format(items="1"),
+    ]
 
 
 def test_llm_uncertain_paths_filtered(client, gemini):

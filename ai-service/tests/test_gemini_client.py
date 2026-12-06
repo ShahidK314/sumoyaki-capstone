@@ -291,3 +291,59 @@ def test_retry_delay_counts_toward_budget(fake_sdk, fake_clock, env):
     with pytest.raises(ProviderError):
         gc.generate_structured(PROMPT, DummySchema)
     assert generate.call_count == 1
+
+
+# --- log status code ----------------------------------------------------------
+
+
+def test_api_error_log_includes_status_code_without_prompt(fake_sdk, caplog):
+    _, generate = fake_sdk
+    generate.side_effect = _api_error(genai_errors.ServerError, 503, "UNAVAILABLE")
+    with caplog.at_level("DEBUG", logger=gc.logger.name), pytest.raises(AIUnavailable):
+        gc.generate_structured(PROMPT, DummySchema)
+    messages = [r.getMessage() for r in caplog.records]
+    assert "Gemini API error 503" in messages
+    logged = " ".join(f"{r.getMessage()} {r.__dict__}" for r in caplog.records)
+    assert PROMPT not in logged
+    assert "dummy" not in " ".join(messages)  # pesan error penyedia tidak ikut
+
+
+# --- ping (GEN-02 deep) -----------------------------------------------------
+
+
+def test_ping_calls_models_get_with_env_model(fake_sdk):
+    factory, generate = fake_sdk
+    get = factory.return_value.models.get
+    latency = gc.ping()
+    assert isinstance(latency, int) and latency >= 0
+    get.assert_called_once_with(model="model-from-env")
+    generate.assert_not_called()  # tanpa generasi token
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (_api_error(genai_errors.ClientError, 429, "RESOURCE_EXHAUSTED"), QuotaExceeded),
+        (_api_error(genai_errors.ClientError, 404, "NOT_FOUND"), AIUnavailable),
+        (_api_error(genai_errors.ServerError, 503, "UNAVAILABLE"), AIUnavailable),
+        (_api_error(genai_errors.ServerError, 500, "INTERNAL"), ProviderError),
+        (httpx.ReadTimeout("timeout"), AITimeout),
+        (httpx.ConnectError("conn refused"), AIUnavailable),
+    ],
+)
+def test_ping_error_mapping_without_retry(fake_sdk, error, expected):
+    factory, _ = fake_sdk
+    get = factory.return_value.models.get
+    get.side_effect = error
+    with pytest.raises(expected) as info:
+        gc.ping()
+    assert get.call_count == 1
+    assert info.value.__cause__ is None
+
+
+def test_ping_without_api_key_is_unavailable(fake_sdk, env):
+    factory, _ = fake_sdk
+    env.delenv("GEMINI_API_KEY")
+    with pytest.raises(AIUnavailable):
+        gc.ping()
+    factory.assert_not_called()

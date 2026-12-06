@@ -8,11 +8,20 @@ Hanya dipanggil oleh backend Express lewat `/internal/v1/*`.
 | ID | Method | Path | Status |
 |---|---|---|---|
 | GEN-01 | POST | `/internal/v1/extractions` | Tersedia |
-| GEN-02 | GET | `/internal/v1/health` | Belum |
-| GEN-03 | GET | `/internal/v1/models` | Belum |
+| GEN-02 | GET | `/internal/v1/health` | Tersedia |
+| GEN-03 | GET | `/internal/v1/models` | Tersedia |
 
-Autentikasi: header `X-Internal-API-Key` harus sama dengan `INTERNAL_AI_SERVICE_SECRET`
+Autentikasi (ketiga endpoint): header `X-Internal-API-Key` harus sama dengan `INTERNAL_AI_SERVICE_SECRET`
 (salah/kosong → 401, secret belum diset → 503).
+
+- **GEN-02 health**: `status` (`ok`/`degraded`) dan `config` berisi true/false apakah API key, model, dan
+  secret terkonfigurasi (nilainya tidak pernah dikembalikan). `?deep=true` melakukan panggilan ringan ke
+  Gemini (metadata model, tanpa generasi) dan mengisi `provider_check` (`ok`, `error_code`, `latency_ms`).
+  Selalu HTTP 200 bila autentikasi lolos.
+- **GEN-03 models**: `active_model` (`GEMINI_MODEL`), `model_candidates` (`GEMINI_MODEL_CANDIDATES`),
+  `active_prompt_version`, `available_prompt_versions`.
+- **warnings** pada GEN-01 dibuat deterministik di Python (jam disebut, tanggal dari nama hari, tanggal
+  tidak ada, topping/ukuran/jumlah box tidak disebut); warnings dari model diabaikan.
 
 Contoh (data sintetis):
 
@@ -20,6 +29,9 @@ Contoh (data sintetis):
 curl -X POST http://localhost:8000/internal/v1/extractions \
   -H "Content-Type: application/json" -H "X-Internal-API-Key: $INTERNAL_AI_SERVICE_SECRET" \
   -d '{"request_id":"req-1","raw_text":"pesan takoyaki 2 box isi 10 campur, besok sore","privacy_mode":"MASKED"}'
+
+curl "http://localhost:8000/internal/v1/health?deep=true" -H "X-Internal-API-Key: $INTERNAL_AI_SERVICE_SECRET"
+curl http://localhost:8000/internal/v1/models -H "X-Internal-API-Key: $INTERNAL_AI_SERVICE_SECRET"
 ```
 
 Error memakai bentuk `{"error": {"code", "message"}}`: 422 `GEN_VALIDATION_ERROR`, 429 `QUOTA_EXCEEDED`,
@@ -45,7 +57,13 @@ copy .env.example .env   # lalu isi nilainya; jangan commit .env
 uvicorn app.main:app --reload --port 8000
 ```
 
-Swagger UI: http://localhost:8000/docs
+Swagger UI: http://localhost:8000/docs (terpisah dari dokumentasi API utama Express).
+
+Ekspor spesifikasi ke `openapi.json` setiap kontrak berubah (tes `test_openapi.py` gagal bila file basi):
+
+```powershell
+python scripts/export_openapi.py
+```
 
 ## Test
 

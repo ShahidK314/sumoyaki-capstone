@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -39,7 +40,6 @@ class ExtractionRequest(BaseModel):
                     "raw_text": "Halo kak, pesan takoyaki 2 box isi 10 campur, antar besok sore ya",
                     "privacy_mode": "MASKED",
                     "prompt_version": "v1",
-                    "model_config_id": "gemini-3.8-flash",
                     "locale": "id-ID",
                 }
             ]
@@ -130,6 +130,87 @@ class ErrorResponse(BaseModel):
     error: ErrorBody
 
 
+# --- GEN-02 health ------------------------------------------------------------
+
+
+class HealthConfig(BaseModel):
+    """Hanya status terkonfigurasi (true/false); nilai rahasia tidak pernah dikembalikan."""
+
+    gemini_api_key_configured: bool
+    gemini_model_configured: bool
+    internal_secret_configured: bool
+
+
+class ProviderCheck(BaseModel):
+    ok: bool
+    error_code: str | None = Field(default=None, description="Kode error internal bila gagal, mis. QUOTA_EXCEEDED.")
+    latency_ms: int | None = None
+
+
+class HealthResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "status": "ok",
+                    "service": "sumoyaki-ai-service",
+                    "version": "0.2.0",
+                    "config": {
+                        "gemini_api_key_configured": True,
+                        "gemini_model_configured": True,
+                        "internal_secret_configured": True,
+                    },
+                    "provider_check": {"ok": True, "error_code": None, "latency_ms": 210},
+                },
+                {
+                    "status": "degraded",
+                    "service": "sumoyaki-ai-service",
+                    "version": "0.2.0",
+                    "config": {
+                        "gemini_api_key_configured": True,
+                        "gemini_model_configured": True,
+                        "internal_secret_configured": True,
+                    },
+                    "provider_check": {"ok": False, "error_code": "QUOTA_EXCEEDED", "latency_ms": None},
+                },
+            ]
+        }
+    )
+
+    status: Literal["ok", "degraded"]
+    service: str
+    version: str
+    config: HealthConfig
+    provider_check: ProviderCheck | None = Field(
+        default=None, description="Hanya diisi bila ?deep=true (panggilan ringan ke Gemini)."
+    )
+
+
+# --- GEN-03 models ------------------------------------------------------------
+
+
+class ModelsResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "provider": "google-gemini-developer-api",
+                    "active_model": "gemini-3.8-flash",
+                    "model_candidates": ["gemini-3.8-flash", "gemini-3.5-flash-lite"],
+                    "active_prompt_version": "v1",
+                    "available_prompt_versions": ["v1"],
+                }
+            ]
+        }
+    )
+
+    provider: str
+    active_model: str | None = Field(description="GEMINI_MODEL; null bila belum diset.")
+    model_candidates: list[str] = Field(description="GEMINI_MODEL_CANDIDATES (nilai sah untuk model_config_id).")
+    active_prompt_version: str = Field(description="PROMPT_VERSION default.")
+    available_prompt_versions: list[str]
+
+
 # --- keluaran mentah Gemini (longgar; aturan bisnis divalidasi ulang di Python) ---
 
 
@@ -148,4 +229,6 @@ class LLMExtraction(BaseModel):
     time_mentioned: bool = False
     date_from_weekday_only: bool = False
     uncertain_fields: list[str] = Field(default_factory=list)
+    # Tetap ada agar skema prompt v1 tidak berubah, tetapi nilainya DIABAIKAN:
+    # warnings respons dibuat deterministik di app/extraction.py.
     warnings: list[str] = Field(default_factory=list)
