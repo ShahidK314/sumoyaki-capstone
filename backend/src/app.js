@@ -1,6 +1,7 @@
 import express from 'express';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createOrdersRouter } from './routes/ordersRoutes.js';
+import { createAnalyticsRouter, createDashboardRouter } from './routes/analyticsRoutes.js';
 import { createSessionMiddleware } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -27,6 +28,8 @@ export function createApp({
 
   app.use('/api/v1/auth', createAuthRouter({ requireAdmin }));
   app.use('/api/v1/orders', createOrdersRouter({ db, requireAdmin }));
+  app.use('/api/v1/dashboard', createDashboardRouter({ db, requireAdmin }));
+  app.use('/api/v1/analytics', createAnalyticsRouter({ db, requireAdmin }));
 
   app.use(errorHandler);
   return app;
