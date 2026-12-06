@@ -21,5 +21,5 @@ Backend utama Sumoyaki (`backend/`) dideploy ke Render sebagai layanan web terpi
 
 ## Batasan Paket Free Render
 - **Kuota:** 750 instance hours per workspace per bulan.
-- **Sleep & Cold Start:** Layanan tidur setelah ~15 menit tidak aktif; cold start membutuhkan ±1 menit. Uji cold start sebelum demo.
+- **Sleep & Cold Start:** Layanan tidur setelah ~15 menit tidak aktif; cold start membutuhkan ±1 menit. Uji cold start sebelum demo menggunakan `npm run check:cold-start` (lihat [Panduan & Catatan Cold Start](../docs/RENDER_COLD_START.md)).
 - **Filesystem Ephemeral:** Penyimpanan lokal Render tidak persisten dan direset saat redeploy/restart. **Dilarang** menyimpan file upload, SQLite, atau session file di disk lokal — seluruh data persisten disimpan di Supabase PostgreSQL.

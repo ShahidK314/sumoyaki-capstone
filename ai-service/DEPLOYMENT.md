@@ -19,3 +19,4 @@ Layanan ini berjalan sebagai web/private service terpisah dari backend Express.j
 - Tidak ada konfigurasi CORS browser pada FastAPI agar tidak dapat dipanggil langsung dari frontend.
 - Tidak ada driver database atau penyimpanan lokal persisten; seluruh persistensi draft dan pesanan dikelola oleh backend Express.js.
 - Dokumentasi API internal yang terpisah dari API utama Express.js tersedia di [INTERNAL_API.md](./INTERNAL_API.md) serta Swagger UI (`/docs`) dan skema OpenAPI (`/openapi.json`).
+- Prosedur pengukuran *cold start* Render Free untuk FastAPI dan Express.js tersedia di [Panduan & Catatan Cold Start](../docs/RENDER_COLD_START.md).
