@@ -4,7 +4,11 @@ import {
   extractionRequestBodySchema,
   updateDraftBodySchema,
 } from '../validators/aiValidator.js';
-import { createAiExtractionDraft, updateAiDraft } from '../services/aiExtractionService.js';
+import {
+  confirmAiDraft,
+  createAiExtractionDraft,
+  updateAiDraft,
+} from '../services/aiExtractionService.js';
 
 export function createAiRouter({
   db,
@@ -64,6 +68,19 @@ export function createAiRouter({
       }
     }
   );
+
+  // API-14 — POST /api/v1/ai/drafts/:draftId/confirm (idempotent confirmation via shared orderService.createOrder)
+  router.post('/drafts/:draftId/confirm', authGuard, async (req, res, next) => {
+    try {
+      const result = await confirmAiDraft(db, req.params.draftId, {
+        body: req.body || {},
+        adminId: req.admin?.id || null,
+      });
+      return res.status(result.idempotent ? 200 : 201).json({ data: result });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   return router;
 }

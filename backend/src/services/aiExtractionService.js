@@ -6,7 +6,9 @@ import {
 } from '../utils/extractionUncertainty.js';
 import { createSafeLogger } from '../utils/piiRedaction.js';
 import { validateAiServiceResponse } from '../validators/aiValidator.js';
-import { buildDraftPersistenceData } from './aiDraftRetentionService.js';
+import { createOrderBodySchema } from '../validators/orderValidator.js';
+import { buildDraftPersistenceData, markDraftConfirmed } from './aiDraftRetentionService.js';
+import { createOrder, getOrderById } from './orderService.js';
 
 export class AiDraftNotFoundError extends Error {
   constructor(message = 'Draft AI tidak ditemukan.') {
@@ -286,5 +288,87 @@ export async function updateAiDraft(db, draftId, body) {
     uncertain_fields,
     missing_fields,
     updated_at: updated.updated_at || null,
+  };
+}
+
+/**
+ * Confirm a PENDING AI draft into an Order using shared orderService.createOrder (API-14).
+ * Idempotent: repeated confirmations on a CONFIRMED draft return the existing order without creating a duplicate.
+ */
+export async function confirmAiDraft(db, draftId, { body = {}, adminId = null } = {}) {
+  if (!db?.aiExtractionDraft?.findUnique) {
+    throw new Error('Database client tidak mendukung konfirmasi aiExtractionDraft.');
+  }
+
+  const draft = await db.aiExtractionDraft.findUnique({ where: { id: draftId } });
+  if (!draft) {
+    throw new AiDraftNotFoundError();
+  }
+
+  if (draft.status === 'DISCARDED') {
+    throw new AiDraftStateError('Draft AI sudah dibuang dan tidak dapat dikonfirmasi.');
+  }
+
+  if (draft.status === 'CONFIRMED' && draft.confirmed_order_id) {
+    const existingOrder =
+      typeof getOrderById === 'function' ? await getOrderById(db, draft.confirmed_order_id) : null;
+    return {
+      draft_id: draft.id,
+      status: 'CONFIRMED',
+      idempotent: true,
+      order: existingOrder || { id: draft.confirmed_order_id },
+    };
+  }
+
+  const baseData = draft.extracted_data && typeof draft.extracted_data === 'object' ? draft.extracted_data : {};
+  const candidatePayload = {
+    customer_name: body.customer_name !== undefined ? body.customer_name : baseData.customer_name,
+    customer_whatsapp:
+      body.customer_whatsapp !== undefined ? body.customer_whatsapp : baseData.customer_whatsapp,
+    fulfillment_date:
+      body.fulfillment_date !== undefined ? body.fulfillment_date : baseData.fulfillment_date,
+    notes: body.notes !== undefined ? body.notes : baseData.notes || '',
+    items: (Array.isArray(body.items) ? body.items : baseData.items || []).map((item) => ({
+      product_type: item.product_type,
+      box_quantity: item.box_quantity,
+      pieces_per_box: item.pieces_per_box,
+      topping_option: item.topping_option,
+      ...(item.notes ? { notes: item.notes } : {}),
+    })),
+  };
+
+  const { error, value: validatedPayload } = createOrderBodySchema.validate(candidatePayload, {
+    abortEarly: false,
+    stripUnknown: false,
+  });
+
+  if (error) {
+    const err = new Error('Data wajib pada draft belum lengkap atau tidak valid.');
+    err.statusCode = 422;
+    err.code = 'VALIDATION_ERROR';
+    err.details = error.details.map((d) => ({
+      field: d.path.join('.'),
+      message: d.message,
+    }));
+    throw err;
+  }
+
+  const createdOrder = await createOrder(db, {
+    payload: validatedPayload,
+    source: 'AI',
+    adminId,
+  });
+
+  await markDraftConfirmed({
+    db,
+    draftId: draft.id,
+    orderId: createdOrder.id,
+  });
+
+  return {
+    draft_id: draft.id,
+    status: 'CONFIRMED',
+    idempotent: false,
+    order: createdOrder,
   };
 }
