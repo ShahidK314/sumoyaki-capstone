@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import AiDraftResultPanel from '../components/orders/AiDraftResultPanel';
+import AiDraftCorrectionForm from '../components/orders/AiDraftCorrectionForm';
 import { Icon } from '../components/icons/SumoyakiIcons';
 import {
   MAX_CHAT_LENGTH,
@@ -33,6 +34,7 @@ export default function AiExtractPage({
   const [activeStep, setActiveStep] = useState(() => initialPersisted?.activeStep || 'paste');
   const [processStatus, setProcessStatus] = useState('idle');
   const [extractError, setExtractError] = useState(null);
+  const [isEditingDraft, setIsEditingDraft] = useState(false);
 
   useEffect(() => {
     savePersistedQuickInput({ rawText, draftResult, activeStep });
@@ -66,10 +68,37 @@ export default function AiExtractPage({
       setDraftResult(result);
       setProcessStatus('success');
       setActiveStep('review');
+      setIsEditingDraft(false);
     } catch (err) {
       setExtractError(mapAiExtractError(err));
       setProcessStatus('error');
     }
+  };
+
+  const handleSaveDraftCorrection = (correctedExtraction) => {
+    setDraftResult((prev) => {
+      if (!prev) return prev;
+      const nextUncertain = (prev.uncertain_fields || []).filter((field) => {
+        if (field === 'customer_name' && correctedExtraction.customer_name) return false;
+        if (field === 'customer_whatsapp' && correctedExtraction.customer_whatsapp) return false;
+        if (field === 'fulfillment_date' && correctedExtraction.fulfillment_date) return false;
+        if (field === 'items' && correctedExtraction.items.length > 0) return false;
+        const itemMatch = field.match(/^items\[(\d+)\]\.topping_option$/);
+        if (itemMatch) {
+          const idx = Number(itemMatch[1]);
+          if (correctedExtraction.items[idx]?.topping_option) return false;
+        }
+        return true;
+      });
+      return {
+        ...prev,
+        status: 'DRAFT',
+        is_corrected: true,
+        extraction: correctedExtraction,
+        uncertain_fields: nextUncertain,
+      };
+    });
+    setIsEditingDraft(false);
   };
 
   const handleExtract = (e) => {
@@ -210,7 +239,7 @@ export default function AiExtractPage({
                 Draf belum disimpan sebagai pesanan sampai Anda memeriksanya.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {activeStep === 'review' && (
                 <button
                   type="button"
@@ -220,6 +249,22 @@ export default function AiExtractPage({
                   <Icon name="edit" size={13} />
                   Kembali ke Teks Chat
                 </button>
+              )}
+              {draftResult?.extraction && !isEditingDraft && (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingDraft(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#AE3024] bg-white hover:bg-[#FFE9D9] text-[#AE3024] text-[12px] font-bold cursor-pointer"
+                >
+                  <Icon name="edit" size={13} />
+                  Koreksi Draft
+                </button>
+              )}
+              {draftResult?.is_corrected && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#E3F2E1] text-[#2F6B3F] text-[11px] font-bold">
+                  <Icon name="check" size={12} />
+                  Draft dikoreksi
+                </span>
               )}
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[12px] font-bold">
                 <Icon name="spark" size={14} />
@@ -281,7 +326,16 @@ export default function AiExtractPage({
             </div>
           )}
 
-          <AiDraftResultPanel draftResult={draftResult} rawText={rawText} />
+          {isEditingDraft && draftResult?.extraction ? (
+            <AiDraftCorrectionForm
+              draftResult={draftResult}
+              rawText={rawText}
+              onSaveCorrection={handleSaveDraftCorrection}
+              onCancel={() => setIsEditingDraft(false)}
+            />
+          ) : (
+            <AiDraftResultPanel draftResult={draftResult} rawText={rawText} />
+          )}
         </section>
       </div>
     </AdminShell>

@@ -187,4 +187,34 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.getByRole('button', { name: /Coba Lagi/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Lanjut ke Formulir Manual/i })).toBeInTheDocument();
   });
+
+  it('membuka formulir koreksi draft yang dapat diedit dan menyimpan koreksi sebagai draft tanpa membuat pesanan baru', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Koreksi Draft/i }));
+    expect(screen.getByRole('form', { name: /Formulir Koreksi Draft AI/i })).toBeInTheDocument();
+
+    // Pastikan tidak ada field harga
+    expect(screen.queryByText(/Rp\s*\d/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/price_per_box|total_price/i)).not.toBeInTheDocument();
+
+    const nameInput = screen.getByLabelText(/Nama Pelanggan/i);
+    fireEvent.change(nameInput, { target: { value: 'Rina Maharani' } });
+
+    // Pilih topping Keju untuk item ke-2 (Okonomiyaki yang sebelumnya belum ada topping)
+    const kejuRadios = screen.getAllByRole('radio', { name: /Keju/i });
+    fireEvent.click(kejuRadios[1]);
+
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Koreksi Draft/i }));
+
+    // Kembali ke ringkasan draft dengan tanda Draft dikoreksi & masih Belum disimpan
+    expect(screen.getByText('Rina Maharani')).toBeInTheDocument();
+    expect(screen.getByText('Draft dikoreksi')).toBeInTheDocument();
+    expect(screen.getByText(/^Belum disimpan$/i)).toBeInTheDocument();
+    expect(screen.getByText('Keju')).toBeInTheDocument();
+  });
 });
