@@ -22,7 +22,12 @@
 - **Status (`BR-04`, `BR-05`, `BR-17`, `Q-36`):**
   - `status`: `DIPROSES | SELESAI | DIBATALKAN` (status awal pesanan baru adalah `DIPROSES`; transisi yang sah hanya `DIPROSES -> SELESAI` atau `DIPROSES -> DIBATALKAN`; `SELESAI` dan `DIBATALKAN` bersifat terminal).
   - `payment_status`: `BELUM_DIBAYAR | LUNAS` (terpisah dari `status`).
-  - Pesanan `DIBATALKAN` **dikecualikan** dari semua metrik permintaan (`total_orders`, produk, topping, kombinasi, tren), tetapi **tetap dihitung** pada `by_payment_status`.
+  - Pesanan `DIBATALKAN` **dikecualikan** dari semua metrik permintaan (`total_orders`, rekap produk, ukuran porsi Takoyaki, kartu Okonomiyaki, topping, tren mingguan), tetapi **tetap dihitung** pada `by_payment_status`.
+- **Dashboard Admin (`design/sumoyaki-ui.figcraft`, `Q-13`, `Q-23`, `DS-14..DS-16`):**
+  - **Filter Dashboard:** Hanya menerima filter **Bulan** (`month`) dan **Tahun** (`year`) beserta tombol **Reset**; **dilarang** menambahkan filter dropdown `Produk` maupun `Topping` pada Dashboard.
+  - **Kartu Okonomiyaki (menggantikan Kombinasi Topping):** Tampilkan kartu khusus produk **Okonomiyaki** (`1 pcs / box`) berisi total pesanan aktif, jumlah box, total pcs, porsi dari total produk, serta rincian bar topping (`Octopus`, `Keju`, `Campur`) yang sejajar dengan kartu ukuran porsi Takoyaki (`Kecil` `5 pcs / box`, `Sedang` `10 pcs / box`, `Besar` `15 pcs / box`).
+  - **Grafik Tren Permintaan Mingguan (menggantikan Tren Bulanan):** Agregasi grafik tren dihitung **per minggu** (jumlah pesanan aktif per minggu dengan Recharts `AreaChart`) yang membentang 2 kolom sejajar di bawah kartu `Kecil` dan `Sedang`.
+  - **Token Warna Topping Octopus:** Warna aksen topping `Octopus` wajib menggunakan Biru Navy (`#1E3A8A`) dengan latar badge `#E8EEF7` (berdampingan dengan `Keju` `#F4B63F` berlatar `#FFF1CC` dan `Campur` `#AE3024` berlatar `#FFE9D9`).
 
 ## 4. Arsitektur & Standar Teknologi
 

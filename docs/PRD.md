@@ -87,10 +87,10 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 | FR-19 | Pesanan hasil AI hanya disimpan setelah Admin mengonfirmasi; formulir manual tetap tersedia jika AI tidak dapat digunakan. | High |
 | FR-20 | Pelanggan dapat memverifikasi pesanan menggunakan kode pesanan dan nomor WhatsApp. | Medium |
 | FR-21 | Jika verifikasi berhasil, pelanggan dapat melihat detail pesanan, jumlah box, pilihan topping, jadwal pemenuhan, status pesanan, dan status pembayaran secara baca-saja. | Medium |
-| FR-22 | Dashboard Admin menampilkan ringkasan jumlah pesanan berdasarkan status. | Medium |
-| FR-23 | Dashboard menampilkan rekapitulasi produk dan topping yang paling banyak dipesan. | Medium |
-| FR-24 | Dashboard menampilkan tren jumlah pesanan per periode berdasarkan data yang tersedia. | Medium |
-| FR-25 | Dashboard menampilkan analisis kombinasi topping yang sering muncul bersama; pesanan Dibatalkan dikecualikan dari analisis permintaan. | Medium |
+| FR-22 | Dashboard Admin menampilkan ringkasan jumlah pesanan berdasarkan status (pesanan aktif `Diproses + Selesai` pada kartu `Rekap Permintaan` serta informasi operasional pesanan `Dibatalkan`). | Medium |
+| FR-23 | Dashboard menampilkan rekapitulasi produk (`Takoyaki`, `Okonomiyaki`), tiga kartu ukuran porsi Takoyaki (`Kecil` `5 pcs / box`, `Sedang` `10 pcs / box`, `Besar` `15 pcs / box`), dan pilihan topping (`Octopus`, `Keju`, `Campur`) dengan token warna topping `Octopus` Biru Navy (`#1E3A8A`, latar badge `#E8EEF7`). | Medium |
+| FR-24 | Dashboard menampilkan grafik tren permintaan **mingguan** (jumlah pesanan aktif per minggu) yang membentang 2 kolom sejajar di bawah kartu `Kecil` dan `Sedang`. | Medium |
+| FR-25 | Dashboard menampilkan kartu khusus produk **Okonomiyaki** (`1 pcs / box`, menggantikan kombinasi topping) berisi total pesanan aktif, jumlah box, total pcs, porsi dari total produk, serta rincian bar topping (`Octopus`, `Keju`, `Campur`) yang sejajar dengan kartu ukuran porsi Takoyaki; pesanan Dibatalkan dikecualikan dari analisis permintaan. | Medium |
 | FR-26 | Area Admin menyediakan navigasi dasar yang konsisten (Dashboard, Catat Pesanan, Daftar Pesanan, Input Cepat dari Chat, Analisis) dan seluruh halaman Admin hanya dapat diakses setelah login serta dilindungi pada level route frontend dan endpoint backend. | High |
 | FR-27 | Sistem menampilkan pesan kesalahan yang jelas dan dapat ditindaklanjuti pada level field formulir, kegagalan permintaan API, dan kegagalan layanan AI. | High |
 | FR-28 | Sistem mendeteksi kegagalan, timeout, atau kuota layanan AI yang tidak tersedia, menampilkan pesan yang sesuai, dan mengarahkan Admin kembali ke formulir manual tanpa kehilangan data yang sudah diisi. | High |
@@ -144,7 +144,7 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 | BR-11 | AI tidak boleh mengarang nama, nomor WhatsApp, produk, jumlah box, topping, atau jadwal. Informasi yang tidak tersedia harus ditandai untuk pemeriksaan manual. |
 | BR-12 | Pesanan hasil AI hanya disimpan setelah Admin mengonfirmasi hasil akhir. |
 | BR-13 | Verifikasi pelanggan membutuhkan kecocokan kode pesanan dan nomor WhatsApp. Jika gagal, detail pesanan tidak boleh ditampilkan. |
-| BR-14 | Pesanan berstatus Dibatalkan dikecualikan dari seluruh metrik permintaan (produk, topping, kombinasi, tren, total), tetap ditampilkan sebagai informasi operasional pada ringkasan status, dan **tetap dihitung** pada ringkasan status pembayaran (Q-36, BR-05). |
+| BR-14 | Pesanan berstatus Dibatalkan dikecualikan dari seluruh metrik permintaan (produk, ukuran porsi Takoyaki, kartu Okonomiyaki, topping, tren mingguan, total pesanan aktif), tetap ditampilkan sebagai informasi operasional pada ringkasan status/pembayaran, dan **tetap dihitung** pada ringkasan status pembayaran (Q-36, BR-05). |
 | BR-15 | Transisi status yang sah hanya **DIPROSES ke SELESAI** atau **DIPROSES ke DIBATALKAN**; pembatalan hanya diizinkan selama pesanan masih DIPROSES. SELESAI dan DIBATALKAN bersifat terminal, dan setiap perubahan dicatat pada `order_status_logs` beserta alasannya. |
 | BR-16 | Fitur di luar ruang lingkup MVP tidak boleh ditambahkan tanpa persetujuan baru. |
 | BR-17 | Status pesanan dan status pembayaran adalah dua atribut terpisah; perubahan salah satunya tidak boleh mengubah yang lain secara otomatis. |
@@ -168,8 +168,8 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 | AC-09 | FR-19, FR-28 | Pesanan hasil AI hanya tersimpan setelah Admin menekan konfirmasi; jika layanan AI gagal/timeout/kuota habis, formulir manual tetap dapat digunakan. |
 | AC-10 | FR-20, FR-21 | Verifikasi dengan kode pesanan dan nomor WhatsApp yang benar menampilkan detail pesanan secara baca-saja. |
 | AC-11 | FR-20 | Verifikasi dengan kode atau nomor WhatsApp yang salah tidak menampilkan detail pesanan. |
-| AC-12 | FR-22, FR-23, FR-30 | Dashboard menampilkan jumlah pesanan per status, ringkasan jumlah pesanan berdasarkan status pembayaran, serta rekap produk dan topping. |
-| AC-13 | FR-24, FR-25 | Dashboard menampilkan tren per periode dan analisis kombinasi topping berdasarkan data yang valid. |
+| AC-12 | FR-22, FR-23, FR-30 | Dashboard menampilkan jumlah pesanan per status, ringkasan jumlah pesanan berdasarkan status pembayaran, serta rekap produk, ukuran porsi Takoyaki (`Kecil`, `Sedang`, `Besar`), dan topping (`Octopus` `#1E3A8A` berlatar badge `#E8EEF7`, `Keju`, `Campur`). |
+| AC-13 | FR-24, FR-25 | Dashboard menampilkan grafik tren permintaan **mingguan** (2 kolom sejajar di bawah kartu `Kecil` dan `Sedang`) serta kartu khusus produk **Okonomiyaki** (`1 pcs / box` berisi pesanan aktif, jumlah box, total pcs, porsi dari total produk, dan bar topping `Octopus`, `Keju`, `Campur`) berdasarkan data yang valid. |
 | AC-14 | FR-01 | Halaman pengenalan menampilkan penjelasan aplikasi serta pilihan Login Admin dan Masuk sebagai Pelanggan. |
 | AC-15 | FR-02 | Logout mengakhiri sesi Admin dan area dashboard tidak dapat diakses kembali tanpa login. |
 | AC-16 | NFR-02, FR-26 | Permintaan ke endpoint Admin tanpa sesi yang valid ditolak; membuka route Admin secara langsung tanpa login dialihkan ke halaman login. |
@@ -182,16 +182,16 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 | AC-23 | AI-13 | Terdapat catatan/dokumen preprocessing dataset Generative AI yang menunjukkan langkah pembersihan data, penyeragaman format, pemeriksaan duplikasi, dan penyamaran informasi pribadi pelanggan; laporan dibuat berdasarkan dataset yang benar-benar diproses, bukan sebagai klaim sebelum dikerjakan. |
 | AC-24 | AI-14 | Terdapat catatan hasil pemeriksaan distribusi data dan keseimbangan kelas/label apabila dataset memiliki kelas/label; apabila tidak berlaku, dokumen menyatakan secara eksplisit bahwa pemeriksaan kelas/label tidak berlaku beserta alasan dan jenis pemeriksaan kualitas data yang dipakai. |
 | AC-25 | AI-15, AI-02, AI-03, AI-16 | Terdapat dokumentasi eksperimen peningkatan performa (teknik yang dicoba, metode evaluasi, dan hasil) yang dijalankan pada dataset development/validation — bukan dataset pengujian final — lalu konfigurasi terbaik dibandingkan dengan model/konfigurasi lain pada dataset pengujian final dengan metrik yang sama; teknik hanya dipakai bila relevan dan didukung provider. |
-| AC-26 | DS-14, INT-07 | Dashboard menampilkan hasil analisis berdasarkan filter periode tanggal, jenis produk, dan pilihan topping yang disepakati; perubahan filter memengaruhi data, grafik, tabel, dan indikator yang relevan. |
-| AC-27 | DS-15 | Kombinasi beberapa filter dapat digunakan bersamaan dan tetap menghasilkan tampilan yang konsisten; bila tidak ada data yang cocok, dashboard menampilkan informasi kosong yang jelas, bukan data lama atau angka yang menyesatkan. |
-| AC-28 | DS-09, BR-14 | Pada setiap kombinasi filter, hasil analisis permintaan tetap tidak menghitung pesanan berstatus Dibatalkan. |
+| AC-26 | DS-14, INT-07 | Dashboard menampilkan hasil analisis berdasarkan filter **Bulan** (`month`) dan **Tahun** (`year`) beserta tombol **Reset** (tanpa filter dropdown `Produk` dan `Topping`); perubahan filter atau Reset memengaruhi seluruh angka kartu, rincian bar, dan grafik secara bersamaan. |
+| AC-27 | DS-15 | Kombinasi filter `Bulan` dan `Tahun` serta tombol `Reset` menghasilkan tampilan yang konsisten; bila tidak ada data yang cocok, dashboard menampilkan informasi kosong yang jelas, bukan data lama atau angka yang menyesatkan. |
+| AC-28 | DS-09, BR-14 | Pada setiap pilihan filter `Bulan` dan `Tahun`, hasil analisis permintaan tetap tidak menghitung pesanan berstatus Dibatalkan. |
 | AC-29 | C-13, BR-16 | Tidak terdapat implementasi Retrieval-Augmented Generation (RAG) maupun sistem klasifikasi intent di dalam MVP, dan tidak ada fitur di luar ruang lingkup yang ditambahkan tanpa persetujuan baru. |
 | AC-30 | FS-15, AI-09 | Konfirmasi draft AI yang dikirim berulang (atau dua Admin menekan konfirmasi bersamaan) hanya menghasilkan **satu** pesanan; percobaan berikutnya ditolak sebagai konfirmasi ganda dan tidak membuat kode pesanan baru. |
 | AC-31 | BR-13, NFR-03 | Setiap kegagalan verifikasi pelacakan (kode tidak ada, nomor tidak cocok, atau kombinasi keduanya) menghasilkan respons generik yang identik dan tidak memuat detail pesanan, sehingga tidak dapat dipakai menebak keberadaan kode/nomor. |
 | AC-32 | AI-16 | Terdapat bukti tiga peran dataset yang terpisah: development/training, validation (prompt, few-shot, eksperimen konfigurasi), dan pengujian final held-out; dataset pengujian final tidak dipakai untuk tuning atau eksperimen berulang, dan minimal dua model/konfigurasi dievaluasi pada dataset pengujian final yang sama. |
 | AC-33 | AI-17 | Protokol pemisahan dataset terdokumentasi (kriteria, proporsi, waktu pemisahan), pencegahan data leakage ditunjukkan pada dataset yang dipakai, dan terdapat catatan kapan evaluasi akhir pada held-out test dijalankan beserta konfigurasi yang dievaluasi; bukan hanya dinyatakan. |
 | AC-34 | AI-18, INT-10, FS-17 | Dokumentasi Swagger/OpenAPI layanan GenAI tersedia, dapat dicoba langsung, memuat endpoint internal, method, request, response, kode error, dan contoh penggunaan; dokumentasi tersebut terpisah dari dokumentasi API utama Express.js. |
-| AC-35 | DS-16, DS-14, DS-15 | Dashboard menampilkan indikator bisnis, ringkasan informasi, tabel, dan grafik yang saling konsisten; penerapan filter periode tanggal, jenis produk, dan pilihan topping mengubah komponen yang relevan secara bersamaan, dan pesanan Dibatalkan tetap tidak dihitung. |
+| AC-35 | DS-16, DS-14, DS-15 | Dashboard menampilkan indikator bisnis, kartu rekap/ukuran porsi/Okonomiyaki, bar topping, dan grafik tren mingguan yang saling konsisten; penerapan filter `Bulan` (`month`) dan `Tahun` (`year`) beserta `Reset` mengubah seluruh komponen secara bersamaan, dan pesanan Dibatalkan tetap tidak dihitung pada metrik permintaan. |
 | AC-36 | NFR-23 | Percobaan verifikasi pelanggan yang gagal dibatasi oleh mekanisme rate limiting yang aktif; melewati batas menghasilkan penolakan sementara dengan respons generik tanpa informasi keberadaan pesanan. |
 | AC-37 | C-15 | Tidak terdapat integrasi layanan pengantaran eksternal, pengiriman otomatis pembaruan status melalui WhatsApp, maupun klaim kapasitas sistem operasional produksi penuh di luar kebutuhan prototipe/demonstrasi/validasi Capstone. |
 
@@ -272,7 +272,7 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 - **Q-10**: **Diputuskan**. Pengolahan data memakai **Pandas dan NumPy**; visualisasi React memakai **Recharts**.
 - **Q-11**: **Diputuskan**. **Render** untuk backend Express.js dan Internal AI Service FastAPI; paket Free untuk prototipe dengan keterbatasan pada Bagian 5 dan 7.
 - **Q-12**: **Usulan/Pending Validasi**. Retensi teks WhatsApp **30 hari** sebagai usulan; menunggu persetujuan tim/pemilik (lihat Q-22, DP-05).
-- **Q-13**: **Diputuskan**. Tren permintaan disajikan sebagai **rekap bulanan**; filter rentang tanggal tetap tersedia; tidak ada pilihan harian/mingguan.
+- **Q-13**: **Diputuskan (diselaraskan dengan desain final `design/sumoyaki-ui.figcraft`)**. Tren permintaan disajikan sebagai **grafik tren permintaan mingguan** (jumlah pesanan aktif per minggu menggunakan Recharts `AreaChart`) yang membentang 2 kolom sejajar di bawah kartu `Kecil` dan `Sedang` (menggantikan tren bulanan).
 - **Q-14**: **Diputuskan**. Nomor WhatsApp dinormalisasi ke format internasional `+62` sebelum validasi dan penyimpanan.
 - **Q-15**: **Usulan/Pending Validasi**. Target awal: API operasional 3 detik, Dashboard 5 detik, ekstraksi AI 45 detik saat layanan aktif; cold start diuji terpisah. Target awal, bukan jaminan.
 - **Q-16**: **Diputuskan**. Zona waktu **Asia/Jakarta**; tanggal ditampilkan **DD/MM/YYYY**; penyimpanan tanggal memakai format ISO.
@@ -282,7 +282,7 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 - **Q-20**: **Diputuskan**. Pengolahan analitik di Python dengan **akses database baca-saja**; backend menyajikan hasilnya lewat API.
 - **Q-21**: **Diputuskan**. Testing memakai **Vitest, React Testing Library, Supertest, Pytest, Playwright**; logging tanpa PII.
 - **Q-22**: **Usulan/Pending Validasi**. Teks WhatsApp mentah disimpan maksimum **30 hari** sebagai usulan; menunggu persetujuan tim/pemilik (Q-12, DP-05).
-- **Q-23**: **Diputuskan**. Filter analitik: periode tanggal, produk, dan **pilihan topping**; dapat dikombinasikan.
+- **Q-23**: **Diputuskan (diselaraskan dengan desain final `design/sumoyaki-ui.figcraft`)**. Filter Dashboard hanya menerima filter **Bulan** (`month`, termasuk opsi `Semua`) dan **Tahun** (`year`) beserta tombol **Reset**; filter dropdown `Produk` dan `Topping` dihapus dari spesifikasi Dashboard.
 - **Q-24**: **Diputuskan**. Peningkatan performa GenAI diprioritaskan melalui prompt template, few-shot, dan konfigurasi model.
 - **Q-25**: **Diputuskan**. Filter status pembayaran tersedia pada Daftar Pesanan (API-05).
 - **Q-26**: **Diputuskan**. Status pembayaran **masih dapat diperbarui** pada pesanan Dibatalkan; tidak ada pengelolaan refund pada MVP.
@@ -356,15 +356,15 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 | DS-05 | Menyusun Data Dictionary yang mendokumentasikan setiap kolom/field yang dipakai analisis beserta definisinya. |
 | DS-06 | Menyiapkan dataset untuk kebutuhan pengembangan dan evaluasi secara terpisah dari data operasional. |
 | DS-07 | Melakukan pembagian data training dan testing apabila diperlukan, dengan langkah pencegahan data leakage (mis. tidak memakai data yang sama untuk tuning dan evaluasi). |
-| DS-08 | Melakukan analisis deskriptif: jumlah pesanan, produk terbanyak, pilihan topping terbanyak (Octopus/Keju/Campur), jumlah box per pilihan, tren bulanan, dan frekuensi kemunculan pilihan topping bersamaan dalam satu transaksi. Metrik topping dihitung dari kategori pilihan, bukan komponen topping. |
-| DS-09 | Pengecualian pesanan berstatus Dibatalkan diterapkan pada seluruh analisis permintaan (produk, topping, kombinasi, tren). |
+| DS-08 | Melakukan analisis deskriptif untuk Dashboard: jumlah pesanan aktif, proporsi produk (`Takoyaki`, `Okonomiyaki`), pilihan topping (`Octopus`, `Keju`, `Campur`), jumlah box dan total pcs per ukuran porsi Takoyaki (`Kecil` 5 pcs, `Sedang` 10 pcs, `Besar` 15 pcs) serta kartu khusus `Okonomiyaki` (`1 pcs / box` beserta porsi dari total produk), dan **tren permintaan mingguan** (jumlah pesanan aktif per minggu). Metrik topping dihitung dari kategori pilihan utuh, bukan komponen topping. |
+| DS-09 | Pengecualian pesanan berstatus Dibatalkan diterapkan pada seluruh analisis permintaan (produk, ukuran porsi Takoyaki, kartu Okonomiyaki, topping, dan tren mingguan). |
 | DS-10 | Melakukan validasi hasil agregasi dan visualisasi (uji silang total, konsistensi filter, pengecekan kategori kosong). |
 | DS-11 | Menyediakan hasil analisis terstruktur (mis. JSON/CSV dengan nama metrik dan periode) agar dapat diintegrasikan ke Dashboard Admin. |
 | DS-12 | Mendokumentasikan sumber dataset (primer/sintetis/publik), metode pembuatan dataset sintetis, dan keterbatasannya. |
 | DS-13 | Tidak menambahkan forecasting atau prediksi kebutuhan bahan baku maupun produksi. |
-| DS-14 | **Dashboard Data Science dengan filter interaktif.** Filter periode tanggal, jenis produk, dan **pilihan topping** adalah **kebutuhan minimum Dashboard (wajib)**. Perubahan filter harus memengaruhi data, grafik, tabel, dan indikator secara konsisten. Nama parameter dan titik penerapan filter tetap [TBD, Q-23]. |
-| DS-15 | Kombinasi beberapa filter dapat dipakai bersamaan; tampilan kosong ditampilkan jelas bila tidak ada data yang cocok. Tren permintaan disajikan sebagai **rekap bulanan** tanpa pilihan granularitas harian atau mingguan, dengan filter rentang tanggal (Q-13). |
-| DS-16 | **Penyajian Dashboard Admin.** Dashboard menyajikan indikator bisnis dan ringkasan informasi, tabel, serta visualisasi grafik yang konsisten satu sama lain dan konsisten dengan filter aktif (DS-14, DS-15). Istilah, angka, serta satuan pada indikator, tabel, dan grafik mengikuti definisi metrik yang sama (DS-05, 8.13); filter periode tanggal, jenis produk, dan pilihan topping memengaruhi seluruh komponen tersebut, dan pesanan Dibatalkan tetap dikecualikan (DS-09). |
+| DS-14 | **Dashboard Data Science dengan filter Bulan dan Tahun.** Dashboard hanya menyediakan filter **Bulan** (`month`, termasuk opsi `Semua`) dan **Tahun** (`year`) beserta tombol **Reset**; filter dropdown `Produk` dan `Topping` dihapus dari spesifikasi Dashboard (Q-23). Perubahan filter atau aksi Reset harus memengaruhi seluruh angka kartu, rincian bar, dan grafik secara konsisten. |
+| DS-15 | Kombinasi filter `month` dan `year` dapat dipakai bersamaan; tampilan kosong ditampilkan jelas bila tidak ada data yang cocok. Tren permintaan disajikan sebagai **grafik mingguan** (jumlah pesanan aktif per minggu) yang membentang 2 kolom sejajar di bawah kartu `Kecil` dan `Sedang` (Q-13). |
+| DS-16 | **Penyajian Dashboard Admin.** Dashboard menyajikan bento grid yang memuat kartu `Rekap Permintaan`, kartu `Status Pembayaran`, tiga kartu ukuran porsi Takoyaki (`Kecil` `5 pcs / box`, `Sedang` `10 pcs / box`, `Besar` `15 pcs / box`), kartu khusus `Okonomiyaki` (`1 pcs / box`, menggantikan Kombinasi Topping), serta grafik `Tren Permintaan Mingguan` yang konsisten satu sama lain dan mengikuti filter `month` dan `year` aktif (DS-14, DS-15). Istilah, angka, satuan (pesanan, box, pcs — tanpa nominal harga), serta token warna topping (`Octopus` Biru Navy `#1E3A8A` dengan latar badge `#E8EEF7`, `Keju` `#F4B63F` latar `#FFF1CC`, `Campur` `#AE3024` latar `#FFE9D9`) mengikuti definisi yang sama (DS-05, 8.13), dan pesanan Dibatalkan tetap dikecualikan dari metrik permintaan (DS-09). |
 
 ### 2.9 Integration Requirements
 
@@ -376,7 +376,7 @@ Target kuantitatif belum ditetapkan [TBD]. Keberhasilan MVP dinilai secara kuali
 | INT-04 | Komponen Data Science menyajikan hasil analisis lewat API JSON yang dikonsumsi Dashboard Admin dan divisualisasikan dengan komponen grafik React (Recharts); Streamlit tidak dipakai pada MVP (Q-19). |
 | INT-05 | Setiap titik integrasi memiliki kontrak (endpoint/skema data), penanganan kegagalan, dan skenario pengujian integrasi. |
 | INT-06 | Kegagalan integrasi (AI atau Data Science tidak tersedia) tidak boleh memblokir fungsi inti: pencatatan manual, daftar pesanan, dan pembaruan status tetap berjalan; dashboard menampilkan pesan kegagalan yang informatif. |
-| INT-07 | Parameter filter dashboard (periode tanggal, jenis produk, pilihan topping) diteruskan ke sumber analisis sesuai kontrak; filter diterapkan konsisten pada angka, grafik, tabel, dan indikator (Q-23). |
+| INT-07 | Parameter filter dashboard (`month`, `year`) diteruskan ke sumber analisis sesuai kontrak; filter diterapkan konsisten pada seluruh kartu indikator, bar rincian produk/porsi/topping, dan grafik tren mingguan (Q-23). |
 | INT-08 | Komunikasi Express.js dengan layanan AI memakai kontrak internal tersendiri (8.12, GEN-01..GEN-03) yang tidak diekspos ke frontend, mencakup struktur request/response, penanda `uncertain_fields`, pemetaan error/timeout/kuota, batas waktu [TBD], dan mekanisme autentikasi antarlayanan [TBD]. |
 | INT-09 | Pertukaran data dengan komponen Data Science memakai kontrak internal tersendiri (8.13, DSC-01..DSC-03) yang menetapkan sumber data baca-saja, parameter filter, skema hasil analisis, definisi metrik, penanganan hasil kosong, dan pengecualian pesanan Dibatalkan. |
 | INT-10 | Kontrak internal GenAI (8.12, GEN-01..GEN-03) terdokumentasi dalam Swagger/OpenAPI layanan GenAI dan dapat dipakai untuk pengujian integrasi antar divisi, dibedakan dari dokumentasi API utama (AI-18, FS-17). |
@@ -404,15 +404,15 @@ Seluruh skenario berikut adalah kebutuhan pengujian yang **harus dilaksanakan da
 | TS-15 | Validasi hasil preprocessing dataset Generative AI: hasil pembersihan, penyeragaman format, penanganan duplikasi, dan penyamaran informasi pribadi diperiksa terhadap dataset aktual dan dilaporkan. | AI-13, DP-02, AC-23 |
 | TS-16 | Pemeriksaan distribusi kelas/label apabila dataset memiliki kelas/label; bila tidak berlaku, dicatat alasan dan digantikan pemeriksaan kualitas data yang sesuai. | AI-14, AC-24 |
 | TS-17 | Perbandingan hasil eksperimen peningkatan performa Generative AI (perbaikan prompt, few-shot, augmentasi, atau konfigurasi) yang dijalankan pada dataset development/validation, termasuk dokumentasi teknik yang tidak didukung provider dan bukti bahwa dataset pengujian final tidak dipakai untuk eksperimen tersebut. | AI-15, AI-16, AI-02, AI-03, AC-25 |
-| TS-18 | Pengujian filter periode tanggal, jenis produk, dan pilihan topping: setiap perubahan filter memengaruhi data, grafik, tabel, dan indikator yang relevan. | DS-14, INT-07, AC-26 |
-| TS-19 | Pengujian kombinasi beberapa filter secara bersamaan dan tampilan informasi kosong yang jelas ketika tidak ada data yang sesuai, tanpa menampilkan data lama atau angka menyesatkan. | DS-15, AC-27 |
-| TS-20 | Validasi bahwa pesanan berstatus Dibatalkan tidak ikut dihitung pada setiap analisis permintaan, termasuk saat filter aktif dan dikombinasikan. | DS-09, BR-14, AC-28 |
+| TS-18 | Pengujian filter **Bulan** (`month`), **Tahun** (`year`), dan tombol **Reset** pada Dashboard (tanpa filter dropdown `Produk` dan `Topping`): setiap perubahan filter memengaruhi angka kartu, rincian bar, dan grafik tren mingguan secara konsisten. | DS-14, INT-07, AC-26 |
+| TS-19 | Pengujian kombinasi filter `month` dan `year` secara bersamaan serta tampilan informasi kosong yang jelas ketika tidak ada data yang sesuai, tanpa menampilkan data lama atau angka menyesatkan. | DS-15, AC-27 |
+| TS-20 | Validasi bahwa pesanan berstatus Dibatalkan tidak ikut dihitung pada setiap analisis permintaan, termasuk saat filter `month` dan `year` aktif. | DS-09, BR-14, AC-28 |
 | TS-21 | Konfirmasi draft AI dikirim berulang pada draft yang sama (termasuk dua permintaan bersamaan): hanya satu pesanan terbentuk, percobaan berikutnya ditolak sebagai konfirmasi ganda, dan tidak ada kode pesanan tambahan. | FS-15, AI-09, AC-30 |
 | TS-22 | Verifikasi pelacakan dengan kode tidak terdaftar, nomor salah, dan kombinasi keduanya menghasilkan respons generik identik tanpa detail pesanan; pembatasan percobaan (rate limiting) diuji sesuai ambang yang disepakati. | BR-13, NFR-03, AC-31 |
 | TS-23 | Validasi pemisahan tiga peran dataset GenAI (development/training, validation, pengujian final held-out) beserta bukti tidak adanya tumpang tindih/kebocoran data antar dataset, dan verifikasi dokumentasi protokol pemisahan. | AI-16, AI-17, AC-32, AC-33 |
 | TS-24 | Verifikasi evaluasi akhir: minimal dua model/konfigurasi dan konfigurasi hasil peningkatan performa dievaluasi sekali pada dataset pengujian held-out yang sama, memakai metrik serta protokol evaluasi identik setelah konfigurasi final ditetapkan. | AI-16, AI-03, AI-15, AC-32, AC-33 |
 | TS-25 | Pengujian dokumentasi Swagger/OpenAPI layanan GenAI internal: endpoint, method, request, response, kode error, dan contoh penggunaan dapat dicoba serta terpisah dari dokumentasi API utama. | AI-18, INT-10, FS-17, AC-34 |
-| TS-26 | Pengujian dashboard: indikator bisnis, ringkasan, tabel, dan grafik konsisten satu sama lain dan berubah bersamaan saat filter periode/produk/topping diterapkan. | DS-16, AC-35 |
+| TS-26 | Pengujian dashboard: kartu `Rekap Permintaan`, `Status Pembayaran`, ukuran porsi Takoyaki (`Kecil`, `Sedang`, `Besar`), kartu `Okonomiyaki` (`1 pcs / box`), dan grafik `Tren Permintaan Mingguan` konsisten satu sama lain dan berubah bersamaan saat filter `month`/`year` atau `Reset` diterapkan. | DS-16, AC-35 |
 | TS-27 | Pengujian rate limiting verifikasi pelanggan: percobaan gagal melewati batas ditolak sementara, respons tetap generik tanpa informasi keberadaan pesanan, dan tidak ada bypass pada endpoint pelacakan. | NFR-23, AC-36, API-10 |
 
 ### 2.11 Data, Privacy, dan Database Requirements
@@ -514,16 +514,16 @@ Fase disusun ulang berdasarkan dependensi teknis: fondasi aplikasi dan autentika
 ### Fase 7 — Dashboard & Analisis [medium]
 **Tujuan**: Pemilik melihat ringkasan dan pola pesanan untuk mengambil keputusan usahanya.
 
-- **Ringkasan per Status** — Menampilkan jumlah pesanan pada tiap status dalam satu tampilan.
-- **Rekap Produk & Topping** — Menunjukkan produk dan topping yang paling banyak dipesan, dengan pemisahan frekuensi pemesanan dan jumlah box per pilihan topping.
-- **Tren Permintaan** — Menampilkan tren jumlah pesanan sebagai rekap bulanan dengan filter rentang tanggal (Q-13).
-- **Analisis Kombinasi Topping** — Memperlihatkan kombinasi topping yang sering dipesan bersama.
+- **Ringkasan per Status & Status Pembayaran** — Menampilkan total pesanan aktif (`Diproses + Selesai`) pada kartu `Rekap Permintaan` serta total pesanan operasional (termasuk `Dibatalkan`) beserta rincian `Lunas` dan `Belum Dibayar` pada kartu `Status Pembayaran`.
+- **Rekap Produk, Ukuran Porsi Takoyaki, & Topping** — Menunjukkan proporsi produk (`Takoyaki`, `Okonomiyaki`) dan topping (`Octopus` dengan aksen Biru Navy `#1E3A8A` dan latar badge `#E8EEF7`, `Keju` `#F4B63F`, `Campur` `#AE3024`), serta tiga kartu ukuran porsi Takoyaki sejajar (`Kecil` `5 pcs / box`, `Sedang` `10 pcs / box`, `Besar` `15 pcs / box`).
+- **Tren Permintaan Mingguan** — Menggantikan tren bulanan dengan grafik jumlah pesanan aktif **per minggu** (Recharts `AreaChart`) yang membentang 2 kolom sejajar di bawah kartu `Kecil` dan `Sedang` (Q-13).
+- **Kartu Produk Okonomiyaki** — Menggantikan Analisis Kombinasi Topping dengan kartu khusus **Okonomiyaki** (`1 pcs / box`) berisi total pesanan aktif, jumlah box, total pcs, porsi dari total produk, serta rincian bar topping (`Octopus`, `Keju`, `Campur`) yang sejajar dengan kartu ukuran porsi Takoyaki.
 - **Pipeline Data Science** — Eksplorasi dan pemeriksaan kualitas data, cleaning, penyeragaman produk/topping, Data Dictionary, serta validasi agregasi sebelum hasil disajikan.
-- **Filter Interaktif Dashboard** — Menyaring analisis berdasarkan periode tanggal, jenis produk, dan pilihan topping (Octopus/Keju/Campur); filter dapat dikombinasikan.
-- **Indikator Bisnis, Ringkasan, Tabel, dan Grafik** — Menyajikan indikator bisnis dan ringkasan informasi, tabel, serta visualisasi grafik yang konsisten dengan filter aktif dan definisi metrik yang sama (DS-16).
+- **Filter Interaktif Dashboard** — Hanya menyaring analisis berdasarkan **Bulan** (`month`) dan **Tahun** (`year`) beserta tombol **Reset**; tanpa filter dropdown `Produk` dan `Topping` (Q-23).
+- **Indikator Bisnis, Ringkasan, Kartu, dan Grafik** — Menyajikan indikator bisnis, kartu rincian produk/porsi, bar topping, serta visualisasi grafik tren mingguan yang konsisten dengan filter aktif dan definisi metrik yang sama tanpa nominal harga (DS-16).
 - **Integrasi Hasil Analisis** — Hasil analisis terstruktur disajikan backend sebagai API JSON (API-16..API-19) dan divisualisasikan dengan Recharts (Q-19, Q-20); detail jadwal refresh masih [TBD].
 
-**Kriteria penerimaan ringkas**: Ringkasan, rekap, tren, dan kombinasi topping tampil dari hasil agregasi yang tervalidasi; indikator bisnis, tabel, dan grafik konsisten dengan filter aktif; filter periode/produk/topping memengaruhi data dan tampilan; tampilan kosong informatif bila tidak ada data; pesanan Dibatalkan dikecualikan dari seluruh metrik permintaan pada kombinasi filter apa pun. Terkait FR-22 s.d. FR-25, FR-30, AC-12, AC-13, AC-20, AC-26, AC-27, AC-28, AC-35, DS-01 s.d. DS-16, INT-03, INT-04, INT-07, INT-09.
+**Kriteria penerimaan ringkas**: Kartu `Rekap Permintaan`, `Status Pembayaran`, ukuran porsi Takoyaki (`Kecil`, `Sedang`, `Besar`), kartu `Okonomiyaki` (`1 pcs / box`), dan grafik `Tren Permintaan Mingguan` tampil dari hasil agregasi yang tervalidasi; seluruh komponen konsisten dengan filter `month` dan `year` beserta tombol `Reset`; tampilan kosong informatif bila tidak ada data; pesanan Dibatalkan dikecualikan dari seluruh metrik permintaan pada filter apa pun. Terkait FR-22 s.d. FR-25, FR-30, AC-12, AC-13, AC-20, AC-26, AC-27, AC-28, AC-35, DS-01 s.d. DS-16, INT-03, INT-04, INT-07, INT-09.
 **Dependensi**: membutuhkan data pesanan yang cukup (Fase 2–4) serta jalur integrasi visualisasi yang sudah diputuskan (API JSON + Recharts, Q-19/Q-20).
 
 ## 4. User Flow
@@ -587,14 +587,14 @@ Fase disusun ulang berdasarkan dependensi teknis: fondasi aplikasi dan autentika
 9. Jika layanan AI gagal, timeout, atau kuota habis, sistem menampilkan pesan kegagalan dan Admin melanjutkan lewat formulir manual **Catat Pesanan** dengan teks yang sudah ditempel tetap tersedia.
 
 ### 4.7 Alur Admin Melihat Dashboard dan Analisis (Fase 7)
-1. Admin login dan membuka dashboard.
-2. Sistem menampilkan ringkasan jumlah pesanan per status.
-3. Admin melihat rekap produk dan topping yang paling banyak dipesan.
-4. Admin melihat tren permintaan per periode.
-5. Admin melihat analisis kombinasi topping.
-6. Admin menerapkan filter periode tanggal, jenis produk, dan/atau pilihan topping; ketiga filter wajib tersedia dan dapat dikombinasikan, sehingga data, grafik, tabel, serta indikator ikut menyesuaikan.
+1. Admin login dan membuka dashboard (`/admin/dashboard`).
+2. Sistem menampilkan kartu `Rekap Permintaan` (total pesanan aktif `Diproses + Selesai`, proporsi produk, dan proporsi topping dengan warna aksen `Octopus` `#1E3A8A` berlatar badge `#E8EEF7`) serta kartu `Status Pembayaran` (total pesanan operasional termasuk `Dibatalkan`, `Lunas`, dan `Belum Dibayar`).
+3. Admin melihat tiga kartu ukuran porsi Takoyaki sejajar (`Kecil` `5 pcs / box`, `Sedang` `10 pcs / box`, `Besar` `15 pcs / box`).
+4. Admin melihat grafik `Tren Permintaan Mingguan` (jumlah pesanan aktif per minggu, membentang 2 kolom sejajar di bawah kartu `Kecil` dan `Sedang`).
+5. Admin melihat kartu khusus produk `Okonomiyaki` (`1 pcs / box` berisi pesanan aktif, jumlah box, total pcs, porsi dari total produk, serta rincian bar topping `Octopus`, `Keju`, `Campur`) yang menggantikan tampilan kombinasi topping.
+6. Admin menerapkan filter **Bulan** (`month`) dan/atau **Tahun** (`year`) atau menekan tombol **Reset** (tanpa filter dropdown `Produk` dan `Topping`), sehingga seluruh kartu, bar rincian, dan grafik tren menyesuaikan secara bersamaan.
 7. Jika tidak ada data yang sesuai filter, dashboard menampilkan informasi kosong yang jelas.
-8. Sistem memastikan pesanan Dibatalkan tidak dihitung dalam analisis permintaan pada kombinasi filter apa pun.
+8. Sistem memastikan pesanan Dibatalkan tidak dihitung dalam analisis permintaan pada pilihan filter apa pun.
 9. Jika komponen Data Science tidak tersedia, dashboard menampilkan pesan kegagalan yang informatif tanpa mengganggu fungsi lain.
 
 ---
@@ -605,7 +605,7 @@ Fase disusun ulang berdasarkan dependensi teknis: fondasi aplikasi dan autentika
 - **Backend**: Node.js + Express.js sebagai backend utama dan satu-satunya jalur penulisan pesanan. Menangani autentikasi Admin, validasi (Joi), manajemen pesanan dan status, verifikasi pelanggan, orkestrasi layanan AI, dan penyajian hasil analisis. Dideploy ke **Render**. Akses database melalui **Prisma ORM 7.x** (`Prisma Client` untuk query, `Prisma Migrate` untuk migrasi) dengan driver adapter `@prisma/adapter-pg` + `pg`.
 - **Database**: PostgreSQL terkelola melalui **Supabase**, diakses backend memakai connection string dari environment variable. Skema bersifat konseptual dan belum final.
 - **Internal AI Service**: Python + **FastAPI** yang dipanggil backend melalui kontrak internal 8.12 (GEN-01..GEN-03) dan memanggil **Google Gemini Developer API** dengan prompt template + few-shot prompting. Dideploy terpisah di Render. Layanan ini hanya menghasilkan draft dan penanda informasi ragu; tidak menyimpan pesanan, tidak menulis ke database pesanan, dan tidak diakses langsung oleh frontend. Kandidat model yang dievaluasi: `gemini-3.8-flash` dan `gemini-3.5-flash-lite` (model final belum ditetapkan).
-- **Komponen Data Science**: Python dengan Pandas dan NumPy yang membaca data PostgreSQL melalui kredensial **baca-saja** untuk pemeriksaan kualitas data, cleaning, penyeragaman produk dan pilihan topping, serta perhitungan ringkasan, rekap, tren bulanan, dan kombinasi topping. Hasil analisis dikonsumsi Dashboard Admin melalui API JSON (kontrak 8.13, DSC-01..DSC-03) dan divisualisasikan dengan Recharts.
+- **Komponen Data Science**: Python dengan Pandas dan NumPy yang membaca data PostgreSQL melalui kredensial **baca-saja** untuk pemeriksaan kualitas data, cleaning, penyeragaman produk dan pilihan topping, serta perhitungan ringkasan, rekap produk & topping, rincian ukuran porsi Takoyaki & kartu Okonomiyaki (`1 pcs / box`), serta tren permintaan mingguan. Hasil analisis dikonsumsi Dashboard Admin melalui API JSON (kontrak 8.13, DSC-01..DSC-03) dan divisualisasikan dengan Recharts.
 - **Keamanan**: Area Admin dilindungi autentikasi pada level route dan endpoint. Pelanggan hanya memiliki akses baca-saja melalui verifikasi kode pesanan + nomor WhatsApp, dengan respons gagal generik dan pembatasan percobaan wajib (NFR-23). API key Gemini, password database, dan connection string hanya berada di environment server; tidak boleh disimpan di frontend atau repository publik.
 - **Dokumentasi API**: dua dokumentasi Swagger/OpenAPI terpisah — API utama Express.js (API-01..API-19) dan API internal layanan GenAI (GEN-01..GEN-03) (FS-17, AI-18, INT-10).
 
@@ -692,7 +692,7 @@ flowchart LR
 **Pembagian Tanggung Jawab Tim**
 - **Full-Stack**: Landing Page, Login Admin, navigasi dasar, CRUD pesanan, status pesanan/pembayaran, Customer Viewer, backend Express + Joi, klien Axios, dokumentasi Swagger/OpenAPI, dan pengujian autentikasi/validasi/konsistensi data.
 - **Generative AI**: prompt template dan few-shot, preprocessing & pemeriksaan distribusi dataset, perbandingan minimal dua model/konfigurasi, eksperimen peningkatan performa, evaluasi dengan dataset dan metrik yang sama, dokumentasi kesalahan ekstraksi dan alasan pemilihan, penanganan input ambigu serta kegagalan/timeout/kuota, dan dukungan fallback manual.
-- **Data Science**: eksplorasi dan pemeriksaan kualitas data, cleaning, penyeragaman produk/topping, Data Dictionary, analisis deskriptif (pesanan, produk, topping, kombinasi, tren), filter dashboard, pengecualian pesanan Dibatalkan, validasi agregasi/visualisasi, dan penyediaan hasil analisis terstruktur untuk dashboard.
+- **Data Science**: eksplorasi dan pemeriksaan kualitas data, cleaning, penyeragaman produk/topping, Data Dictionary, analisis deskriptif (pesanan aktif, produk, ukuran porsi Takoyaki, kartu Okonomiyaki, topping, tren mingguan), filter dashboard (`month`, `year`), pengecualian pesanan Dibatalkan, validasi agregasi/visualisasi, dan penyediaan hasil analisis terstruktur untuk dashboard.
 - Titik temu: kontrak API (8.2–8.13) dan skema data disepakati bersama; perubahan kontrak dicatat pada dokumentasi Swagger/OpenAPI.
 
 ---
@@ -946,9 +946,9 @@ Hal yang **sengaja tidak dikunci** (status [TBD]):
 | API-14 | POST | `/api/v1/ai/extractions/{draftId}/confirm` | Konfirmasi draft AI → buat pesanan (memakai service internal yang sama dengan API-04, idempoten) | Admin | Sesi Admin | Proposed |
 | API-15 | PATCH | `/api/v1/ai/extractions/{draftId}/discard` | Tandai draft dibuang (tidak jadi pesanan) | Admin | Sesi Admin | Proposed |
 | API-16 | GET | `/api/v1/dashboard/summary` | Ringkasan jumlah pesanan per status **dan** per status pembayaran (indikator wajib, FR-30) | Admin | Sesi Admin | Proposed |
-| API-17 | GET | `/api/v1/analytics/toppings` | Rekap frekuensi topping, jumlah box per pilihan topping, dan kombinasi topping (definisi metrik di 8.8) | Admin | Sesi Admin | Proposed |
-| API-18 | GET | `/api/v1/analytics/products` | Rekap produk terlaris | Admin | Sesi Admin | Proposed |
-| API-19 | GET | `/api/v1/analytics/trends` | Tren jumlah pesanan per periode | Admin | Sesi Admin | Proposed |
+| API-17 | GET | `/api/v1/analytics/toppings` | Rekap frekuensi & jumlah box per pilihan topping (`OCTOPUS`, `KEJU`, `CAMPUR`) (definisi metrik di 8.8) | Admin | Sesi Admin | Proposed |
+| API-18 | GET | `/api/v1/analytics/products` | Rekap produk (`TAKOYAKI`, `OKONOMIYAKI`), ukuran porsi Takoyaki (`5`/`10`/`15` pcs), & rincian kartu khusus Okonomiyaki (`1` pcs) | Admin | Sesi Admin | Proposed |
+| API-19 | GET | `/api/v1/analytics/trends` | Tren permintaan **mingguan** (jumlah pesanan aktif per minggu) | Admin | Sesi Admin | Proposed |
 
 **Catatan ringkasan**
 - API-04 hanya untuk pencatatan **manual**; pesanan dari hasil AI hanya dibuat melalui API-14. Keduanya memakai satu business service internal yang sama untuk menyimpan pesanan (`orderService.createOrder`), sehingga aturan validasi, transaksi, dan pembuatan kode pesanan tidak diduplikasi (FS-15).
@@ -1222,22 +1222,27 @@ Catatan umum: provider GenAI **Google Gemini Developer API (Google AI Studio)**;
 
 ### 8.8 Dashboard dan Hasil Analisis Data Science
 
-Sumber data endpoint analitik **diputuskan** (Q-19, Q-20): komponen Data Science (Python, Pandas, NumPy) mengolah data lewat akses database baca-saja, backend menyajikannya sebagai API JSON, dan Dashboard React memvisualisasikannya dengan Recharts.
+Sumber data endpoint analitik **diputuskan** (Q-19, Q-20): komponen Data Science (Python, Pandas, NumPy) mengolah data lewat akses database baca-saja, backend menyajikannya sebagai API JSON, dan Dashboard React memvisualisasikan grafik tren mingguan dengan Recharts (`AreaChart`) serta batang progres rekap memakai `div` Tailwind sesuai desain final `design/sumoyaki-ui.figcraft`.
 
-**Filter Dashboard (wajib; detail parameter [TBD, Q-23])**: seluruh endpoint analitik menerima filter periode tanggal (`date_from`, `date_to`), jenis produk, dan pilihan topping yang dapat dikombinasikan (DS-14, Q-23).
+**Filter Dashboard (diputuskan, Q-23)**: seluruh endpoint analitik Dashboard hanya menerima parameter filter **Bulan** (`month`: integer `1..12` atau kosong/`null` untuk `Semua`) dan **Tahun** (`year`: integer 4 digit, mis. `2026`, atau kosong/`null`) beserta aksi **Reset** di UI; filter dropdown `Produk` (`product_type`) dan `Topping` (`topping_option`) dihapus dari spesifikasi Dashboard (DS-14, Q-23).
+
+**Token Warna Visual Topping (`design/sumoyaki-ui.figcraft`)**:
+- `Octopus` (`OCTOPUS`): aksen Biru Navy (`#1E3A8A`) dengan latar badge `#E8EEF7`.
+- `Keju` (`KEJU`): aksen kuning mustard (`#F4B63F`) dengan latar badge `#FFF1CC`.
+- `Campur` (`CAMPUR`): aksen merah Sumoyaki (`#AE3024`) dengan latar badge `#FFE9D9`.
 
 **Konsistensi respons analitik [Proposed]** — satu struktur untuk API-16..API-19 dan DSC-01..DSC-03:
-- `data` hanya memuat seri/angka hasil analisis (mis. `by_status`, `products`, `toppings`, `points`). Semua metadata diletakkan pada objek `meta`, tidak pernah di level `data`.
-- `meta` berisi kunci tetap: `filters` (periode tanggal, jenis produk, pilihan topping yang **benar-benar diterapkan**), `generated_at`, `empty` (boolean), `excluded_status` (`"DIBATALKAN"`), dan `metric_definitions` (definisi tiap metrik yang dikembalikan). Kunci tambahan hanya `message` saat `empty = true`.
+- `data` hanya memuat seri/angka hasil analisis (mis. `by_status`, `products`, `takoyaki_portions`, `okonomiyaki`, `toppings`, `points`). Semua metadata diletakkan pada objek `meta`, tidak pernah di level `data`.
+- `meta` berisi kunci tetap: `filters` (`{ "month": ..., "year": ... }` yang **benar-benar diterapkan**), `generated_at`, `empty` (boolean), `excluded_status` (`"DIBATALKAN"`), dan `metric_definitions` (definisi tiap metrik yang dikembalikan). Kunci tambahan hanya `message` saat `empty = true`.
 - Hasil kosong selalu `200` dengan koleksi kosong, `meta.empty = true`, dan `meta.message` penjelas — bukan `404`/error.
-- `meta.filters` wajib menggemakan seluruh filter yang didukung, termasuk yang bernilai `null` bila tidak diterapkan, sehingga UI dan backend memakai interpretasi yang sama (DS-14, INT-07).
-- Pesanan `DIBATALKAN` boleh muncul sebagai baris informasi operasional pada `by_status`, tetapi tidak dihitung pada metrik permintaan mana pun (`total_orders` analitik, `products`, `toppings`, `combinations`, `trends`).
-- Frekuensi pemesanan topping dibedakan dari jumlah box per pilihan topping; satuan/takaran yang belum dikonfirmasi tidak boleh diisi nilai tebakan (BR-09, DP-07).
-- Pengecualian pesanan `DIBATALKAN` berlaku pada semua metrik permintaan, termasuk saat filter dikombinasikan (DS-09, DS-15, AC-28).
+- `meta.filters` wajib menggemakan `month` dan `year`, termasuk yang bernilai `null` bila tidak diterapkan (mis. `Bulan: Semua`), sehingga UI dan backend memakai interpretasi yang sama (DS-14, INT-07).
+- Pesanan `DIBATALKAN` boleh muncul sebagai baris informasi operasional pada `by_status`, tetapi tidak dihitung pada metrik permintaan mana pun (`total_orders` analitik, `products`, `takoyaki_portions`, `okonomiyaki`, `toppings`, `trends`).
+- Frekuensi pemesanan topping dibedakan dari jumlah box per pilihan topping; satuan/takaran yang belum dikonfirmasi tidak boleh diisi nilai tebakan, dan tidak ada field nominal harga (BR-07, BR-09, DP-07).
+- Pengecualian pesanan `DIBATALKAN` berlaku pada semua metrik permintaan, termasuk saat filter `month` dan `year` dikombinasikan (DS-09, DS-15, AC-28).
 
 **API-16 — GET `/api/v1/dashboard/summary`** · Akses: Admin · Label: Proposed (indikator wajib; sumber data diputuskan — Q-20)
 
-- Query: `date_from`, `date_to`, `product_type`, `topping_option` — ketiga filter wajib tersedia; nama parameter final dan titik penerapan [TBD, Q-23].
+- Query: `month` (`1..12`, opsional; kosong = semua bulan), `year` (`YYYY`, opsional) — sesuai desain final Dashboard tanpa filter `product_type` atau `topping_option` (Q-23).
 - Response `200`:
 ```json
 { "data": {
@@ -1248,85 +1253,103 @@ Sumber data endpoint analitik **diputuskan** (Q-19, Q-20): komponen Data Science
     "by_payment_status": [ { "payment_status": "BELUM_DIBAYAR", "count": 15 },
                            { "payment_status": "LUNAS", "count": 117 } ] },
   "meta": {
-    "filters": { "date_from": null, "date_to": null, "product_type": null, "topping_option": null },
-    "generated_at": "2025-01-19T12:00:00Z",
+    "filters": { "month": null, "year": 2026 },
+    "generated_at": "2026-12-06T12:00:00Z",
     "empty": false,
     "excluded_status": "DIBATALKAN",
     "metric_definitions": {
-      "total_orders": "jumlah pesanan setelah filter, TIDAK termasuk pesanan DIBATALKAN (contoh: 128)",
+      "total_orders": "jumlah pesanan aktif (DIPROSES + SELESAI) setelah filter, TIDAK termasuk pesanan DIBATALKAN (contoh: 128)",
       "by_status": "jumlah pesanan per status; baris DIBATALKAN (contoh: 4) hanya informasi operasional dan tidak masuk total_orders maupun metrik permintaan",
-      "by_payment_status": "jumlah pesanan per status pembayaran (Belum Dibayar/Lunas); pesanan DIBATALKAN tetap dihitung sehingga totalnya sama dengan by_status (Q-36)"
+      "by_payment_status": "jumlah pesanan operasional per status pembayaran (Belum Dibayar/Lunas); pesanan DIBATALKAN tetap dihitung sehingga totalnya sama dengan jumlah by_status (Q-36)"
     } } }
 ```
 - Angka contoh konsisten dan dapat dihitung ulang: `total_orders` = **128** adalah **metrik permintaan** yang mengecualikan 4 pesanan Dibatalkan; `by_status` berjumlah **132** (128 + 4) karena memuat baris DIBATALKAN sebagai informasi operasional; `by_payment_status` juga berjumlah **132** (15 Belum Dibayar + 117 Lunas) karena pesanan Dibatalkan tetap dihitung (Q-36). Dengan demikian **total pesanan operasional = 132** (128 non-Dibatalkan + 4 Dibatalkan), dan `total_orders` sengaja tidak menyamai angka tersebut karena berfungsi sebagai metrik permintaan (BR-14, DS-09).
 - `by_payment_status` **wajib** sebagai indikator Dashboard Admin (FR-30, AC-12); status pembayaran juga tampil pada daftar/detail pesanan Admin dan pada Customer Viewer setelah verifikasi berhasil (FR-21).
 - Catatan: baris `DIBATALKAN` pada `by_status` hanya informasi operasional; pesanan tersebut tidak dihitung pada metrik permintaan di API-17 sampai API-19 (BR-14, DS-09).
-- Error: `401 UNAUTHENTICATED`; `422 VALIDATION_ERROR` filter tidak valid; `502 ANALYTICS_UNAVAILABLE` komponen sumber analisis tidak dapat diakses; `500 INTERNAL_ERROR`.
+- Error: `401 UNAUTHENTICATED`; `422 VALIDATION_ERROR` filter `month`/`year` tidak valid; `502 ANALYTICS_UNAVAILABLE` komponen sumber analisis tidak dapat diakses; `500 INTERNAL_ERROR`.
 - Terkait: FR-22, FR-30, AC-12, AC-35.
 
 **API-17 — GET `/api/v1/analytics/toppings`** · Akses: Admin · Label: Proposed
 
-- Query: `date_from`, `date_to`, `topping_option`, `product_type`, `limit` (jumlah teratas; default dan batas [TBD]); ketiga filter wajib tersedia dan dapat dikombinasikan (DS-14, DS-15); detail penerapan [TBD, Q-23].
+- Query: `month` (`1..12`, opsional), `year` (`YYYY`, opsional) (DS-14, Q-23).
 - Response `200`:
 ```json
 { "data": {
-    "toppings": [ { "topping_option": "OCTOPUS", "topping_frequency": 148, "topping_box_count": 210 },
-                  { "topping_option": "KEJU", "topping_frequency": 121, "topping_box_count": 180 } ],
-    "combinations": [ { "combination": ["OCTOPUS", "KEJU"], "occurrences": 64 } ] },
+    "toppings": [ { "topping_option": "OCTOPUS", "topping_frequency": 92, "topping_box_count": 148, "share_pct": 43 },
+                  { "topping_option": "KEJU", "topping_frequency": 71, "topping_box_count": 112, "share_pct": 33 },
+                  { "topping_option": "CAMPUR", "topping_frequency": 51, "topping_box_count": 82, "share_pct": 24 } ] },
   "meta": {
-    "filters": { "date_from": "2024-12-01", "date_to": "2025-01-19",
-                 "product_type": null, "topping_option": null },
-    "generated_at": "2025-01-19T12:00:00Z",
+    "filters": { "month": null, "year": 2026 },
+    "generated_at": "2026-12-06T12:00:00Z",
     "empty": false,
     "excluded_status": "DIBATALKAN",
     "metric_definitions": {
-      "topping_frequency": "jumlah kemunculan topping pada item pesanan yang lolos filter",
+      "topping_frequency": "jumlah kemunculan pilihan topping pada item pesanan aktif yang lolos filter",
       "topping_box_count": "jumlah box pada baris item dengan pilihan topping tersebut, bukan jumlah komponen topping",
-      "occurrences": "jumlah pesanan yang memuat kombinasi topping tersebut"
+      "share_pct": "persentase porsi pilihan topping terhadap total kemunculan topping aktif"
     } } }
 ```
-- Definisi metrik: `topping_frequency` (frekuensi pemesanan) **berbeda** dari `topping_box_count` (jumlah box per pilihan topping). Satuan/takaran topping yang belum dikonfirmasi tidak ditetapkan pada kontrak ini (BR-09, DP-07, Q-05).
-- Error: `401 UNAUTHENTICATED`; `422 VALIDATION_ERROR` rentang tanggal/`limit` tidak valid; `502 ANALYTICS_UNAVAILABLE`; `500 INTERNAL_ERROR`.
-- Terkait: FR-23, FR-25, DS-08, DS-09, DS-11, AC-12, AC-13, AC-20, TS-11.
+- Definisi metrik: `topping_frequency` (frekuensi pemesanan) **berbeda** dari `topping_box_count` (jumlah box per pilihan topping); tampilan Kombinasi Topping pada Dashboard telah digantikan oleh kartu khusus produk **Okonomiyaki** pada `API-18` sesuai desain final `design/sumoyaki-ui.figcraft`. Satuan/takaran komponen topping tidak ditetapkan pada kontrak ini (BR-09, DP-07, Q-05).
+- Error: `401 UNAUTHENTICATED`; `422 VALIDATION_ERROR` nilai `month`/`year` tidak valid; `502 ANALYTICS_UNAVAILABLE`; `500 INTERNAL_ERROR`.
+- Terkait: FR-23, DS-08, DS-09, DS-11, AC-12, AC-20, TS-11.
 
 **API-18 — GET `/api/v1/analytics/products`** · Akses: Admin · Label: Proposed
 
-- Query: `date_from`, `date_to`, `product_type`, `topping_option` (ketiganya wajib tersedia; detail penerapan [TBD, Q-23]) (DS-14).
+- Query: `month` (`1..12`, opsional), `year` (`YYYY`, opsional) (DS-14, Q-23).
+- Tujuan: menyuplai proporsi produk pada kartu `Rekap Permintaan`, tiga kartu ukuran porsi **Takoyaki** (`Kecil` `5 pcs / box`, `Sedang` `10 pcs / box`, `Besar` `15 pcs / box`), serta kartu khusus produk **Okonomiyaki** (`1 pcs / box`, menggantikan Kombinasi Topping).
 - Response `200`:
 ```json
-{ "data": { "products": [ { "product_type": "TAKOYAKI", "order_count": 96, "box_quantity": 320 },
-                          { "product_type": "OKONOMIYAKI", "order_count": 58, "box_quantity": 145 } ] },
+{ "data": {
+    "products": [
+      { "product_type": "TAKOYAKI", "order_count": 168, "box_quantity": 344, "qty_pcs": 3160, "product_share_pct": 79 },
+      { "product_type": "OKONOMIYAKI", "order_count": 46, "box_quantity": 68, "qty_pcs": 68, "product_share_pct": 21 }
+    ],
+    "takoyaki_portions": [
+      { "label": "Kecil", "pieces_per_box": 5, "order_count": 52, "box_quantity": 118, "qty_pcs": 590, "takoyaki_share_pct": 31,
+        "toppings": [ { "topping_option": "OCTOPUS", "count": 21 }, { "topping_option": "KEJU", "count": 18 }, { "topping_option": "CAMPUR", "count": 13 } ] },
+      { "label": "Sedang", "pieces_per_box": 10, "order_count": 81, "box_quantity": 164, "qty_pcs": 1640, "takoyaki_share_pct": 48,
+        "toppings": [ { "topping_option": "OCTOPUS", "count": 34 }, { "topping_option": "KEJU", "count": 27 }, { "topping_option": "CAMPUR", "count": 20 } ] },
+      { "label": "Besar", "pieces_per_box": 15, "order_count": 35, "box_quantity": 62, "qty_pcs": 930, "takoyaki_share_pct": 21,
+        "toppings": [ { "topping_option": "OCTOPUS", "count": 14 }, { "topping_option": "KEJU", "count": 11 }, { "topping_option": "CAMPUR", "count": 10 } ] }
+    ],
+    "okonomiyaki": {
+      "label": "Okonomiyaki", "pieces_per_box": 1, "order_count": 46, "box_quantity": 68, "qty_pcs": 68, "product_share_pct": 21,
+      "toppings": [ { "topping_option": "OCTOPUS", "count": 23 }, { "topping_option": "KEJU", "count": 15 }, { "topping_option": "CAMPUR", "count": 8 } ]
+    } },
   "meta": {
-    "filters": { "date_from": "2024-12-01", "date_to": "2025-01-19",
-                 "product_type": null, "topping_option": null },
-    "generated_at": "2025-01-19T12:00:00Z",
+    "filters": { "month": null, "year": 2026 },
+    "generated_at": "2026-12-06T12:00:00Z",
     "empty": false,
     "excluded_status": "DIBATALKAN",
-    "metric_definitions": { "order_count": "jumlah pesanan unik yang memuat produk tersebut",
-                            "box_quantity": "jumlah box tercatat dari order_items" } } }
+    "metric_definitions": {
+      "order_count": "jumlah pesanan aktif yang memuat produk/ukuran porsi tersebut",
+      "box_quantity": "jumlah box tercatat dari order_items aktif",
+      "qty_pcs": "nilai turunan box_quantity * pieces_per_box",
+      "takoyaki_share_pct": "persentase porsi ukuran box terhadap total pesanan Takoyaki aktif",
+      "product_share_pct": "persentase porsi produk terhadap total pesanan produk aktif"
+    } } }
 ```
 - Error: `401 UNAUTHENTICATED`; `422 VALIDATION_ERROR`; `502 ANALYTICS_UNAVAILABLE`; `500 INTERNAL_ERROR`.
-- Terkait: FR-23, DS-08, DS-09, AC-12, TS-11.
+- Terkait: FR-23, FR-25, DS-08, DS-09, AC-12, AC-13, TS-11.
 
 **API-19 — GET `/api/v1/analytics/trends`** · Akses: Admin · Label: Proposed
 
-- Query: `date_from`, `date_to`, `product_type`, `topping_option`. Tren disajikan **bulanan** (Q-13) tanpa parameter granularitas harian/mingguan; filter rentang tanggal tetap tersedia.
+- Query: `month` (`1..12`, opsional), `year` (`YYYY`, opsional). Tren permintaan disajikan **mingguan** (`granularity: "week"`, Q-13) sebagai jumlah pesanan aktif per minggu untuk mengisi grafik `Tren Permintaan Mingguan` yang membentang 2 kolom sejajar di bawah kartu `Kecil` dan `Sedang`.
 - Response `200`:
 ```json
-{ "data": { "granularity": "month",
-            "points": [ { "period": "2025-07", "order_count": 24 },
-                        { "period": "2025-08", "order_count": 31 } ] },
+{ "data": { "granularity": "week",
+            "points": [ { "week_label": "Mgg 1", "date_range": "12–18 Okt 2026", "order_count": 9 },
+                        { "week_label": "Mgg 8", "date_range": "30 Nov–6 Des 2026", "order_count": 14 } ] },
   "meta": {
-    "filters": { "date_from": "2024-12-01", "date_to": "2025-01-19",
-                 "product_type": null, "topping_option": null },
-    "generated_at": "2025-01-19T12:00:00Z",
+    "filters": { "month": null, "year": 2026 },
+    "generated_at": "2026-12-06T12:00:00Z",
     "empty": false,
     "excluded_status": "DIBATALKAN",
-    "metric_definitions": { "order_count": "jumlah pesanan unik per periode setelah filter" } } }
+    "metric_definitions": { "order_count": "jumlah pesanan unik aktif per minggu setelah filter month/year" } } }
 ```
 - Konsistensi: struktur `data` + `meta` (dengan `filters`, `generated_at`, `empty`, `excluded_status`, `metric_definitions`) wajib identik maknanya dengan API-16 sampai API-18 dan kontrak internal 8.13.
 - Konsistensi: `filters`, `excluded_status`, dan `meta.empty` wajib sama maknanya dengan API-17/API-18 dan kontrak internal DSC-01.
-- Error: `401 UNAUTHENTICATED`; `422 VALIDATION_ERROR` rentang tanggal tidak valid; `502 ANALYTICS_UNAVAILABLE`; `500 INTERNAL_ERROR`.
+- Error: `401 UNAUTHENTICATED`; `422 VALIDATION_ERROR` parameter `month`/`year` tidak valid; `502 ANALYTICS_UNAVAILABLE`; `500 INTERNAL_ERROR`.
 - Catatan: hanya tren historis deskriptif; **tidak ada** endpoint forecasting/prediksi (BR-21, DS-13).
 - Terkait: FR-24, DS-08, DS-09, DS-10, AC-13.
 
@@ -1376,7 +1399,7 @@ Sumber data endpoint analitik **diputuskan** (Q-19, Q-20): komponen Data Science
 | Cara integrasi visualisasi Data Science | **Diputuskan**: API JSON + komponen grafik React/Recharts (Q-19) |
 | Penamaan field final (`orderId` UUID vs `order_code` pada path Admin) | [TBD] |
 | Skema kredensial/penyimpanan sesi dan masa berlaku sesi | [TBD] |
-| Filter dashboard | **Diputuskan**: periode tanggal, produk, pilihan topping; dapat dikombinasikan (Q-23) |
+| Filter dashboard | **Diputuskan**: hanya filter Bulan (`month`) dan Tahun (`year`) beserta tombol Reset; tanpa filter dropdown Produk dan Topping (Q-23) |
 | Teknik peningkatan performa AI | **Diputuskan**: prompt template, few-shot, konfigurasi model (Q-24) |
 | Teknologi ORM | **Diputuskan** Prisma ORM 7.x + `@prisma/adapter-pg` + `pg` — AC-18 |
 | Framework internal AI service | **Diputuskan** Python + FastAPI (Q-09) |
@@ -1488,32 +1511,36 @@ Opsi **A** ditetapkan sebagai jalur utama (API JSON + komponen grafik React/Rech
 | DSC-02 | `POST /internal/v1/analytics/refresh` atau proses batch terjadwal | Memicu/menjadwalkan pembaruan hasil analisis | Proposed/TBD |
 | DSC-03 | `GET /internal/v1/analytics/metrics` atau bagian `metric_definitions` pada DSC-01 | Menyediakan definisi metrik dan satuan yang konsisten dengan Data Dictionary (DS-05) | Proposed/TBD |
 
-**Parameter filter** (sama untuk DSC-01 dan API-16 s.d. API-19): `date_from`, `date_to`, `product_type`, `topping_option`, dapat dikombinasikan (DS-14, DS-15, INT-07). Filter yang diterima wajib digemakan pada `filters` di respons agar UI dan backend memakai interpretasi yang sama.
+**Parameter filter** (sama untuk DSC-01 dan API-16 s.d. API-19): hanya `month` dan `year` (tanpa filter `product_type` maupun `topping_option`, DS-14, DS-15, INT-07, Q-23). Filter yang diterima wajib digemakan pada `meta.filters` di respons agar UI dan backend memakai interpretasi yang sama.
 
 **Struktur hasil analisis (Proposed)** — sama dengan kontrak API analitik pada 8.8: metadata hanya di `meta`.
 ```json
 {
   "data": {
-    "total_orders": 128,
-    "by_status": [ { "status": "DIPROSES", "count": 13 }, { "status": "SELESAI", "count": 115 }, { "status": "DIBATALKAN", "count": 4 } ],
-    "by_payment_status": [ { "payment_status": "BELUM_DIBAYAR", "count": 15 }, { "payment_status": "LUNAS", "count": 117 } ],
-    "products": [ { "product_type": "TAKOYAKI", "order_count": 96, "box_quantity": 320 } ],
-    "toppings": [ { "topping_option": "OCTOPUS", "topping_frequency": 148, "topping_box_count": 210 } ],
-    "combinations": [ { "combination": ["OCTOPUS", "KEJU"], "occurrences": 64 } ],
-    "trends": [ { "period": "2025-08", "order_count": 31 } ]
+    "total_orders": 214,
+    "by_status": [ { "status": "DIPROSES", "count": 19 }, { "status": "SELESAI", "count": 195 }, { "status": "DIBATALKAN", "count": 4 } ],
+    "by_payment_status": [ { "payment_status": "BELUM_DIBAYAR", "count": 37 }, { "payment_status": "LUNAS", "count": 181 } ],
+    "products": [ { "product_type": "TAKOYAKI", "order_count": 168, "box_quantity": 344, "qty_pcs": 3160, "product_share_pct": 79 },
+                  { "product_type": "OKONOMIYAKI", "order_count": 46, "box_quantity": 68, "qty_pcs": 68, "product_share_pct": 21 } ],
+    "takoyaki_portions": [ { "label": "Kecil", "pieces_per_box": 5, "order_count": 52, "box_quantity": 118, "qty_pcs": 590, "takoyaki_share_pct": 31,
+                             "toppings": [ { "topping_option": "OCTOPUS", "count": 21 }, { "topping_option": "KEJU", "count": 18 }, { "topping_option": "CAMPUR", "count": 13 } ] } ],
+    "okonomiyaki": { "label": "Okonomiyaki", "pieces_per_box": 1, "order_count": 46, "box_quantity": 68, "qty_pcs": 68, "product_share_pct": 21,
+                     "toppings": [ { "topping_option": "OCTOPUS", "count": 23 }, { "topping_option": "KEJU", "count": 15 }, { "topping_option": "CAMPUR", "count": 8 } ] },
+    "toppings": [ { "topping_option": "OCTOPUS", "topping_frequency": 92, "topping_box_count": 148, "share_pct": 43 } ],
+    "trends": [ { "week_label": "Mgg 8", "date_range": "30 Nov–6 Des 2026", "order_count": 14 } ]
   },
   "meta": {
-    "filters": { "date_from": "2024-12-01", "date_to": "2025-01-19",
-                 "product_type": null, "topping_option": null },
-    "generated_at": "2025-01-19T12:00:00Z",
+    "filters": { "month": null, "year": 2026 },
+    "generated_at": "2026-12-06T12:00:00Z",
     "empty": false,
     "excluded_status": "DIBATALKAN",
     "metric_definitions": {
-      "total_orders": "jumlah pesanan setelah filter, tanpa pesanan DIBATALKAN (contoh: 128)",
+      "total_orders": "jumlah pesanan aktif (DIPROSES + SELESAI) setelah filter, tanpa pesanan DIBATALKAN (contoh: 214)",
       "by_status": "jumlah pesanan per status; DIBATALKAN hanya informasi operasional",
-      "by_payment_status": "jumlah pesanan per status pembayaran; pesanan DIBATALKAN tetap dihitung (Q-36)",
-      "box_quantity": "jumlah box tercatat dari order_items",
-      "topping_frequency": "jumlah kemunculan topping pada item pesanan",
+      "by_payment_status": "jumlah pesanan operasional per status pembayaran; pesanan DIBATALKAN tetap dihitung (Q-36)",
+      "box_quantity": "jumlah box tercatat dari order_items aktif",
+      "qty_pcs": "nilai turunan box_quantity * pieces_per_box",
+      "topping_frequency": "jumlah kemunculan topping pada item pesanan aktif",
       "topping_box_count": "jumlah box pada baris item dengan pilihan topping tersebut, bukan jumlah komponen topping"
     }
   }
@@ -1541,7 +1568,7 @@ Bagian ini menjabarkan hasil kerja yang **harus disiapkan** selama pengembangan 
 | DEL-03 | Fitur Input Cepat GenAI | Ekstraksi teks WhatsApp menjadi draft terstruktur + konfirmasi Admin + fallback manual | Belum dikerjakan |
 | DEL-04 | Hasil perbandingan dan evaluasi minimal dua model/konfigurasi GenAI | Tabel perbandingan, metrik sama, dataset pengujian sama, analisis kesalahan, alasan pemilihan (AI-02 s.d. AI-04, AI-16, AI-17) | Belum dikerjakan |
 | DEL-05 | Layanan GenAI dan dokumentasi API | Python + FastAPI di Render, memanggil Google Gemini Developer API, dengan Swagger/OpenAPI layanan GenAI terpisah dari API utama (AI-18, FS-17, 8.12) | Belum dikerjakan |
-| DEL-06 | Hasil pengolahan dan analisis Data Science | Cleaning, penyeragaman produk dan pilihan topping (Octopus/Keju/Campur), agregasi, tren bulanan, dan kombinasi topping dengan Pandas/NumPy (DS-05, DS-08, Q-10, Q-13) | Belum dikerjakan |
+| DEL-06 | Hasil pengolahan dan analisis Data Science | Cleaning, penyeragaman produk dan pilihan topping (Octopus/Keju/Campur), agregasi rekap produk & topping, rincian ukuran porsi Takoyaki & kartu Okonomiyaki (`1 pcs / box`), serta tren permintaan mingguan dengan Pandas/NumPy (DS-05, DS-08, Q-10, Q-13) | Belum dikerjakan |
 | DEL-07 | Dataset tersamarkan atau disintesis | Data primer berizin dan tersamarkan, atau dataset sintetis/publik dengan sumber dan keterbatasan (DP-01 s.d. DP-04) | Belum dikerjakan |
 | DEL-08 | Data Dictionary | Struktur, atribut, dan definisi metrik/satuan (DS-05, 8.13) | Belum dikerjakan |
 | DEL-09 | Dokumentasi pengujian fungsional dan integrasi | Laporan hasil aktual TS-01 s.d. TS-27 | Belum dikerjakan |
@@ -1561,10 +1588,10 @@ Bagian ini menjabarkan hasil kerja yang **harus disiapkan** selama pengembangan 
 - **Penomoran ID**: G-01..G-07, FR-01..FR-30, NFR-01..NFR-23, BR-01..BR-21, AC-01..AC-37, C-01..C-16, D-01..D-10, R-01..R-18, A-01..A-08, Q-01..Q-36, FS-01..FS-17, AI-01..AI-18, DS-01..DS-16, INT-01..INT-10, DP-01..DP-09, TS-01..TS-27, API-01..API-19, GEN-01..GEN-03, DSC-01..DSC-03, DEL-01..DEL-12 — masing-masing unik dan berurutan tanpa nomor terlewat. ID baru pada revisi audit Project Plan: AI-16..AI-18, DS-16, NFR-23, FS-17, INT-10, C-15..C-16, R-12..R-18, Q-31..Q-36, FR-30, AC-32..AC-37, TS-23..TS-27, DEL-01..DEL-12.
 - **Rujukan silang**: setiap AC merujuk FR/NFR/BR/AI/DS/INT/C yang ada; TS-01..TS-27 merujuk FR/FS/AI/DS/INT/DP/NFR/BR/AC yang ada; FS, AI, DS, INT, dan DP tidak menduplikasi requirement fungsional, melainkan menjabarkan cara memenuhinya.
 - **Protokol dataset GenAI**: AI-16 dan AI-17 menetapkan tiga peran dataset (development/training, validation, pengujian final held-out); AI-15 dan TS-17 hanya memakai development/validation, sedangkan TS-10 dan TS-24 melakukan evaluasi akhir pada held-out test. Tidak ada lagi pernyataan yang memakai dataset pengujian final untuk tuning atau eksperimen berulang (C-16, AC-25, AC-32, AC-33).
-- **Struktur respons analitik seragam**: API-16..API-19 dan DSC-01 memakai pola `data` (seri angka) + `meta` (`filters`, `generated_at`, `empty`, `excluded_status`, `metric_definitions`); `meta.filters` menggemakan periode tanggal, jenis produk, dan pilihan topping yang benar-benar diterapkan (DS-14, DS-16, INT-07).
+- **Struktur respons analitik seragam**: API-16..API-19 dan DSC-01 memakai pola `data` (seri angka) + `meta` (`filters`, `generated_at`, `empty`, `excluded_status`, `metric_definitions`); `meta.filters` hanya menggemakan `month` dan `year` yang diterapkan sesuai desain final Dashboard (DS-14, DS-16, INT-07, Q-23).
 - **Ringkasan status pembayaran** kini wajib sebagai indikator Dashboard Admin (FR-30, AC-12, API-16 `by_payment_status`) dan dipisahkan dari sekadar tampilan status pada daftar/detail pesanan serta Customer Viewer (FR-21).
 - **Jadwal pemenuhan**: FR-04, AI-05/AI-06, skema 6.2, API-04/API-07/API-10/API-14, dan User Flow memakai `fulfillment_date` (tanggal) yang sama; penyebutan jam atau rentang waktu pada teks WhatsApp ditandai untuk pemeriksaan Admin dan tidak dikarang AI (Q-34, Diputuskan).
-- **Filter Dashboard wajib**: periode tanggal, jenis produk, dan **pilihan topping** adalah kebutuhan minimum (DS-14, DS-15, DS-16); tren disajikan bulanan dengan filter rentang tanggal (Q-13).
+- **Penyelarasan Dashboard (`design/sumoyaki-ui.figcraft`)**: filter Dashboard hanya menyediakan **Bulan** (`month`) dan **Tahun** (`year`) beserta tombol **Reset** tanpa filter dropdown `Produk` dan `Topping` (DS-14, Q-23); kartu khusus produk **Okonomiyaki** (`1 pcs / box`) menggantikan tampilan Kombinasi Topping dan sejajar struktur metriknya dengan kartu ukuran porsi Takoyaki (`Kecil` 5, `Sedang` 10, `Besar` 15 pcs/box) (FR-25, DS-16); grafik **Tren Permintaan Mingguan** menghitung pesanan aktif per minggu dan membentang 2 kolom di bawah kartu `Kecil` dan `Sedang` (Q-13, DS-15); serta token warna aksen topping `Octopus` memakai Biru Navy (`#1E3A8A`) dengan latar badge `#E8EEF7`.
 - **Pilihan topping (revisi v1.0)**: pilihan operasional hanya Octopus, Keju, dan Campur; Polos dan Sosis dihapus dari enum, validasi, contoh API, dan prompt. Kolom tunggal `order_items.topping_option` menggantikan `topping_mode` dan `topping_type`; tabel `order_item_toppings` tidak dipakai pada MVP. Campur dicatat sebagai satu pilihan tanpa jumlah komponen (Q-04, Q-05, Q-35).
 - **Konsistensi angka API-16**: `total_orders` = 128 sebagai metrik permintaan (13 DIPROSES + 115 SELESAI, mengecualikan 4 pesanan Dibatalkan), `by_status` berjumlah 132 (13 + 115 + 4) dengan baris DIBATALKAN sebagai informasi operasional, dan `by_payment_status` juga 132 (15 + 117) karena **pesanan Dibatalkan tetap dihitung** (Q-36, Diputuskan); status pembayaran pada pesanan Dibatalkan masih dapat diperbarui tanpa refund (Q-26, Diputuskan).
 - **Tidak ada kontradiksi fitur wajib**: FR-01, FR-02, FR-03 tetap berprioritas Medium sesuai dokumen awal, namun Overview, 2.1 (catatan), Fase 1, dan Tech Stack menyatakan ketiganya wajib MVP dan dikerjakan paling awal.
