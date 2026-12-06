@@ -182,3 +182,78 @@ export function simulateCreateOrder(payload) {
     created_at: new Date().toISOString(),
   };
 }
+
+const VALID_ORDER_STATUSES = ['DIPROSES', 'SELESAI', 'DIBATALKAN'];
+const TERMINAL_ORDER_STATUSES = ['SELESAI', 'DIBATALKAN'];
+
+export function validateOrderStatusTransition(fromStatus, toStatus) {
+  if (!VALID_ORDER_STATUSES.includes(toStatus)) {
+    return {
+      valid: false,
+      code: 'INVALID_STATUS_VALUE',
+      message: 'Status pesanan tidak valid. Pilih Diproses, Selesai, atau Dibatalkan.',
+    };
+  }
+  if (TERMINAL_ORDER_STATUSES.includes(fromStatus)) {
+    return {
+      valid: false,
+      code: 'TERMINAL_STATUS_LOCKED',
+      message: 'Status pesanan sudah final (Selesai atau Dibatalkan) dan tidak dapat diubah lagi.',
+    };
+  }
+  if (fromStatus === toStatus) {
+    return {
+      valid: false,
+      code: 'SAME_STATUS_TRANSITION',
+      message: 'Status pesanan sudah berada pada posisi tersebut.',
+    };
+  }
+  if (fromStatus !== 'DIPROSES') {
+    return {
+      valid: false,
+      code: 'INVALID_STATUS_TRANSITION',
+      message: 'Transisi status pesanan tidak diizinkan.',
+    };
+  }
+  return { valid: true };
+}
+
+export function simulateUpdateOrderStatus(order, toStatus, options = {}) {
+  if (!order) {
+    return {
+      ok: false,
+      code: 'ORDER_NOT_FOUND',
+      message: 'Pesanan tidak ditemukan.',
+    };
+  }
+
+  if (options.simulateError) {
+    return {
+      ok: false,
+      code: 'SIMULATED_STATUS_ERROR',
+      message: 'Simulasi gagal: server tidak dapat memperbarui status pesanan saat ini. Status sebelumnya tetap dipertahankan.',
+    };
+  }
+
+  const check = validateOrderStatusTransition(order.status, toStatus);
+  if (!check.valid) {
+    return {
+      ok: false,
+      code: check.code,
+      message: check.message,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const reasonText = typeof options.reason === 'string' ? options.reason.trim() : '';
+
+  return {
+    ok: true,
+    order: {
+      ...order,
+      status: toStatus,
+      updated_at: nowIso,
+      last_status_reason: reasonText,
+    },
+  };
+}

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ORDER_STATUS, PAYMENT_STATUS } from '../../constants/orderDomain';
 import { PaymentBadge, StatusBadge } from './OrderCard';
 import { Icon } from '../icons/SumoyakiIcons';
+import { simulateUpdateOrderStatus } from '../../utils/mockOrderService';
 
 const STATUS_DESCRIPTIONS = {
   DIPROSES: 'Pesanan aktif diproses. Dapat ditandai Selesai atau Dibatalkan.',
@@ -14,13 +15,41 @@ const SOURCE_LABELS = {
   AI_CHAT: 'Input Cepat Chat AI',
 };
 
-export default function OrderStatusDetailSection({ order }) {
+export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
+  const [statusReason, setStatusReason] = useState('');
+  const [simulateError, setSimulateError] = useState(false);
+  const [statusFeedback, setStatusFeedback] = useState(null);
+
   if (!order) return null;
 
   const statusMeta = ORDER_STATUS[order.status] || ORDER_STATUS.DIPROSES;
   const paymentMeta = PAYMENT_STATUS[order.payment_status] || PAYMENT_STATUS.BELUM_DIBAYAR;
   const isTerminal = order.status === 'SELESAI' || order.status === 'DIBATALKAN';
   const sourceLabel = SOURCE_LABELS[order.source] || 'Input Manual Admin';
+
+  function handleMarkCompleted() {
+    const result = simulateUpdateOrderStatus(order, 'SELESAI', {
+      reason: statusReason,
+      simulateError,
+    });
+
+    if (!result.ok) {
+      setStatusFeedback({
+        type: 'error',
+        message: result.message,
+      });
+      return;
+    }
+
+    setStatusFeedback({
+      type: 'success',
+      message: 'Status pesanan berhasil diperbarui menjadi Selesai.',
+    });
+    setStatusReason('');
+    if (typeof onOrderUpdated === 'function') {
+      onOrderUpdated(result.order);
+    }
+  }
 
   return (
     <section
@@ -88,6 +117,71 @@ export default function OrderStatusDetailSection({ order }) {
               ? 'Pembayaran sudah diterima dan tercatat lunas.'
               : 'Menunggu konfirmasi pelunasan dari pelanggan.'}
           </p>
+        </div>
+      </div>
+
+      <div
+        data-testid="status-transition-control"
+        className="rounded-xl border border-[#EADCCB] bg-[#FFFDF9] p-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-[13px] font-bold text-[#2B1A10]">Kontrol Ubah Status Pesanan</p>
+            <p className="text-[12px] text-[#6F5A4A]">
+              Transisi yang sah hanya dari Diproses menjadi Selesai atau Dibatalkan.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 text-[12px] font-semibold text-[#6F5A4A] cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={simulateError}
+              onChange={(e) => {
+                setSimulateError(e.target.checked);
+                setStatusFeedback(null);
+              }}
+              className="h-4 w-4 rounded border-[#D6C3AE] accent-[#AE3024]"
+            />
+            <span>Simulasi error server</span>
+          </label>
+        </div>
+
+        {statusFeedback && (
+          <div
+            role={statusFeedback.type === 'error' ? 'alert' : 'status'}
+            className={`rounded-xl border px-3.5 py-2.5 text-[13px] font-semibold flex items-start gap-2 ${
+              statusFeedback.type === 'error'
+                ? 'border-[#F3B7B1] bg-[#FDE7E4] text-[#B42318]'
+                : 'border-[#B9DFB4] bg-[#E3F2E1] text-[#2F6B3F]'
+            }`}
+          >
+            <Icon name={statusFeedback.type === 'error' ? 'alert' : 'check'} size={16} />
+            <span>{statusFeedback.message}</span>
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <input
+            type="text"
+            value={statusReason}
+            onChange={(e) => setStatusReason(e.target.value)}
+            disabled={isTerminal}
+            placeholder={
+              isTerminal
+                ? 'Status sudah final dan terkunci'
+                : 'Alasan perubahan status (opsional, mis. sudah diambil pelanggan)'
+            }
+            aria-label="Alasan perubahan status"
+            className="flex-1 min-h-[42px] rounded-xl border border-[#EADCCB] bg-white px-3.5 text-[13px] text-[#2B1A10] placeholder:text-[#9A8573] disabled:bg-[#F3ECE3] disabled:text-[#8C7B6C]"
+          />
+          <button
+            type="button"
+            onClick={handleMarkCompleted}
+            disabled={isTerminal}
+            className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-xl bg-[#2F6B3F] hover:bg-[#245330] disabled:bg-[#E7DDD0] disabled:text-[#8C7B6C] disabled:cursor-not-allowed text-white text-[13px] font-bold transition-colors shrink-0"
+          >
+            <Icon name="check" size={16} />
+            <span>{isTerminal ? 'Status Terkunci' : 'Tandai Selesai'}</span>
+          </button>
         </div>
       </div>
     </section>

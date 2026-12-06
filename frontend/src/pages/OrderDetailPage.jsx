@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import OrderStatusDetailSection from '../components/orders/OrderStatusDetailSection';
@@ -50,7 +50,12 @@ function buildDefaultHistory(order) {
 
 export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
   const { orderCode } = useParams();
-  const order = findMockOrderByCode(orderCode, orders);
+  const initialOrder = findMockOrderByCode(orderCode, orders);
+  const [order, setOrder] = useState(initialOrder);
+
+  useEffect(() => {
+    setOrder(findMockOrderByCode(orderCode, orders));
+  }, [orderCode, orders]);
 
   if (!order) {
     return (
@@ -213,7 +218,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
               </div>
             </section>
 
-            <OrderStatusDetailSection order={order} />
+            <OrderStatusDetailSection order={order} onOrderUpdated={setOrder} />
           </div>
 
           <div className="space-y-5">
