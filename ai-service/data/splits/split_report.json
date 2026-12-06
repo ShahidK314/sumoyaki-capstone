@@ -1,0 +1,40 @@
+{
+  "source_dataset": "docs/DATA_REVISI_2.0.xlsx",
+  "source_sheet": "Data_Pesanan",
+  "split_key": "kode_pesanan",
+  "ratio_configured": "70:15:15",
+  "ratio_status": "USULAN (Q-33) — wajib divalidasi tim Data Science, bukan keputusan final",
+  "seed": 42,
+  "totals": {
+    "total_rows": 371,
+    "total_unique_order_codes": 354,
+    "multi_row_order_codes": 17
+  },
+  "roles": {
+    "development": {
+      "unique_order_codes": 248,
+      "row_count": 260,
+      "multi_row_order_codes": 12
+    },
+    "validation": {
+      "unique_order_codes": 53,
+      "row_count": 56,
+      "multi_row_order_codes": 3
+    },
+    "held_out_test": {
+      "unique_order_codes": 53,
+      "row_count": 55,
+      "multi_row_order_codes": 2
+    }
+  },
+  "leakage_check": {
+    "overlapping_codes_across_roles": [],
+    "validation_vs_held_out_overlap": [],
+    "leakage_free": true
+  },
+  "protocol_notes": [
+    "Rasio 70:15:15 adalah USULAN (Q-33) dan wajib divalidasi tim Data Science sebelum final.",
+    "Pemisahan dilakukan berbasis kode_pesanan agar 17 pesanan 2-baris tidak bocor antar-split.",
+    "held_out_test tidak boleh dipakai untuk tuning prompt, pemilihan few-shot, atau eksperimen berulang (C-16, AI-16)."
+  ]
+}
