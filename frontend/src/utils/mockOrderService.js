@@ -2,6 +2,7 @@
 
 import { computeQtyPcs } from '../constants/orderDomain';
 import { getJakartaTodayIso } from './dateUtils';
+import { normalizeWhatsappNumber } from './whatsappUtils';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -338,6 +339,38 @@ export function simulateUpdatePaymentStatus(order, nextPaymentStatus, options = 
       ...order,
       payment_status: nextPaymentStatus,
       updated_at: new Date().toISOString(),
+    },
+  };
+}
+
+export function verifyMockOrderTracking(orderCode, customerWhatsapp, orders = MOCK_ORDERS) {
+  const normalizedCode = typeof orderCode === 'string' ? orderCode.trim().toUpperCase() : '';
+  const normalizedWa = normalizeWhatsappNumber(customerWhatsapp);
+
+  const matched = orders.find(
+    (order) =>
+      String(order.order_code || '').toUpperCase() === normalizedCode &&
+      normalizeWhatsappNumber(order.customer_whatsapp) === normalizedWa
+  );
+
+  if (!matched) {
+    return {
+      ok: false,
+      code: 'TRACKING_VERIFICATION_FAILED',
+      message: 'Kode pesanan atau nomor WhatsApp tidak cocok. Periksa kembali data Anda dan coba lagi.',
+    };
+  }
+
+  return {
+    ok: true,
+    order: {
+      order_code: matched.order_code,
+      customer_name: matched.customer_name,
+      fulfillment_date: matched.fulfillment_date,
+      status: matched.status,
+      payment_status: matched.payment_status,
+      notes: matched.notes || '',
+      items: matched.items || [],
     },
   };
 }

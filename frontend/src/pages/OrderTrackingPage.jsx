@@ -1,0 +1,380 @@
+import React, { useState } from 'react';
+import { LogoLockup, Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
+import {
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  PRODUCTS,
+  TOPPING_OPTIONS,
+  computeQtyPcs,
+} from '../constants/orderDomain';
+import { formatDateDisplayId } from '../utils/dateUtils';
+import { validateCustomerWhatsapp } from '../utils/whatsappUtils';
+import { verifyMockOrderTracking } from '../utils/mockOrderService';
+
+export default function OrderTrackingPage({ onVerifyTracking = null }) {
+  const [orderCode, setOrderCode] = useState('');
+  const [customerWhatsapp, setCustomerWhatsapp] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [verifyError, setVerifyError] = useState('');
+  const [isChecking, setIsChecking] = useState(false);
+  const [trackedOrder, setTrackedOrder] = useState(null);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isChecking) return;
+
+    const trimmedCode = orderCode.trim().toUpperCase();
+    const nextErrors = {};
+
+    if (!trimmedCode) {
+      nextErrors.order_code = 'Kode pesanan wajib diisi.';
+    }
+
+    const waError = validateCustomerWhatsapp(customerWhatsapp);
+    if (waError) {
+      nextErrors.customer_whatsapp = waError;
+    }
+
+    setFieldErrors(nextErrors);
+    setVerifyError('');
+
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setIsChecking(true);
+    try {
+      const result = onVerifyTracking
+        ? await onVerifyTracking({
+            order_code: trimmedCode,
+            customer_whatsapp: customerWhatsapp.trim(),
+          })
+        : verifyMockOrderTracking(trimmedCode, customerWhatsapp);
+
+      if (!result?.ok || !result?.order) {
+        setTrackedOrder(null);
+        setVerifyError(
+          result?.message ||
+            'Kode pesanan atau nomor WhatsApp tidak cocok. Periksa kembali data Anda dan coba lagi.'
+        );
+        return;
+      }
+
+      setTrackedOrder(result.order);
+    } catch (err) {
+      setTrackedOrder(null);
+      const status = err?.response?.status || 0;
+      if (status === 429) {
+        setVerifyError(
+          'Terlalu banyak percobaan verifikasi gagal. Silakan tunggu beberapa menit sebelum mencoba lagi.'
+        );
+      } else {
+        setVerifyError(
+          'Kode pesanan atau nomor WhatsApp tidak cocok. Periksa kembali data Anda dan coba lagi.'
+        );
+      }
+    } finally {
+      setIsChecking(false);
+    }
+  };
+
+  const handleReset = () => {
+    setOrderCode('');
+    setCustomerWhatsapp('');
+    setFieldErrors({});
+    setVerifyError('');
+    setTrackedOrder(null);
+  };
+
+  const statusMeta = trackedOrder ? ORDER_STATUS[trackedOrder.status] : null;
+  const paymentMeta = trackedOrder ? PAYMENT_STATUS[trackedOrder.payment_status] : null;
+  const totalBoxes = (trackedOrder?.items || []).reduce(
+    (sum, item) => sum + Number(item.box_quantity || 0),
+    0
+  );
+  const totalPcs = (trackedOrder?.items || []).reduce(
+    (sum, item) => sum + computeQtyPcs(item.box_quantity, item.pieces_per_box),
+    0
+  );
+
+  return (
+    <div className="min-h-screen bg-[#FBF4EA] text-[#2B1A10] flex flex-col">
+      {/* Public Customer Header */}
+      <header className="bg-[#AE3024] text-white border-b border-[#8F241A]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <LogoLockup />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8F241A] text-[#F9CB4B] text-[12px] font-bold">
+            <Icon name="search" size={14} />
+            Lacak Pesanan
+          </span>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+        <div className="space-y-1.5">
+          <h1 className="font-heading text-[26px] sm:text-[30px] font-bold text-[#2B1A10] tracking-tight">
+            Lacak Status Pesanan Sumoyaki
+          </h1>
+          <p className="text-[14px] text-[#6F5A4A]">
+            Masukkan kode pesanan dan nomor WhatsApp yang Anda gunakan saat memesan untuk melihat rincian dan status terkini tanpa perlu login.
+          </p>
+        </div>
+
+        {/* Verification Form */}
+        <section
+          aria-label="Verifikasi Pelacakan Pesanan"
+          className="bg-white rounded-2xl border border-[#E6D5C3] p-5 sm:p-6 shadow-sm space-y-5"
+        >
+          <form
+            onSubmit={handleSubmit}
+            aria-label="Form Verifikasi Pelacakan Pesanan"
+            noValidate
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="tracking-order-code"
+                  className="block text-[13px] font-bold text-[#2B1A10]"
+                >
+                  Kode Pesanan
+                </label>
+                <input
+                  id="tracking-order-code"
+                  type="text"
+                  value={orderCode}
+                  onChange={(e) => {
+                    setOrderCode(e.target.value);
+                    if (fieldErrors.order_code) {
+                      setFieldErrors((prev) => ({ ...prev, order_code: '' }));
+                    }
+                  }}
+                  placeholder="Contoh: SMY-20261206-K3M9QX"
+                  aria-invalid={Boolean(fieldErrors.order_code)}
+                  aria-describedby={fieldErrors.order_code ? 'tracking-order-code-error' : undefined}
+                  className={`w-full min-h-[46px] rounded-xl border bg-white px-3.5 text-[14px] font-mono text-[#2B1A10] placeholder:font-sans placeholder:text-[#9A8472] focus:outline-none focus:ring-2 ${
+                    fieldErrors.order_code
+                      ? 'border-[#B42318] focus:ring-[#B42318]/25 focus:border-[#B42318]'
+                      : 'border-[#D8C3AE] focus:ring-[#AE3024]/30 focus:border-[#AE3024]'
+                  }`}
+                />
+                {fieldErrors.order_code && (
+                  <p
+                    id="tracking-order-code-error"
+                    role="alert"
+                    className="text-[12px] font-semibold text-[#B42318]"
+                  >
+                    {fieldErrors.order_code}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="tracking-whatsapp"
+                  className="block text-[13px] font-bold text-[#2B1A10]"
+                >
+                  Nomor WhatsApp
+                </label>
+                <input
+                  id="tracking-whatsapp"
+                  type="tel"
+                  value={customerWhatsapp}
+                  onChange={(e) => {
+                    setCustomerWhatsapp(e.target.value);
+                    if (fieldErrors.customer_whatsapp) {
+                      setFieldErrors((prev) => ({ ...prev, customer_whatsapp: '' }));
+                    }
+                  }}
+                  placeholder="Contoh: 0812-0000-1201"
+                  aria-invalid={Boolean(fieldErrors.customer_whatsapp)}
+                  aria-describedby={
+                    fieldErrors.customer_whatsapp ? 'tracking-whatsapp-error' : undefined
+                  }
+                  className={`w-full min-h-[46px] rounded-xl border bg-white px-3.5 text-[14px] text-[#2B1A10] placeholder:text-[#9A8472] focus:outline-none focus:ring-2 ${
+                    fieldErrors.customer_whatsapp
+                      ? 'border-[#B42318] focus:ring-[#B42318]/25 focus:border-[#B42318]'
+                      : 'border-[#D8C3AE] focus:ring-[#AE3024]/30 focus:border-[#AE3024]'
+                  }`}
+                />
+                {fieldErrors.customer_whatsapp && (
+                  <p
+                    id="tracking-whatsapp-error"
+                    role="alert"
+                    className="text-[12px] font-semibold text-[#B42318]"
+                  >
+                    {fieldErrors.customer_whatsapp}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {verifyError && (
+              <div
+                role="alert"
+                data-testid="tracking-verify-error"
+                className="rounded-xl bg-[#FDE7E4] border border-[#F5B7B1] p-3.5 flex items-start gap-2.5 text-[13px] font-semibold text-[#8A1C13]"
+              >
+                <Icon name="alert" size={18} className="shrink-0 mt-0.5" />
+                <span>{verifyError}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p className="text-[12px] text-[#6F5A4A]">
+                Contoh data tiruan: <span className="font-mono font-semibold">SMY-20261206-K3M9QX</span> ·{' '}
+                <span className="font-mono font-semibold">081200001201</span>
+              </p>
+              <button
+                type="submit"
+                disabled={isChecking}
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:bg-[#C97B72] disabled:cursor-not-allowed text-white font-bold text-[14px] transition-colors cursor-pointer"
+              >
+                <Icon name="search" size={17} />
+                {isChecking ? 'Memeriksa...' : 'Lacak Pesanan'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* Read-only Order Result */}
+        {trackedOrder && (
+          <section
+            aria-label="Detail Pesanan Terverifikasi"
+            data-testid="tracking-order-result"
+            className="bg-white rounded-2xl border border-[#E6D5C3] p-5 sm:p-6 shadow-sm space-y-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EFE3D5]">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                  Kode Pesanan
+                </p>
+                <h2 className="font-heading text-[22px] font-bold text-[#2B1A10] tracking-wide">
+                  {trackedOrder.order_code}
+                </h2>
+                <p className="text-[13px] text-[#6F5A4A] mt-0.5">
+                  Pemesan: <strong className="text-[#2B1A10]">{trackedOrder.customer_name}</strong>
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {statusMeta && (
+                  <span
+                    data-testid="tracking-order-status"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
+                    style={{ backgroundColor: statusMeta.bgColor, color: statusMeta.textColor }}
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: statusMeta.dotColor }}
+                    />
+                    {statusMeta.label}
+                  </span>
+                )}
+                {paymentMeta && (
+                  <span
+                    data-testid="tracking-payment-status"
+                    className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-bold"
+                    style={{ backgroundColor: paymentMeta.bgColor, color: paymentMeta.textColor }}
+                  >
+                    {paymentMeta.label}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                  Jadwal Pemenuhan
+                </p>
+                <p className="mt-1 text-[14px] font-bold text-[#2B1A10] inline-flex items-center gap-1.5">
+                  <Icon name="cal" size={15} />
+                  {formatDateDisplayId(trackedOrder.fulfillment_date) || trackedOrder.fulfillment_date}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                  Ringkasan Jumlah
+                </p>
+                <p className="mt-1 text-[14px] font-bold text-[#2B1A10]">
+                  {(trackedOrder.items || []).length} baris · {totalBoxes} box · {totalPcs} pcs
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                Rincian Item Pesanan
+              </h3>
+              <div className="space-y-2.5">
+                {(trackedOrder.items || []).map((item, idx) => {
+                  const productMeta = PRODUCTS[item.product_type];
+                  const toppingMeta = TOPPING_OPTIONS[item.topping_option];
+                  const qtyPcs = computeQtyPcs(item.box_quantity, item.pieces_per_box);
+
+                  return (
+                    <div
+                      key={item.id || `${item.product_type}-${idx}`}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E6D5C3] bg-white p-3.5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <ProductGlyph productType={item.product_type} size={38} />
+                        <div>
+                          <p className="text-[14px] font-bold text-[#2B1A10]">
+                            {productMeta?.label || item.product_type} · {item.pieces_per_box} pcs ×{' '}
+                            {item.box_quantity} box
+                          </p>
+                          <p className="text-[12px] text-[#6F5A4A]">{qtyPcs} pcs</p>
+                        </div>
+                      </div>
+
+                      {toppingMeta && (
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
+                          style={{
+                            backgroundColor: toppingMeta.bgColor,
+                            color: toppingMeta.textColor,
+                          }}
+                        >
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: toppingMeta.dotColor }}
+                          />
+                          {toppingMeta.label}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {trackedOrder.notes && (
+              <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                  Catatan Pesanan
+                </p>
+                <p className="mt-1 text-[13px] text-[#2B1A10]">{trackedOrder.notes}</p>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-[#EFE3D5] flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[12px] text-[#6F5A4A]">
+                Halaman ini bersifat baca-saja. Hubungi Admin Sumoyaki jika ada perubahan pesanan.
+              </p>
+              <button
+                type="button"
+                onClick={handleReset}
+                className="px-4 py-2 rounded-xl border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[12px] font-bold text-[#2B1A10] cursor-pointer"
+              >
+                Lacak Pesanan Lain
+              </button>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
