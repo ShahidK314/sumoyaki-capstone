@@ -150,6 +150,25 @@ describe('Halaman Pelacakan Pesanan Pelanggan (/lacak)', () => {
     expect(cancelledResult).toHaveTextContent('Campur');
     expect(screen.getByTestId('tracking-order-status')).toHaveTextContent('Dibatalkan');
     expect(screen.getByTestId('tracking-payment-status')).toHaveTextContent('Belum Dibayar');
+    expect(screen.getByTestId('tracking-order-progress')).toHaveTextContent('Pesanan dibatalkan');
+    expect(screen.queryByRole('button', { name: /Ubah|Batalkan|Selesai/i })).not.toBeInTheDocument();
+
+    // Cek pesanan berstatus Selesai dan Lunas
+    fireEvent.click(screen.getByRole('button', { name: /Lacak Pesanan Lain/i }));
+    fireEvent.change(screen.getByLabelText(/Kode Pesanan/i), {
+      target: { value: 'SMY-20261205-H4N8WP' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '085700003342' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Lacak Pesanan/i }));
+
+    const completedResult = await screen.findByTestId('tracking-order-result');
+    expect(completedResult).toHaveTextContent('Dewi Lestari');
+    expect(screen.getByTestId('tracking-order-status')).toHaveTextContent('Selesai');
+    expect(screen.getByTestId('tracking-payment-status')).toHaveTextContent('Lunas');
+    expect(screen.getByTestId('tracking-order-progress')).toHaveTextContent('Selesai');
+    expect(screen.queryByText(/Siap Diantar|Diantar/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ubah|Batalkan|Selesai/i })).not.toBeInTheDocument();
   });
 });

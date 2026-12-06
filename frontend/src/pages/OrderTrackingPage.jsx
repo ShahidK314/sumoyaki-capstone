@@ -262,26 +262,36 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
 
               <div className="flex flex-wrap items-center gap-2">
                 {statusMeta && (
-                  <span
-                    data-testid="tracking-order-status"
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
-                    style={{ backgroundColor: statusMeta.bgColor, color: statusMeta.textColor }}
-                  >
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                      Status Pesanan
+                    </span>
                     <span
-                      className="h-2 w-2 rounded-full"
-                      style={{ backgroundColor: statusMeta.dotColor }}
-                    />
-                    {statusMeta.label}
-                  </span>
+                      data-testid="tracking-order-status"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
+                      style={{ backgroundColor: statusMeta.bgColor, color: statusMeta.textColor }}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: statusMeta.dotColor }}
+                      />
+                      {statusMeta.label}
+                    </span>
+                  </div>
                 )}
                 {paymentMeta && (
-                  <span
-                    data-testid="tracking-payment-status"
-                    className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-bold"
-                    style={{ backgroundColor: paymentMeta.bgColor, color: paymentMeta.textColor }}
-                  >
-                    {paymentMeta.label}
-                  </span>
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                      Status Pembayaran
+                    </span>
+                    <span
+                      data-testid="tracking-payment-status"
+                      className="inline-flex items-center px-3 py-1 rounded-full text-[12px] font-bold"
+                      style={{ backgroundColor: paymentMeta.bgColor, color: paymentMeta.textColor }}
+                    >
+                      {paymentMeta.label}
+                    </span>
+                  </div>
                 )}
               </div>
             </div>
@@ -362,6 +372,77 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
                 <p className="mt-1 text-[13px] text-[#2B1A10]">{trackedOrder.notes}</p>
               </div>
             )}
+
+            <div
+              aria-label="Perkembangan Pesanan"
+              data-testid="tracking-order-progress"
+              className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-4 space-y-2.5"
+            >
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                Perkembangan Pesanan
+              </p>
+              <ol className="space-y-2 text-[13px]">
+                <li className="flex items-center gap-2.5 font-semibold text-[#2B1A10]">
+                  <span className="w-5 h-5 rounded-full bg-[#2F6B3F] text-white inline-flex items-center justify-center shrink-0">
+                    <Icon name="check" size={12} strokeWidth={2.5} />
+                  </span>
+                  <span>Pesanan dicatat</span>
+                </li>
+                {trackedOrder.status === 'DIBATALKAN' ? (
+                  <li className="flex items-center gap-2.5 font-bold text-[#B42318]">
+                    <span className="w-5 h-5 rounded-full bg-[#B42318] text-white inline-flex items-center justify-center shrink-0">
+                      <Icon name="x" size={12} strokeWidth={2.5} />
+                    </span>
+                    <span>Pesanan dibatalkan</span>
+                  </li>
+                ) : (
+                  <>
+                    <li
+                      className={`flex items-center gap-2.5 ${
+                        trackedOrder.status === 'DIPROSES' || trackedOrder.status === 'SELESAI'
+                          ? 'font-bold text-[#2B1A10]'
+                          : 'text-[#6F5A4A]'
+                      }`}
+                    >
+                      <span
+                        className={`w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0 ${
+                          trackedOrder.status === 'SELESAI'
+                            ? 'bg-[#2F6B3F] text-white'
+                            : 'bg-[#F4B63F] text-[#2B1A10]'
+                        }`}
+                      >
+                        {trackedOrder.status === 'SELESAI' ? (
+                          <Icon name="check" size={12} strokeWidth={2.5} />
+                        ) : (
+                          <span className="w-2 h-2 rounded-full bg-[#2B1A10]" />
+                        )}
+                      </span>
+                      <span>Sedang diproses</span>
+                    </li>
+                    <li
+                      className={`flex items-center gap-2.5 ${
+                        trackedOrder.status === 'SELESAI'
+                          ? 'font-bold text-[#2F6B3F]'
+                          : 'text-[#6F5A4A]'
+                      }`}
+                    >
+                      <span
+                        className={`w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0 border ${
+                          trackedOrder.status === 'SELESAI'
+                            ? 'bg-[#2F6B3F] border-[#2F6B3F] text-white'
+                            : 'bg-white border-[#D8C3AE]'
+                        }`}
+                      >
+                        {trackedOrder.status === 'SELESAI' && (
+                          <Icon name="check" size={12} strokeWidth={2.5} />
+                        )}
+                      </span>
+                      <span>Selesai</span>
+                    </li>
+                  </>
+                )}
+              </ol>
+            </div>
 
             <div className="pt-2 border-t border-[#EFE3D5] flex flex-wrap items-center justify-between gap-3">
               <p className="text-[12px] text-[#6F5A4A]">
