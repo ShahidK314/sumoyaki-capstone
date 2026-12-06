@@ -257,3 +257,40 @@ export function simulateUpdateOrderStatus(order, toStatus, options = {}) {
     },
   };
 }
+
+const VALID_PAYMENT_STATUSES = ['BELUM_DIBAYAR', 'LUNAS'];
+
+export function simulateUpdatePaymentStatus(order, nextPaymentStatus, options = {}) {
+  if (!order) {
+    return {
+      ok: false,
+      code: 'ORDER_NOT_FOUND',
+      message: 'Pesanan tidak ditemukan.',
+    };
+  }
+
+  if (options.simulateError) {
+    return {
+      ok: false,
+      code: 'SIMULATED_PAYMENT_ERROR',
+      message: 'Simulasi gagal: status pembayaran gagal diperbarui. Nilai sebelumnya dipertahankan.',
+    };
+  }
+
+  if (!VALID_PAYMENT_STATUSES.includes(nextPaymentStatus)) {
+    return {
+      ok: false,
+      code: 'INVALID_PAYMENT_STATUS',
+      message: 'Status pembayaran harus Belum Dibayar atau Lunas.',
+    };
+  }
+
+  return {
+    ok: true,
+    order: {
+      ...order,
+      payment_status: nextPaymentStatus,
+      updated_at: new Date().toISOString(),
+    },
+  };
+}

@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { ORDER_STATUS, PAYMENT_STATUS } from '../../constants/orderDomain';
 import { PaymentBadge, StatusBadge } from './OrderCard';
 import { Icon } from '../icons/SumoyakiIcons';
-import { simulateUpdateOrderStatus } from '../../utils/mockOrderService';
+import {
+  simulateUpdateOrderStatus,
+  simulateUpdatePaymentStatus,
+} from '../../utils/mockOrderService';
 
 const STATUS_DESCRIPTIONS = {
   DIPROSES: 'Pesanan aktif diproses. Dapat ditandai Selesai atau Dibatalkan.',
@@ -19,6 +22,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
   const [statusReason, setStatusReason] = useState('');
   const [simulateError, setSimulateError] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState(null);
+  const [paymentFeedback, setPaymentFeedback] = useState(null);
 
   if (!order) return null;
 
@@ -46,6 +50,33 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
       message: 'Status pesanan berhasil diperbarui menjadi Selesai.',
     });
     setStatusReason('');
+    if (typeof onOrderUpdated === 'function') {
+      onOrderUpdated(result.order);
+    }
+  }
+
+  function handlePaymentChange(nextPaymentStatus) {
+    if (order.payment_status === nextPaymentStatus) return;
+
+    const result = simulateUpdatePaymentStatus(order, nextPaymentStatus, {
+      simulateError,
+    });
+
+    if (!result.ok) {
+      setPaymentFeedback({
+        type: 'error',
+        message: result.message,
+      });
+      return;
+    }
+
+    setPaymentFeedback({
+      type: 'success',
+      message:
+        nextPaymentStatus === 'LUNAS'
+          ? 'Status pembayaran diperbarui menjadi Lunas.'
+          : 'Status pembayaran diperbarui menjadi Belum Dibayar.',
+    });
     if (typeof onOrderUpdated === 'function') {
       onOrderUpdated(result.order);
     }
@@ -181,6 +212,60 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
           >
             <Icon name="check" size={16} />
             <span>{isTerminal ? 'Status Terkunci' : 'Tandai Selesai'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        data-testid="payment-status-control"
+        className="rounded-xl border border-[#EADCCB] bg-[#FFFDF9] p-4 space-y-3"
+      >
+        <div>
+          <p className="text-[13px] font-bold text-[#2B1A10]">Kontrol Status Pembayaran</p>
+          <p className="text-[12px] text-[#6F5A4A]">
+            Dikelola terpisah dari status pesanan dan tetap dapat diperbarui meski pesanan sudah Selesai atau Dibatalkan.
+          </p>
+        </div>
+
+        {paymentFeedback && (
+          <div
+            role={paymentFeedback.type === 'error' ? 'alert' : 'status'}
+            className={`rounded-xl border px-3.5 py-2.5 text-[13px] font-semibold flex items-start gap-2 ${
+              paymentFeedback.type === 'error'
+                ? 'border-[#F3B7B1] bg-[#FDE7E4] text-[#B42318]'
+                : 'border-[#B9DFB4] bg-[#E3F2E1] text-[#2F6B3F]'
+            }`}
+          >
+            <Icon name={paymentFeedback.type === 'error' ? 'alert' : 'check'} size={16} />
+            <span>{paymentFeedback.message}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => handlePaymentChange('BELUM_DIBAYAR')}
+            aria-pressed={order.payment_status === 'BELUM_DIBAYAR'}
+            className={`inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl border text-[13px] font-bold transition-colors ${
+              order.payment_status === 'BELUM_DIBAYAR'
+                ? 'border-[#B42318] bg-[#FDE7E4] text-[#B42318]'
+                : 'border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10]'
+            }`}
+          >
+            <span>Tandai Belum Dibayar</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handlePaymentChange('LUNAS')}
+            aria-pressed={order.payment_status === 'LUNAS'}
+            className={`inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl border text-[13px] font-bold transition-colors ${
+              order.payment_status === 'LUNAS'
+                ? 'border-[#2F6B3F] bg-[#E3F2E1] text-[#2F6B3F]'
+                : 'border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10]'
+            }`}
+          >
+            <span>Tandai Lunas</span>
           </button>
         </div>
       </div>
