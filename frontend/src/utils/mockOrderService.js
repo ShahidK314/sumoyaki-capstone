@@ -186,6 +186,41 @@ export function simulateCreateOrder(payload) {
 const VALID_ORDER_STATUSES = ['DIPROSES', 'SELESAI', 'DIBATALKAN'];
 const TERMINAL_ORDER_STATUSES = ['SELESAI', 'DIBATALKAN'];
 
+export function buildInitialStatusHistory(order) {
+  if (!order) return [];
+  if (Array.isArray(order.status_history) && order.status_history.length > 0) {
+    return order.status_history;
+  }
+
+  const createdAt = order.created_at || new Date().toISOString();
+  const entries = [
+    {
+      id: `log-init-${order.order_code || 'order'}`,
+      previous_status: null,
+      new_status: 'DIPROSES',
+      changed_at: createdAt,
+      changed_by: 'Admin Sumoyaki',
+      reason: 'Pesanan dicatat ke sistem',
+    },
+  ];
+
+  if (order.status === 'SELESAI' || order.status === 'DIBATALKAN') {
+    entries.push({
+      id: `log-final-${order.order_code || 'order'}`,
+      previous_status: 'DIPROSES',
+      new_status: order.status,
+      changed_at: order.updated_at || createdAt,
+      changed_by: 'Admin Sumoyaki',
+      reason:
+        order.status === 'DIBATALKAN'
+          ? 'Pesanan dibatalkan'
+          : 'Pesanan telah diselesaikan',
+    });
+  }
+
+  return entries;
+}
+
 export function validateOrderStatusTransition(fromStatus, toStatus) {
   if (!VALID_ORDER_STATUSES.includes(toStatus)) {
     return {
@@ -246,6 +281,17 @@ export function simulateUpdateOrderStatus(order, toStatus, options = {}) {
 
   const nowIso = new Date().toISOString();
   const reasonText = typeof options.reason === 'string' ? options.reason.trim() : '';
+  const existingHistory = buildInitialStatusHistory(order);
+  const newEntry = {
+    id: `log-${Date.now()}`,
+    previous_status: order.status,
+    new_status: toStatus,
+    changed_at: nowIso,
+    changed_by: options.changedBy || 'Admin Sumoyaki',
+    reason:
+      reasonText ||
+      (toStatus === 'DIBATALKAN' ? 'Dibatalkan oleh Admin' : 'Pesanan diselesaikan'),
+  };
 
   return {
     ok: true,
@@ -254,6 +300,7 @@ export function simulateUpdateOrderStatus(order, toStatus, options = {}) {
       status: toStatus,
       updated_at: nowIso,
       last_status_reason: reasonText,
+      status_history: [...existingHistory, newEntry],
     },
   };
 }

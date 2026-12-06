@@ -4,48 +4,29 @@ import AdminShell from '../components/layout/AdminShell';
 import OrderStatusDetailSection from '../components/orders/OrderStatusDetailSection';
 import { PaymentBadge, StatusBadge, ToppingChip } from '../components/orders/OrderCard';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
-import { PAYMENT_STATUS, PRODUCTS, computeQtyPcs } from '../constants/orderDomain';
+import { ORDER_STATUS, PRODUCTS, computeQtyPcs } from '../constants/orderDomain';
 import { formatDateDisplayId } from '../utils/dateUtils';
-import { MOCK_ORDERS, findMockOrderByCode } from '../utils/mockOrderService';
+import {
+  MOCK_ORDERS,
+  buildInitialStatusHistory,
+  findMockOrderByCode,
+} from '../utils/mockOrderService';
 
-function buildDefaultHistory(order) {
-  if (Array.isArray(order?.status_history) && order.status_history.length > 0) {
-    return order.status_history;
-  }
-  const entries = [
-    {
-      title: 'Pesanan dibuat · status Diproses',
-      subtitle: order.created_at ? new Date(order.created_at).toLocaleString('id-ID') : 'Tercatat di sistem',
-      active: true,
-    },
-    {
-      title: `Status pembayaran: ${(PAYMENT_STATUS[order.payment_status] || PAYMENT_STATUS.BELUM_DIBAYAR).label}`,
-      subtitle: 'Diperbarui Admin',
-      active: order.payment_status === 'LUNAS',
-    },
-  ];
+function formatHistoryTimestamp(isoString) {
+  if (!isoString) return 'Tercatat di sistem';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return 'Tercatat di sistem';
+  return date.toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
-  if (order.status === 'SELESAI') {
-    entries.push({
-      title: 'Pesanan selesai',
-      subtitle: 'Status final',
-      active: true,
-    });
-  } else if (order.status === 'DIBATALKAN') {
-    entries.push({
-      title: 'Pesanan dibatalkan',
-      subtitle: 'Status final',
-      active: true,
-    });
-  } else {
-    entries.push({
-      title: 'Menunggu diselesaikan',
-      subtitle: 'Belum ada perubahan status akhir',
-      active: false,
-    });
-  }
-
-  return entries;
+function getStatusLabel(statusCode) {
+  return ORDER_STATUS[statusCode]?.label || statusCode;
 }
 
 export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
@@ -96,7 +77,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
     (acc, item) => acc + (item.qty_pcs ?? computeQtyPcs(item.box_quantity, item.pieces_per_box)),
     0
   );
-  const history = buildDefaultHistory(order);
+  const history = buildInitialStatusHistory(order);
   const isEditable = order.status === 'DIPROSES';
 
   return (
@@ -248,25 +229,40 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
 
               <div className="space-y-3">
                 <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#6F5A4A]">
-                  Riwayat Status
+                  Riwayat Perubahan Status
                 </h3>
                 <ol className="space-y-3" aria-label="Riwayat status pesanan">
-                  {history.map((entry, idx) => (
-                    <li key={idx} className="flex items-start gap-3">
-                      <span
-                        className={`mt-1 h-3 w-3 rounded-full border-2 shrink-0 ${
-                          entry.active
-                            ? 'bg-[#AE3024] border-[#AE3024]'
-                            : 'bg-white border-[#D6C3AE]'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <div>
-                        <p className="text-[13px] font-bold text-[#2B1A10]">{entry.title}</p>
-                        <p className="text-[12px] text-[#6F5A4A]">{entry.subtitle}</p>
-                      </div>
-                    </li>
-                  ))}
+                  {history.map((entry, idx) => {
+                    const transitionTitle = entry.previous_status
+                      ? `${getStatusLabel(entry.previous_status)} → ${getStatusLabel(entry.new_status)}`
+                      : `Dibuat · ${getStatusLabel(entry.new_status)}`;
+                    const timestampText = formatHistoryTimestamp(entry.changed_at);
+
+                    return (
+                      <li
+                        key={entry.id || idx}
+                        data-testid={`status-history-item-${idx}`}
+                        className="flex items-start gap-3"
+                      >
+                        <span
+                          className="mt-1 h-3 w-3 rounded-full border-2 shrink-0 bg-[#AE3024] border-[#AE3024]"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-[13px] font-bold text-[#2B1A10]">
+                            {transitionTitle}
+                          </p>
+                          <p className="text-[12px] text-[#6F5A4A]">
+                            {timestampText}
+                            {entry.changed_by ? ` · ${entry.changed_by}` : ''}
+                          </p>
+                          {entry.reason && (
+                            <p className="text-[12px] text-[#5B4A3C]">{entry.reason}</p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ol>
               </div>
             </section>
