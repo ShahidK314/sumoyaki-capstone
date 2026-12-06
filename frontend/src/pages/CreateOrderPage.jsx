@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
+import ProductAndBoxSelector from '../components/orders/ProductAndBoxSelector';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
 import { validateCustomerName, validateCustomerWhatsapp } from '../utils/whatsappUtils';
 import {
@@ -10,6 +11,7 @@ import {
   PAYMENT_STATUS,
   createEmptyOrderItem,
   computeQtyPcs,
+  validateProductAndBox,
 } from '../constants/orderDomain';
 
 export default function CreateOrderPage() {
@@ -19,7 +21,52 @@ export default function CreateOrderPage() {
   const [orderNotes, setOrderNotes] = useState('');
   const [items, setItems] = useState(() => [createEmptyOrderItem(1)]);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [itemErrors, setItemErrors] = useState({});
   const [touchedFields, setTouchedFields] = useState({});
+
+  const updateItemField = (localId, updater) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.localId !== localId) return item;
+        const updated = typeof updater === 'function' ? updater(item) : { ...item, ...updater };
+        if (itemErrors[localId]) {
+          setItemErrors((errs) => ({
+            ...errs,
+            [localId]: validateProductAndBox(updated),
+          }));
+        }
+        return updated;
+      })
+    );
+  };
+
+  const handleProductChange = (localId, nextProduct) => {
+    updateItemField(localId, (current) => ({
+      ...current,
+      product_type: nextProduct,
+      pieces_per_box:
+        nextProduct === 'OKONOMIYAKI'
+          ? 1
+          : PRODUCTS.TAKOYAKI.allowedPiecesPerBox.includes(Number(current.pieces_per_box))
+          ? Number(current.pieces_per_box)
+          : PRODUCTS.TAKOYAKI.defaultPiecesPerBox,
+    }));
+  };
+
+  const handlePiecesPerBoxChange = (localId, nextSize) => {
+    updateItemField(localId, { pieces_per_box: nextSize });
+  };
+
+  const handleBoxQuantityChange = (localId, nextBoxes) => {
+    updateItemField(localId, { box_quantity: nextBoxes });
+  };
+
+  const handleBlurBoxQuantity = (item) => {
+    setItemErrors((prev) => ({
+      ...prev,
+      [item.localId]: validateProductAndBox(item),
+    }));
+  };
 
   const handleChangeName = (value) => {
     setCustomerName(value);
@@ -57,6 +104,11 @@ export default function CreateOrderPage() {
 
   const handleRemoveItem = (localId) => {
     setItems((prev) => (prev.length > 1 ? prev.filter((item) => item.localId !== localId) : prev));
+    setItemErrors((prev) => {
+      const next = { ...prev };
+      delete next[localId];
+      return next;
+    });
   };
 
   const handleResetForm = () => {
@@ -66,10 +118,14 @@ export default function CreateOrderPage() {
     setOrderNotes('');
     setItems([createEmptyOrderItem(1)]);
     setFieldErrors({});
+    setItemErrors({});
     setTouchedFields({});
   };
 
-  const totalBoxes = items.reduce((acc, item) => acc + (Number(item.box_quantity) || 0), 0);
+  const totalBoxes = items.reduce((acc, item) => {
+    const n = Number(item.box_quantity);
+    return acc + (Number.isInteger(n) && n > 0 ? n : 0);
+  }, 0);
   const totalPcs = items.reduce(
     (acc, item) => acc + computeQtyPcs(item.box_quantity, item.pieces_per_box),
     0
@@ -79,6 +135,10 @@ export default function CreateOrderPage() {
     event.preventDefault();
     const nameError = validateCustomerName(customerName);
     const whatsappError = validateCustomerWhatsapp(customerWhatsapp);
+    const nextItemErrors = {};
+    items.forEach((it) => {
+      nextItemErrors[it.localId] = validateProductAndBox(it);
+    });
     setTouchedFields((prev) => ({
       ...prev,
       customer_name: true,
@@ -89,6 +149,7 @@ export default function CreateOrderPage() {
       customer_name: nameError,
       customer_whatsapp: whatsappError,
     }));
+    setItemErrors(nextItemErrors);
   };
 
   return (
@@ -241,7 +302,6 @@ export default function CreateOrderPage() {
               {items.map((item, idx) => {
                 const productMeta = PRODUCTS[item.product_type] || PRODUCTS.TAKOYAKI;
                 const toppingMeta = TOPPING_OPTIONS[item.topping_option] || TOPPING_OPTIONS.OCTOPUS;
-                const itemPcs = computeQtyPcs(item.box_quantity, item.pieces_per_box);
 
                 return (
                   <div
@@ -275,38 +335,34 @@ export default function CreateOrderPage() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                      <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5">
-                        <p className="text-[11px] font-semibold text-[#6F5A4A]">Produk & Ukuran Box</p>
-                        <p className="text-[14px] font-bold text-[#2B1A10]">
-                          {productMeta.label} ({item.pieces_per_box} pcs/box)
-                        </p>
+                    <ProductAndBoxSelector
+                      index={idx}
+                      item={item}
+                      errors={itemErrors[item.localId] || {}}
+                      onChangeProduct={(prod) => handleProductChange(item.localId, prod)}
+                      onChangePiecesPerBox={(size) => handlePiecesPerBoxChange(item.localId, size)}
+                      onChangeBoxQuantity={(boxes) => handleBoxQuantityChange(item.localId, boxes)}
+                      onBlurBoxQuantity={() => handleBlurBoxQuantity(item)}
+                    />
+
+                    <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5 flex items-center justify-between">
+                      <div>
+                        <p className="text-[11px] font-semibold text-[#6F5A4A]">Pilihan Topping</p>
+                        <p className="text-[14px] font-bold text-[#2B1A10]">{toppingMeta.label}</p>
                       </div>
-                      <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5">
-                        <p className="text-[11px] font-semibold text-[#6F5A4A]">Jumlah Box & Total Pcs</p>
-                        <p className="text-[14px] font-bold text-[#2B1A10]">
-                          {item.box_quantity} box · {itemPcs} pcs
-                        </p>
-                      </div>
-                      <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5 flex items-center justify-between">
-                        <div>
-                          <p className="text-[11px] font-semibold text-[#6F5A4A]">Pilihan Topping</p>
-                          <p className="text-[14px] font-bold text-[#2B1A10]">{toppingMeta.label}</p>
-                        </div>
+                      <span
+                        style={{
+                          backgroundColor: toppingMeta.bgColor,
+                          color: toppingMeta.textColor,
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold"
+                      >
                         <span
-                          style={{
-                            backgroundColor: toppingMeta.bgColor,
-                            color: toppingMeta.textColor,
-                          }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold"
-                        >
-                          <span
-                            style={{ backgroundColor: toppingMeta.dotColor }}
-                            className="h-2 w-2 rounded-full"
-                          />
-                          {toppingMeta.label}
-                        </span>
-                      </div>
+                          style={{ backgroundColor: toppingMeta.dotColor }}
+                          className="h-2 w-2 rounded-full"
+                        />
+                        {toppingMeta.label}
+                      </span>
                     </div>
                   </div>
                 );

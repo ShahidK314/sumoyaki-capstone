@@ -97,8 +97,37 @@ export function createEmptyOrderItem(idSuffix = 1) {
 export function computeQtyPcs(boxQuantity, piecesPerBox) {
   const boxes = Number(boxQuantity);
   const perBox = Number(piecesPerBox);
-  if (!Number.isFinite(boxes) || !Number.isFinite(perBox) || boxes <= 0 || perBox <= 0) {
+  if (!Number.isInteger(boxes) || !Number.isInteger(perBox) || boxes <= 0 || perBox <= 0) {
     return 0;
   }
   return boxes * perBox;
+}
+
+export function validateProductAndBox(item) {
+  const errors = {};
+  const productMeta = PRODUCTS[item?.product_type];
+
+  if (!productMeta) {
+    errors.product_type = 'Pilih produk Takoyaki atau Okonomiyaki.';
+  } else {
+    const perBox = Number(item?.pieces_per_box);
+    if (!productMeta.allowedPiecesPerBox.includes(perBox)) {
+      errors.pieces_per_box =
+        item.product_type === 'TAKOYAKI'
+          ? 'Ukuran box Takoyaki hanya boleh 5, 10, atau 15 pcs.'
+          : 'Ukuran box Okonomiyaki hanya boleh 1 pcs.';
+    }
+  }
+
+  const rawBoxes = item?.box_quantity;
+  const parsedBoxes = Number(rawBoxes);
+  if (rawBoxes === '' || rawBoxes === null || rawBoxes === undefined || Number.isNaN(parsedBoxes)) {
+    errors.box_quantity = 'Jumlah box wajib diisi.';
+  } else if (!Number.isInteger(parsedBoxes) || parsedBoxes <= 0) {
+    errors.box_quantity = 'Jumlah box harus berupa bilangan bulat lebih dari 0.';
+  } else if (parsedBoxes > 500) {
+    errors.box_quantity = 'Jumlah box maksimal 500 box per baris item.';
+  }
+
+  return errors;
 }
