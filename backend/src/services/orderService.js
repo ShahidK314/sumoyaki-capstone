@@ -137,7 +137,14 @@ export async function getOrderById(db, orderId) {
       where: { id: orderId },
       include: {
         items: true,
-        status_logs: true,
+        status_logs: {
+          orderBy: { changed_at: 'asc' },
+          include: {
+            changed_by_admin: {
+              select: { id: true, name: true },
+            },
+          },
+        },
       },
     });
   } catch (err) {
@@ -173,12 +180,22 @@ export async function getOrderById(db, orderId) {
       qty_pcs: it.box_quantity * it.pieces_per_box,
       topping_option: it.topping_option,
     })),
-    status_logs: (order.status_logs || []).map((log) => ({
-      previous_status: log.previous_status,
-      new_status: log.new_status,
-      changed_at:
-        log.changed_at instanceof Date ? log.changed_at.toISOString() : log.changed_at,
-    })),
+    status_logs: [...(order.status_logs || [])]
+      .sort((a, b) => {
+        const at = a.changed_at ? new Date(a.changed_at).getTime() : 0;
+        const bt = b.changed_at ? new Date(b.changed_at).getTime() : 0;
+        return at - bt;
+      })
+      .map((log) => ({
+        ...(log.id ? { id: log.id } : {}),
+        previous_status: log.previous_status ?? null,
+        new_status: log.new_status,
+        changed_at:
+          log.changed_at instanceof Date ? log.changed_at.toISOString() : log.changed_at,
+        changed_by: log.changed_by_admin?.name || log.changed_by || null,
+        notes: log.notes || null,
+        reason: log.notes || log.reason || null,
+      })),
   };
 }
 
