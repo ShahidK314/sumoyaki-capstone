@@ -17,6 +17,7 @@ import {
   validateOrderNotes,
   mapApiErrorToFormState,
 } from '../utils/orderFormValidation';
+import { simulateCreateOrder } from '../utils/mockOrderService';
 import {
   PRODUCTS,
   TOPPING_OPTIONS,
@@ -56,6 +57,8 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
     summaryList: [],
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [savedOrder, setSavedOrder] = useState(null);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   const updateItemField = (localId, updater) => {
     setItems((prev) =>
@@ -184,6 +187,20 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
     setItemErrors({});
     setTouchedFields({});
     setBannerState({ title: '', message: '', summaryList: [] });
+    setSavedOrder(null);
+    setCopiedCode(false);
+  };
+
+  const handleCopyOrderCode = async () => {
+    if (!savedOrder?.order_code) return;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(savedOrder.order_code);
+      }
+      setCopiedCode(true);
+    } catch {
+      setCopiedCode(false);
+    }
   };
 
   const totalBoxes = items.reduce((acc, item) => {
@@ -237,7 +254,8 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
     if (typeof onSubmitOrder === 'function') {
       try {
         setIsSubmitting(true);
-        await onSubmitOrder(payload);
+        const result = await onSubmitOrder(payload);
+        setSavedOrder(result?.data || result || simulateCreateOrder(payload));
       } catch (err) {
         const mapped = mapApiErrorToFormState(err, items);
         setFieldErrors((prev) => ({ ...prev, ...mapped.fieldErrors }));
@@ -250,6 +268,9 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
       } finally {
         setIsSubmitting(false);
       }
+    } else {
+      setSavedOrder(simulateCreateOrder(payload));
+      setCopiedCode(false);
     }
   };
 
@@ -324,6 +345,69 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
 
         {/* Main Order Form */}
         <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-7 space-y-7">
+          {savedOrder && (
+            <div
+              role="status"
+              data-testid="order-save-success"
+              className="rounded-xl border border-[#B7DFB9] bg-[#E3F2E1] p-4 sm:p-5 text-[#2B1A10] space-y-3"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#2F6B3F] text-white">
+                    <Icon name="check" size={18} />
+                  </span>
+                  <div className="space-y-0.5">
+                    <p className="font-heading text-[15px] font-semibold text-[#2F6B3F]">
+                      {savedOrder.is_mock
+                        ? 'Pesanan berhasil disimpan (Simulasi Mock)'
+                        : 'Pesanan berhasil disimpan'}
+                    </p>
+                    <p className="text-[13px] text-[#2B1A10]">
+                      Atas nama <strong>{savedOrder.customer_name}</strong> · Jadwal{' '}
+                      <strong>{savedOrder.fulfillment_date}</strong>
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-[#2F6B3F] border border-[#B7DFB9]">
+                  {ORDER_STATUS[savedOrder.status]?.label || savedOrder.status} ·{' '}
+                  {PAYMENT_STATUS[savedOrder.payment_status]?.label || savedOrder.payment_status}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white border border-[#B7DFB9] px-3.5 py-2.5">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                    Kode Pesanan
+                  </p>
+                  <p
+                    data-testid="mock-order-code"
+                    className="font-heading text-[18px] font-bold text-[#2B1A10] tracking-wide"
+                  >
+                    {savedOrder.order_code}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyOrderCode}
+                    className="min-h-[38px] px-3 inline-flex items-center gap-1.5 rounded-lg border border-[#EADCCB] bg-[#FBF4EA] text-[#2B1A10] text-[12px] font-bold hover:bg-[#FFF1CC] transition-colors"
+                  >
+                    <Icon name="copy" size={15} />
+                    <span>{copiedCode ? 'Tersalin' : 'Salin Kode'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetForm}
+                    className="min-h-[38px] px-3 inline-flex items-center gap-1.5 rounded-lg bg-[#2F6B3F] text-white text-[12px] font-bold hover:bg-[#245330] transition-colors"
+                  >
+                    <Icon name="plus" size={15} />
+                    <span>Catat Pesanan Baru</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           <FormErrorBanner
             title={bannerState.title}
             message={bannerState.message}
@@ -459,10 +543,11 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
             </button>
             <button
               type="submit"
-              className="min-h-[46px] px-6 inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#AE3024] text-white text-[14px] font-bold hover:bg-[#8F241A] transition-colors"
+              disabled={isSubmitting}
+              className="min-h-[46px] px-6 inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#AE3024] text-white text-[14px] font-bold hover:bg-[#8F241A] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
             >
               <Icon name="check" size={18} />
-              <span>Simpan Pesanan</span>
+              <span>{isSubmitting ? 'Menyimpan...' : 'Simpan Pesanan'}</span>
             </button>
           </div>
         </form>

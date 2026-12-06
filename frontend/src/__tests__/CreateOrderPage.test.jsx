@@ -252,4 +252,61 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
     expect(banner).toHaveTextContent(/Terjadi kendala saat memproses pesanan di server/i);
     expect(banner).not.toHaveTextContent(/PrismaClientKnownRequestError/i);
   });
+
+  it('mensimulasikan simpan pesanan dan menghasilkan kode mock SMY-YYYYMMDD-XXXXXX saat formulir valid dikirim', async () => {
+    const { generateMockOrderCode, simulateCreateOrder } = await import(
+      '../utils/mockOrderService'
+    );
+
+    const sampleCode = generateMockOrderCode('2026-12-06');
+    expect(sampleCode).toMatch(/^SMY-20261206-[A-Z0-9]{6}$/);
+
+    const mockResult = simulateCreateOrder({
+      customer_name: 'Rina Maharani',
+      customer_whatsapp: '+6281200001201',
+      fulfillment_date: '2026-12-06',
+      items: [
+        {
+          product_type: 'TAKOYAKI',
+          box_quantity: 2,
+          pieces_per_box: 10,
+          topping_option: 'OCTOPUS',
+        },
+      ],
+    });
+    expect(mockResult.status).toBe('DIPROSES');
+    expect(mockResult.payment_status).toBe('BELUM_DIBAYAR');
+    expect(mockResult.source).toBe('MANUAL');
+    expect(mockResult.items[0].qty_pcs).toBe(20);
+    expect(mockResult).not.toHaveProperty('total_price');
+
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    fireEvent.change(screen.getByLabelText(/Nama pelanggan/i), {
+      target: { value: 'Rina Maharani' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '0812-0000-1201' },
+    });
+    fireEvent.change(screen.getByLabelText(/Tanggal pemenuhan/i), {
+      target: { value: '2026-12-06' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+
+    const successBanner = await screen.findByTestId('order-save-success');
+    expect(successBanner).toHaveTextContent(/Pesanan berhasil disimpan \(Simulasi Mock\)/i);
+    expect(screen.getByTestId('mock-order-code').textContent).toMatch(
+      /^SMY-20261206-[A-Z0-9]{6}$/
+    );
+
+    // Klik Catat Pesanan Baru untuk mereset form dan banner sukses
+    fireEvent.click(screen.getByRole('button', { name: /Catat Pesanan Baru/i }));
+    expect(screen.queryByTestId('order-save-success')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Nama pelanggan/i)).toHaveValue('');
+  });
 });
