@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { loadEnv } from '../config/env.js';
+import { normalizeExtractionAndUncertainty } from '../utils/extractionUncertainty.js';
 import { createSafeLogger } from '../utils/piiRedaction.js';
 import { validateAiServiceResponse } from '../validators/aiValidator.js';
 import { buildDraftPersistenceData } from './aiDraftRetentionService.js';
@@ -148,14 +149,22 @@ export async function createAiExtractionDraft({
     logger,
   });
 
+  const normalized = normalizeExtractionAndUncertainty({
+    rawText: body.raw_text,
+    extraction: aiResult.extraction,
+    uncertainFields: aiResult.uncertain_fields,
+    missingFields: aiResult.missing_fields,
+    warnings: aiResult.warnings,
+  });
+
   const draftPayload = buildDraftPersistenceData({
     rawText: body.raw_text,
-    extractedData: aiResult.extraction,
-    uncertainFields: aiResult.uncertain_fields,
+    extractedData: normalized.extraction,
+    uncertainFields: normalized.uncertain_fields,
     modelInfo: JSON.stringify(aiResult.model_info),
     extractionMeta: {
-      missing_fields: aiResult.missing_fields,
-      warnings: aiResult.warnings,
+      missing_fields: normalized.missing_fields,
+      warnings: normalized.warnings,
       latency_ms: aiResult.latency_ms ?? null,
       request_id: requestId,
     },
@@ -170,10 +179,10 @@ export async function createAiExtractionDraft({
   return {
     draft_id: savedDraft.id,
     status: savedDraft.status,
-    extraction: aiResult.extraction,
-    uncertain_fields: aiResult.uncertain_fields,
-    missing_fields: aiResult.missing_fields,
-    warnings: aiResult.warnings,
+    extraction: normalized.extraction,
+    uncertain_fields: normalized.uncertain_fields,
+    missing_fields: normalized.missing_fields,
+    warnings: normalized.warnings,
     model_info: aiResult.model_info,
     latency_ms: aiResult.latency_ms ?? null,
     raw_text_retention_until: savedDraft.raw_text_retention_until,
