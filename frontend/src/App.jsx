@@ -6,11 +6,13 @@ import OrderDetailPage from './pages/OrderDetailPage';
 import EditOrderPage from './pages/EditOrderPage';
 import AiExtractPage from './pages/AiExtractPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
+import LandingPage from './pages/LandingPage';
 
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/admin/orders/new" replace />} />
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/pelanggan" element={<Navigate to="/" replace />} />
       <Route path="/lacak" element={<OrderTrackingPage />} />
       <Route path="/track" element={<Navigate to="/lacak" replace />} />
       <Route path="/admin/orders" element={<OrdersPage />} />

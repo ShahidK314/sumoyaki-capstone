@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { LogoLockup, Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
 import {
   ORDER_STATUS,
@@ -102,7 +103,9 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
       {/* Public Customer Header */}
       <header className="bg-[#AE3024] text-white border-b border-[#8F241A]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <LogoLockup />
+          <Link to="/" aria-label="Beranda Sumoyaki" className="inline-flex items-center rounded-lg">
+            <LogoLockup />
+          </Link>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8F241A] text-[#F9CB4B] text-[12px] font-bold">
             <Icon name="search" size={14} />
             Lacak Pesanan
