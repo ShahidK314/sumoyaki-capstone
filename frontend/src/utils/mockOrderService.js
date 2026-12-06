@@ -5,6 +5,104 @@ import { getJakartaTodayIso } from './dateUtils';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+function makeMockItem(id, productType, piecesPerBox, boxQuantity, toppingOption) {
+  return {
+    id,
+    product_type: productType,
+    pieces_per_box: piecesPerBox,
+    box_quantity: boxQuantity,
+    qty_pcs: computeQtyPcs(boxQuantity, piecesPerBox),
+    topping_option: toppingOption,
+  };
+}
+
+export const MOCK_ORDERS = [
+  {
+    id: 'mock-order-1',
+    order_code: 'SMY-20261206-K3M9QX',
+    customer_name: 'Rina Maharani',
+    customer_whatsapp: '081200001201',
+    fulfillment_date: '2026-12-06',
+    status: 'DIPROSES',
+    payment_status: 'BELUM_DIBAYAR',
+    source: 'MANUAL',
+    notes: 'Tambahkan sumpit 3 pasang.',
+    created_at: '2026-12-04T09:12:00+07:00',
+    items: [
+      makeMockItem('mock-item-101', 'TAKOYAKI', 10, 2, 'OCTOPUS'),
+      makeMockItem('mock-item-102', 'OKONOMIYAKI', 1, 1, 'KEJU'),
+    ],
+  },
+  {
+    id: 'mock-order-2',
+    order_code: 'SMY-20261205-T7B2LD',
+    customer_name: 'Budi Santoso',
+    customer_whatsapp: '081300002284',
+    fulfillment_date: '2026-12-05',
+    status: 'DIPROSES',
+    payment_status: 'LUNAS',
+    source: 'AI_CHAT',
+    notes: '',
+    created_at: '2026-12-03T19:40:00+07:00',
+    items: [makeMockItem('mock-item-201', 'TAKOYAKI', 5, 3, 'CAMPUR')],
+  },
+  {
+    id: 'mock-order-3',
+    order_code: 'SMY-20261205-H4N8WP',
+    customer_name: 'Dewi Lestari',
+    customer_whatsapp: '085700003342',
+    fulfillment_date: '2026-12-05',
+    status: 'SELESAI',
+    payment_status: 'LUNAS',
+    source: 'MANUAL',
+    notes: 'Saus dipisah.',
+    created_at: '2026-12-03T13:05:00+07:00',
+    items: [makeMockItem('mock-item-301', 'TAKOYAKI', 15, 1, 'KEJU')],
+  },
+  {
+    id: 'mock-order-4',
+    order_code: 'SMY-20261204-C9F5ZR',
+    customer_name: 'Agus Pratama',
+    customer_whatsapp: '082100004417',
+    fulfillment_date: '2026-12-04',
+    status: 'DIPROSES',
+    payment_status: 'BELUM_DIBAYAR',
+    source: 'MANUAL',
+    notes: '',
+    created_at: '2026-12-02T21:18:00+07:00',
+    items: [makeMockItem('mock-item-401', 'OKONOMIYAKI', 1, 4, 'OCTOPUS')],
+  },
+  {
+    id: 'mock-order-5',
+    order_code: 'SMY-20261203-Q2V6JA',
+    customer_name: 'Siti Nurhaliza',
+    customer_whatsapp: '087800005560',
+    fulfillment_date: '2026-12-03',
+    status: 'DIBATALKAN',
+    payment_status: 'BELUM_DIBAYAR',
+    source: 'AI_CHAT',
+    notes: 'Dibatalkan pelanggan.',
+    created_at: '2026-12-01T10:27:00+07:00',
+    items: [makeMockItem('mock-item-501', 'TAKOYAKI', 10, 1, 'CAMPUR')],
+  },
+  {
+    id: 'mock-order-6',
+    order_code: 'SMY-20261207-M8X1UE',
+    customer_name: 'Yoga Aditya',
+    customer_whatsapp: '089600006673',
+    fulfillment_date: '2026-12-07',
+    status: 'DIPROSES',
+    payment_status: 'LUNAS',
+    source: 'MANUAL',
+    notes: '',
+    created_at: '2026-12-04T08:02:00+07:00',
+    items: [
+      makeMockItem('mock-item-601', 'TAKOYAKI', 15, 2, 'OCTOPUS'),
+      makeMockItem('mock-item-602', 'TAKOYAKI', 5, 1, 'KEJU'),
+    ],
+  },
+];
+
 export function generateMockOrderCode(fulfillmentDate = '') {
   const datePartSource =
     typeof fulfillmentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fulfillmentDate.trim())

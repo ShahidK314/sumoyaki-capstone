@@ -4,7 +4,7 @@ import { Icon, LogoLockup } from '../icons/SumoyakiIcons';
 
 const NAV_ITEMS = [
   { to: '/admin/orders/new', label: 'Catat Pesanan', icon: 'edit', available: true },
-  { to: '/admin/orders', label: 'Daftar Pesanan', icon: 'orders', available: false },
+  { to: '/admin/orders', label: 'Daftar Pesanan', icon: 'orders', available: true },
   { to: '/admin/dashboard', label: 'Dashboard', icon: 'dash', available: false },
   { to: '/admin/ai-extract', label: 'Input Cepat Chat AI', icon: 'spark', available: false },
 ];
@@ -28,6 +28,7 @@ export default function AdminShell({ title, subtitle, children }) {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  end={item.to === '/admin/orders'}
                   className={({ isActive }) =>
                     `flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-[14px] transition-colors ${
                       isActive
@@ -124,13 +125,18 @@ export default function AdminShell({ title, subtitle, children }) {
           </span>
           <span className="text-[11px]">Catat Pesanan</span>
         </NavLink>
-        <div
-          aria-disabled="true"
-          className="flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 text-[#F9CB4B]/60"
+        <NavLink
+          to="/admin/orders"
+          end
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 rounded-xl ${
+              isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
+            }`
+          }
         >
           <Icon name="orders" size={18} />
-          <span className="text-[11px]">Pesanan (Segera)</span>
-        </div>
+          <span className="text-[11px]">Pesanan</span>
+        </NavLink>
         <div
           aria-disabled="true"
           className="flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 text-[#F9CB4B]/60"

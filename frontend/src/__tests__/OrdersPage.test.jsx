@@ -1,0 +1,50 @@
+import React from 'react';
+import { describe, it, expect } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { AppRoutes } from '../App';
+import OrdersPage from '../pages/OrdersPage';
+
+describe('Halaman Daftar Pesanan (Data Tiruan)', () => {
+  it('merender daftar pesanan tiruan lengkap melalui rute /admin/orders tanpa nominal harga', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/orders']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getAllByRole('heading', { name: /Daftar Pesanan/i }).length).toBeGreaterThan(0);
+    expect(screen.getByText(/6 pesanan/i)).toBeInTheDocument();
+
+    const firstCard = screen.getByTestId('order-card-SMY-20261206-K3M9QX');
+    expect(within(firstCard).getByText('Rina Maharani')).toBeInTheDocument();
+    expect(within(firstCard).getByText(/Takoyaki · 10 pcs × 2 box/i)).toBeInTheDocument();
+    expect(within(firstCard).getByText(/Okonomiyaki · 1 box/i)).toBeInTheDocument();
+    expect(within(firstCard).getByText('Octopus')).toBeInTheDocument();
+    expect(within(firstCard).getByText('Keju')).toBeInTheDocument();
+    expect(within(firstCard).getByText(/3 box · 21 pcs/i)).toBeInTheDocument();
+    expect(within(firstCard).getByText('Diproses')).toBeInTheDocument();
+    expect(within(firstCard).getByText('Belum Dibayar')).toBeInTheDocument();
+
+    const cancelledCard = screen.getByTestId('order-card-SMY-20261203-Q2V6JA');
+    expect(within(cancelledCard).getByText('Siti Nurhaliza')).toBeInTheDocument();
+    expect(within(cancelledCard).getByText('Dibatalkan')).toBeInTheDocument();
+
+    expect(screen.queryByText(/Rp\s*\d/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/total_price|price_per_box/i)).not.toBeInTheDocument();
+  });
+
+  it('menampilkan pesan kosong yang jelas saat belum ada pesanan', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/orders']}>
+        <OrdersPage orders={[]} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(/Belum ada pesanan tercatat/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Catat Pesanan Pertama/i })).toHaveAttribute(
+      'href',
+      '/admin/orders/new'
+    );
+  });
+});
