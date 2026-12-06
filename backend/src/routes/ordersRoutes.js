@@ -2,9 +2,16 @@ import { Router } from 'express';
 import {
   createOrderBodySchema,
   listOrdersQuerySchema,
+  updateOrderBodySchema,
   validateRequest,
 } from '../validators/orderValidator.js';
-import { createOrder, getOrderById, listOrders, OrderNotFoundError } from '../services/orderService.js';
+import {
+  createOrder,
+  getOrderById,
+  listOrders,
+  OrderNotFoundError,
+  updateOrder,
+} from '../services/orderService.js';
 
 export function createOrdersRouter({ db, requireAdmin }) {
   const router = Router();
@@ -42,6 +49,16 @@ export function createOrdersRouter({ db, requireAdmin }) {
         return next(new OrderNotFoundError());
       }
       return res.status(200).json({ data: order });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // API-07 — PATCH /api/v1/orders/:orderId (edit order data without creating new order)
+  router.patch('/:orderId', authGuard, validateRequest({ body: updateOrderBodySchema }), async (req, res, next) => {
+    try {
+      const updated = await updateOrder(db, req.params.orderId, req.body);
+      return res.status(200).json({ data: updated });
     } catch (err) {
       return next(err);
     }

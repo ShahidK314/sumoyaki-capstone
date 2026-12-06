@@ -108,6 +108,34 @@ export const createOrderBodySchema = Joi.object({
   }),
 }).unknown(false);
 
+export const updateOrderBodySchema = Joi.object({
+  customer_name: Joi.string().trim().min(2).max(100).optional().messages({
+    'string.empty': 'Nama pelanggan tidak boleh kosong.',
+    'string.min': 'Nama pelanggan minimal 2 karakter.',
+    'string.max': 'Nama pelanggan maksimal 100 karakter.',
+  }),
+  customer_whatsapp: Joi.string().trim().optional().custom(whatsappValidator).messages({
+    'string.empty': 'Nomor WhatsApp pelanggan tidak boleh kosong.',
+    'any.invalid': 'Format nomor WhatsApp Indonesia tidak valid.',
+  }),
+  fulfillment_date: Joi.string().trim().optional().custom(isoDateValidator).messages({
+    'string.empty': 'Tanggal pemenuhan tidak boleh kosong.',
+    'any.invalid': 'Tanggal pemenuhan harus berupa tanggal kalender YYYY-MM-DD yang valid.',
+  }),
+  notes: Joi.string().trim().max(500).allow('', null).optional().messages({
+    'string.max': 'Catatan pesanan maksimal 500 karakter.',
+  }),
+  items: Joi.array().items(orderItemSchema).min(1).max(50).optional().messages({
+    'array.min': 'Pesanan wajib memiliki minimal satu baris item.',
+    'array.max': 'Pesanan maksimal 50 baris item.',
+  }),
+})
+  .min(1)
+  .unknown(false)
+  .messages({
+    'object.min': 'Minimal satu field pesanan harus dikirim untuk diperbarui.',
+  });
+
 export const listOrdersQuerySchema = Joi.object({
   q: Joi.string().trim().max(100).allow('').optional(),
   status: Joi.string()

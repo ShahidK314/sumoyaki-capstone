@@ -18,6 +18,15 @@ export class OrderNotFoundError extends Error {
   }
 }
 
+export class OrderLockedError extends Error {
+  constructor(message = 'Pesanan yang sudah dibatalkan tidak dapat diubah.') {
+    super(message);
+    this.name = 'OrderLockedError';
+    this.statusCode = 409;
+    this.code = 'ORDER_LOCKED';
+  }
+}
+
 export function isDatabaseUnavailableError(err) {
   if (!err) return false;
   return (
@@ -126,39 +135,7 @@ export async function createOrder(
   }
 }
 
-export async function getOrderById(db, orderId) {
-  if (!db || !db.order || typeof db.order.findUnique !== 'function') {
-    throw new ServiceUnavailableError();
-  }
-
-  let order;
-  try {
-    order = await db.order.findUnique({
-      where: { id: orderId },
-      include: {
-        items: true,
-        status_logs: {
-          orderBy: { changed_at: 'asc' },
-          include: {
-            changed_by_admin: {
-              select: { id: true, name: true },
-            },
-          },
-        },
-      },
-    });
-  } catch (err) {
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      return null;
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
-
-  if (!order) return null;
-
+function formatOrderDetail(order) {
   return {
     id: order.id,
     order_code: order.order_code,
@@ -197,6 +174,140 @@ export async function getOrderById(db, orderId) {
         reason: log.notes || log.reason || null,
       })),
   };
+}
+
+const ORDER_DETAIL_INCLUDE = {
+  items: true,
+  status_logs: {
+    orderBy: { changed_at: 'asc' },
+    include: {
+      changed_by_admin: {
+        select: { id: true, name: true },
+      },
+    },
+  },
+};
+
+export async function getOrderById(db, orderId) {
+  if (!db || !db.order || typeof db.order.findUnique !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  let order;
+  try {
+    order = await db.order.findUnique({
+      where: { id: orderId },
+      include: ORDER_DETAIL_INCLUDE,
+    });
+  } catch (err) {
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      return null;
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+
+  if (!order) return null;
+
+  return formatOrderDetail(order);
+}
+
+/**
+ * Update editable order fields without changing order_code, status, or payment_status (API-07).
+ */
+export async function updateOrder(db, orderId, payload = {}) {
+  if (!db || !db.order || typeof db.order.findUnique !== 'function' || typeof db.$transaction !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  let existing;
+  try {
+    existing = await db.order.findUnique({ where: { id: orderId } });
+  } catch (err) {
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+
+  if (!existing) {
+    throw new OrderNotFoundError();
+  }
+
+  if (existing.status === 'DIBATALKAN') {
+    throw new OrderLockedError();
+  }
+
+  const updateData = {};
+  if (payload.customer_name !== undefined) {
+    updateData.customer_name = payload.customer_name;
+  }
+  if (payload.customer_whatsapp !== undefined) {
+    updateData.customer_whatsapp = payload.customer_whatsapp;
+  }
+  if (payload.fulfillment_date !== undefined) {
+    updateData.fulfillment_date = new Date(`${payload.fulfillment_date}T00:00:00.000Z`);
+  }
+  if (payload.notes !== undefined) {
+    updateData.notes = payload.notes || null;
+  }
+
+  try {
+    const updated = await db.$transaction(
+      async (tx) => {
+        if (Object.keys(updateData).length > 0) {
+          await tx.order.update({
+            where: { id: orderId },
+            data: updateData,
+          });
+        }
+
+        if (Array.isArray(payload.items)) {
+          await tx.orderItem.deleteMany({ where: { order_id: orderId } });
+          for (const item of payload.items) {
+            await tx.orderItem.create({
+              data: {
+                order_id: orderId,
+                product_type: item.product_type,
+                box_quantity: item.box_quantity,
+                pieces_per_box: item.pieces_per_box,
+                topping_option: item.topping_option,
+                notes: item.notes || null,
+              },
+            });
+          }
+        }
+
+        return tx.order.findUnique({
+          where: { id: orderId },
+          include: ORDER_DETAIL_INCLUDE,
+        });
+      },
+      { maxWait: 5000, timeout: 10000 }
+    );
+
+    if (!updated) {
+      throw new OrderNotFoundError();
+    }
+
+    return formatOrderDetail(updated);
+  } catch (err) {
+    if (err instanceof OrderNotFoundError || err instanceof OrderLockedError) {
+      throw err;
+    }
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
 }
 
 function formatTitleCase(value) {
