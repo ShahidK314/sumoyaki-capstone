@@ -149,6 +149,16 @@ export const updateOrderStatusBodySchema = Joi.object({
   }),
 }).unknown(false);
 
+export const updatePaymentStatusBodySchema = Joi.object({
+  payment_status: Joi.string()
+    .valid(...PAYMENT_STATUSES)
+    .required()
+    .messages({
+      'any.only': 'Status pembayaran hanya boleh BELUM_DIBAYAR atau LUNAS.',
+      'any.required': 'Status pembayaran wajib diisi.',
+    }),
+}).unknown(false);
+
 export const listOrdersQuerySchema = Joi.object({
   q: Joi.string().trim().max(100).allow('').optional(),
   status: Joi.string()

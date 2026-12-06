@@ -405,6 +405,58 @@ export async function updateOrderStatus(db, orderId, { status, notes = null, adm
   }
 }
 
+/**
+ * Update payment status independently from order status (API-09, BR-05, BR-17, Q-26).
+ * Allowed even when order status is DIBATALKAN.
+ */
+export async function updatePaymentStatus(db, orderId, { payment_status } = {}) {
+  if (!db || !db.order || typeof db.order.findUnique !== 'function' || typeof db.order.update !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  let existing;
+  try {
+    existing = await db.order.findUnique({ where: { id: orderId } });
+  } catch (err) {
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+
+  if (!existing) {
+    throw new OrderNotFoundError();
+  }
+
+  try {
+    const updated = await db.order.update({
+      where: { id: orderId },
+      data: { payment_status },
+    });
+
+    return {
+      id: updated.id,
+      status: updated.status,
+      payment_status: updated.payment_status,
+      updated_at:
+        updated.updated_at instanceof Date
+          ? updated.updated_at.toISOString()
+          : updated.updated_at || new Date().toISOString(),
+    };
+  } catch (err) {
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+}
+
 function formatTitleCase(value) {
   if (!value || typeof value !== 'string') return '';
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();

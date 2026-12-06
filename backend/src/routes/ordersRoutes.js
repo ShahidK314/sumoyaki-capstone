@@ -4,6 +4,7 @@ import {
   listOrdersQuerySchema,
   updateOrderBodySchema,
   updateOrderStatusBodySchema,
+  updatePaymentStatusBodySchema,
   validateRequest,
 } from '../validators/orderValidator.js';
 import {
@@ -13,6 +14,7 @@ import {
   OrderNotFoundError,
   updateOrder,
   updateOrderStatus,
+  updatePaymentStatus,
 } from '../services/orderService.js';
 
 export function createOrdersRouter({ db, requireAdmin }) {
@@ -77,6 +79,23 @@ export function createOrdersRouter({ db, requireAdmin }) {
           status: req.body.status,
           notes: req.body.notes,
           adminId: req.admin?.id || null,
+        });
+        return res.status(200).json({ data: updated });
+      } catch (err) {
+        return next(err);
+      }
+    }
+  );
+
+  // API-09 — PATCH /api/v1/orders/:orderId/payment-status (update payment status independently)
+  router.patch(
+    '/:orderId/payment-status',
+    authGuard,
+    validateRequest({ body: updatePaymentStatusBodySchema }),
+    async (req, res, next) => {
+      try {
+        const updated = await updatePaymentStatus(db, req.params.orderId, {
+          payment_status: req.body.payment_status,
         });
         return res.status(200).json({ data: updated });
       } catch (err) {
