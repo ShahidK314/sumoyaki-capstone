@@ -150,6 +150,25 @@ export async function createOrder(
   }
 }
 
+function formatStatusLogs(logs = []) {
+  return [...logs]
+    .sort((a, b) => {
+      const at = a.changed_at ? new Date(a.changed_at).getTime() : 0;
+      const bt = b.changed_at ? new Date(b.changed_at).getTime() : 0;
+      return at - bt;
+    })
+    .map((log) => ({
+      ...(log.id ? { id: log.id } : {}),
+      previous_status: log.previous_status ?? null,
+      new_status: log.new_status,
+      changed_at:
+        log.changed_at instanceof Date ? log.changed_at.toISOString() : log.changed_at,
+      changed_by: log.changed_by_admin?.name || log.changed_by || null,
+      notes: log.notes || null,
+      reason: log.notes || log.reason || null,
+    }));
+}
+
 function formatOrderDetail(order) {
   return {
     id: order.id,
@@ -172,22 +191,7 @@ function formatOrderDetail(order) {
       qty_pcs: it.box_quantity * it.pieces_per_box,
       topping_option: it.topping_option,
     })),
-    status_logs: [...(order.status_logs || [])]
-      .sort((a, b) => {
-        const at = a.changed_at ? new Date(a.changed_at).getTime() : 0;
-        const bt = b.changed_at ? new Date(b.changed_at).getTime() : 0;
-        return at - bt;
-      })
-      .map((log) => ({
-        ...(log.id ? { id: log.id } : {}),
-        previous_status: log.previous_status ?? null,
-        new_status: log.new_status,
-        changed_at:
-          log.changed_at instanceof Date ? log.changed_at.toISOString() : log.changed_at,
-        changed_by: log.changed_by_admin?.name || log.changed_by || null,
-        notes: log.notes || null,
-        reason: log.notes || log.reason || null,
-      })),
+    status_logs: formatStatusLogs(order.status_logs || []),
   };
 }
 
@@ -227,6 +231,47 @@ export async function getOrderById(db, orderId) {
   if (!order) return null;
 
   return formatOrderDetail(order);
+}
+
+/**
+ * Get chronological order status logs without exposing customer PII.
+ */
+export async function getOrderStatusLogs(db, orderId) {
+  if (!db || !db.order || typeof db.order.findUnique !== 'function') {
+    throw new ServiceUnavailableError();
+  }
+
+  let order;
+  try {
+    order = await db.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        status_logs: {
+          orderBy: { changed_at: 'asc' },
+          include: {
+            changed_by_admin: {
+              select: { id: true, name: true },
+            },
+          },
+        },
+      },
+    });
+  } catch (err) {
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+
+  if (!order) {
+    throw new OrderNotFoundError();
+  }
+
+  return formatStatusLogs(order.status_logs || []);
 }
 
 /**

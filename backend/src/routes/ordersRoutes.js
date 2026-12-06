@@ -10,6 +10,7 @@ import {
 import {
   createOrder,
   getOrderById,
+  getOrderStatusLogs,
   listOrders,
   OrderNotFoundError,
   updateOrder,
@@ -53,6 +54,16 @@ export function createOrdersRouter({ db, requireAdmin }) {
         return next(new OrderNotFoundError());
       }
       return res.status(200).json({ data: order });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // GET /api/v1/orders/:orderId/status-logs (audit status history without customer PII)
+  router.get('/:orderId/status-logs', authGuard, async (req, res, next) => {
+    try {
+      const logs = await getOrderStatusLogs(db, req.params.orderId);
+      return res.status(200).json({ data: logs });
     } catch (err) {
       return next(err);
     }
