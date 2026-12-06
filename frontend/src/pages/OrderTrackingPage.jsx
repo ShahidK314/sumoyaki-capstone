@@ -104,12 +104,12 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
       {/* Public Customer Header */}
       <header className="bg-[#AE3024] text-white border-b border-[#8F241A]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link to="/" aria-label="Beranda Sumoyaki" className="inline-flex items-center rounded-lg">
+          <Link to="/" aria-label="Beranda Sumoyaki" className="inline-flex items-center min-h-[44px] rounded-lg">
             <LogoLockup />
           </Link>
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8F241A] text-[#F9CB4B] text-[12px] font-bold">
             <Icon name="search" size={14} />
-            Lacak Pesanan
+            Mode Pelanggan
           </span>
         </div>
       </header>
@@ -224,7 +224,7 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
               <p className="text-[12px] text-[#6F5A4A]">
                 Contoh data tiruan: <span className="font-mono font-semibold">SMY-20261206-K3M9QX</span> ·{' '}
                 <span className="font-mono font-semibold">081200001201</span>
@@ -232,7 +232,7 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
               <button
                 type="submit"
                 disabled={isChecking}
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:bg-[#C97B72] disabled:cursor-not-allowed text-white font-bold text-[14px] transition-colors cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:bg-[#C97B72] disabled:cursor-not-allowed text-white font-bold text-[14px] transition-colors cursor-pointer"
               >
                 <Icon name="search" size={17} />
                 {isChecking ? 'Memeriksa...' : 'Lacak Pesanan'}
@@ -445,14 +445,15 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
               </ol>
             </div>
 
-            <div className="pt-2 border-t border-[#EFE3D5] flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[12px] text-[#6F5A4A]">
-                Halaman ini bersifat baca-saja. Hubungi Admin Sumoyaki jika ada perubahan pesanan.
+            <div className="pt-2 border-t border-[#EFE3D5] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <p className="text-[12px] text-[#6F5A4A] inline-flex items-center gap-1.5">
+                <Icon name="lock" size={14} className="shrink-0" />
+                <span>Halaman ini bersifat baca-saja. Hubungi Admin Sumoyaki jika ada perubahan pesanan.</span>
               </p>
               <button
                 type="button"
                 onClick={handleReset}
-                className="px-4 py-2 rounded-xl border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[12px] font-bold text-[#2B1A10] cursor-pointer"
+                className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[13px] font-bold text-[#2B1A10] cursor-pointer"
               >
                 Lacak Pesanan Lain
               </button>

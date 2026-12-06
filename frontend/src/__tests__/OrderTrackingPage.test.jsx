@@ -248,4 +248,31 @@ describe('Halaman Pelacakan Pesanan Pelanggan (/lacak)', () => {
     expect(limitBanner).toHaveTextContent(/Terlalu banyak percobaan verifikasi gagal/i);
     expect(screen.queryByTestId('tracking-order-result')).not.toBeInTheDocument();
   });
+
+  it('memiliki struktur responsif (tap target >= 44px) dan seluruh teks antarmuka berbahasa Indonesia', async () => {
+    render(
+      <MemoryRouter initialEntries={['/lacak']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    const submitBtn = screen.getByRole('button', { name: /^Lacak Pesanan$/i });
+    expect(submitBtn.className).toMatch(/min-h-\[46px\]/);
+    expect(submitBtn.className).toMatch(/w-full/);
+
+    const codeInput = screen.getByLabelText(/Kode Pesanan/i);
+    const waInput = screen.getByLabelText(/Nomor WhatsApp/i);
+    expect(codeInput.className).toMatch(/min-h-\[46px\]/);
+    expect(waInput.className).toMatch(/min-h-\[46px\]/);
+
+    fireEvent.change(codeInput, { target: { value: 'SMY-20261206-K3M9QX' } });
+    fireEvent.change(waInput, { target: { value: '081200001201' } });
+    fireEvent.click(submitBtn);
+
+    await screen.findByTestId('tracking-order-result');
+    const resetBtn = screen.getByRole('button', { name: /Lacak Pesanan Lain/i });
+    expect(resetBtn.className).toMatch(/min-h-\[44px\]/);
+    expect(screen.getByText(/Mode Pelanggan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Halaman ini bersifat baca-saja/i)).toBeInTheDocument();
+  });
 });
