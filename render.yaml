@@ -36,3 +36,21 @@ services:
         value: 20
       - key: TRACKING_RATE_LIMIT_WINDOW_MINUTES
         value: 15
+
+  - type: web
+    name: sumoyaki-ai-service
+    runtime: python
+    rootDir: ai-service
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /internal/v1/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: INTERNAL_AI_SERVICE_SECRET
+        sync: false
+      - key: AI_REQUEST_TIMEOUT_SECONDS
+        value: 60
