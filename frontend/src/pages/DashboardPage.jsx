@@ -9,11 +9,14 @@ import {
   ProductPortionCard,
   WeeklyTrendCard,
 } from '../components/dashboard/DashboardCards';
+import { DashboardEmptyState, DashboardErrorState } from '../components/dashboard/DashboardStates';
 import { getMockDashboardData } from '../utils/mockDashboardService';
 
 export default function DashboardPage({
   initialData = null,
   isLoading = false,
+  error = null,
+  onRetry = null,
   onFilterChange = null,
 }) {
   const [month, setMonth] = useState('ALL');
@@ -48,6 +51,8 @@ export default function DashboardPage({
     : [];
   const okonomiyaki = dashboardData?.okonomiyaki || {};
 
+  const isEmpty = Boolean(dashboardData?.meta?.empty);
+
   return (
     <AdminShell title="Halo, Admin" subtitle="Ringkasan permintaan Sumoyaki">
       {isLoading ? (
@@ -62,46 +67,52 @@ export default function DashboardPage({
             onReset={handleReset}
           />
 
-          <div
-            data-testid="dashboard-bento-grid"
-            data-active-period={`${month}-${year}`}
-            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
-          >
-            {/* Row 1: Rekap Permintaan (2 cols) + Status Pembayaran (1 col) */}
-            <DemandRecapCard
-              totalOrders={summary.total_orders}
-              byStatus={summary.by_status}
-              products={dashboardData?.products}
-              toppings={dashboardData?.toppings}
-            />
-            <PaymentStatusCard
-              paymentSummary={summary.by_payment_status}
-              cancelledCount={summary.by_status?.DIBATALKAN ?? 0}
-            />
-
-            {/* Row 2: Three Takoyaki portion size cards */}
-            {takoyakiSizes.map((size) => (
-              <ProductPortionCard
-                key={size.key}
-                title={size.title}
-                piecesPerBox={size.pieces_per_box}
-                categoryLabel="Takoyaki"
-                portionLabel="Porsi dari Takoyaki"
-                orderCount={size.order_count}
-                boxQuantity={size.box_quantity}
-                qtyPcs={size.qty_pcs}
-                sharePct={size.share_pct}
-                toppings={size.toppings}
+          {error ? (
+            <DashboardErrorState error={error} onRetry={onRetry} />
+          ) : isEmpty ? (
+            <DashboardEmptyState onReset={handleReset} />
+          ) : (
+            <div
+              data-testid="dashboard-bento-grid"
+              data-active-period={`${month}-${year}`}
+              className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-stretch"
+            >
+              {/* Row 1: Rekap Permintaan (2 cols) + Status Pembayaran (1 col) */}
+              <DemandRecapCard
+                totalOrders={summary.total_orders}
+                byStatus={summary.by_status}
+                products={dashboardData?.products}
+                toppings={dashboardData?.toppings}
               />
-            ))}
+              <PaymentStatusCard
+                paymentSummary={summary.by_payment_status}
+                cancelledCount={summary.by_status?.DIBATALKAN ?? 0}
+              />
 
-            {/* Row 3: Weekly Trend (2 cols below Kecil & Sedang on desktop, last on mobile) + Okonomiyaki (1 col) */}
-            <WeeklyTrendCard
-              data={dashboardData?.weekly_trends}
-              className="md:col-span-2 xl:col-span-2 order-last xl:order-none"
-            />
-            <OkonomiyakiCard data={okonomiyaki} />
-          </div>
+              {/* Row 2: Three Takoyaki portion size cards */}
+              {takoyakiSizes.map((size) => (
+                <ProductPortionCard
+                  key={size.key}
+                  title={size.title}
+                  piecesPerBox={size.pieces_per_box}
+                  categoryLabel="Takoyaki"
+                  portionLabel="Porsi dari Takoyaki"
+                  orderCount={size.order_count}
+                  boxQuantity={size.box_quantity}
+                  qtyPcs={size.qty_pcs}
+                  sharePct={size.share_pct}
+                  toppings={size.toppings}
+                />
+              ))}
+
+              {/* Row 3: Weekly Trend (2 cols below Kecil & Sedang on desktop, last on mobile) + Okonomiyaki (1 col) */}
+              <WeeklyTrendCard
+                data={dashboardData?.weekly_trends}
+                className="md:col-span-2 xl:col-span-2 order-last xl:order-none"
+              />
+              <OkonomiyakiCard data={okonomiyaki} />
+            </div>
+          )}
         </div>
       )}
     </AdminShell>
