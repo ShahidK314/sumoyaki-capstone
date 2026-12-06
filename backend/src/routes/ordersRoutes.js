@@ -1,0 +1,38 @@
+import { Router } from 'express';
+import { createOrderBodySchema, validateRequest } from '../validators/orderValidator.js';
+import { createOrder } from '../services/orderService.js';
+
+export function createOrdersRouter({ db, requireAdmin }) {
+  const router = Router();
+
+  const authGuard =
+    typeof requireAdmin === 'function'
+      ? requireAdmin
+      : (req, res, next) => {
+          if (!req.admin || !req.admin.id) {
+            return res.status(401).json({
+              error: {
+                code: 'UNAUTHENTICATED',
+                message: 'Sesi Admin tidak ditemukan atau telah berakhir.',
+              },
+            });
+          }
+          return next();
+        };
+
+  // API-04 — POST /api/v1/orders (manual order creation only)
+  router.post('/', authGuard, validateRequest({ body: createOrderBodySchema }), async (req, res, next) => {
+    try {
+      const created = await createOrder(db, {
+        payload: req.body,
+        source: 'MANUAL',
+        adminId: req.admin?.id || null,
+      });
+      return res.status(201).json({ data: created });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  return router;
+}

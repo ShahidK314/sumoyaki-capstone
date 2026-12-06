@@ -1,0 +1,26 @@
+import { redactSecrets } from '../config/env.js';
+
+export function errorHandler(err, _req, res, _next) {
+  const statusCode = err?.statusCode || 500;
+  const code = err?.code || (statusCode === 503 ? 'SERVICE_UNAVAILABLE' : 'INTERNAL_ERROR');
+
+  // Never leak stack traces, SQL/Prisma details, or PII in API responses (NFR-13, NFR-16, DP-09)
+  const isSafeClientError = statusCode >= 400 && statusCode < 500;
+  const safeMessage =
+    isSafeClientError || statusCode === 503
+      ? redactSecrets(err.message || 'Permintaan tidak dapat diproses.')
+      : 'Terjadi kesalahan internal pada server. Silakan coba beberapa saat lagi.';
+
+  const body = {
+    error: {
+      code,
+      message: safeMessage,
+    },
+  };
+
+  if (Array.isArray(err?.details) && err.details.length > 0) {
+    body.error.details = err.details;
+  }
+
+  return res.status(statusCode).json(body);
+}
