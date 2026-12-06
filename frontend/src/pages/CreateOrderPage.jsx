@@ -217,6 +217,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
     event.preventDefault();
     if (isSubmitting) return;
 
+    setSavedOrder(null);
     const validation = validateFullOrderForm({
       customerName,
       customerWhatsapp,

@@ -345,4 +345,64 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
     expect(preview).toHaveTextContent(/SMY-20261206-[A-Z0-9]{6}/);
     expect(preview).not.toHaveTextContent(/Rp/i);
   });
+
+  it('mempertahankan seluruh isian form (multi-item, catatan, identitas) saat validasi frontend maupun request API gagal', async () => {
+    const { default: CreateOrderPage } = await import('../pages/CreateOrderPage');
+
+    let shouldFail = true;
+    const apiHandler = async (payload) => {
+      if (shouldFail) {
+        const err = new Error('Network Error');
+        err.code = 'ERR_NETWORK';
+        throw err;
+      }
+      return {
+        order_code: 'SMY-20261206-RETRY1',
+        status: 'DIPROSES',
+        payment_status: 'BELUM_DIBAYAR',
+        ...payload,
+      };
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <CreateOrderPage onSubmitOrder={apiHandler} />
+      </MemoryRouter>
+    );
+
+    // Isi nama, catatan, tambah item ke-2 (Okonomiyaki Keju 3 box), tapi tanggal sengaja dikosongkan
+    fireEvent.change(screen.getByLabelText(/Nama pelanggan/i), { target: { value: 'Agus Pratama' } });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), { target: { value: '0821-0000-4417' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /Catatan pesanan/i }), { target: { value: 'Jangan terlalu matang' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Baris Item/i }));
+    const row1 = screen.getByTestId('order-item-row-1');
+    fireEvent.click(within(row1).getByRole('radio', { name: 'Okonomiyaki' }));
+    fireEvent.click(within(row1).getByRole('radio', { name: 'Keju' }));
+    fireEvent.click(within(row1).getByRole('button', { name: /Tambah jumlah box Item 2/i }));
+
+    // 1) Gagal validasi frontend (tanggal kosong) -> semua isian lain tetap utuh
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+    expect(screen.getByTestId('form-error-banner')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nama pelanggan/i)).toHaveValue('Agus Pratama');
+    expect(screen.getByLabelText(/Nomor WhatsApp/i)).toHaveValue('0821-0000-4417');
+    expect(screen.getByRole('textbox', { name: /Catatan pesanan/i })).toHaveValue('Jangan terlalu matang');
+    expect(screen.getByTestId('order-item-row-1')).toBeInTheDocument();
+    expect(screen.getByTestId('item-summary-bar-1')).toHaveTextContent('Okonomiyaki · Box isi 1 pcs · 2 box (2 pcs)');
+
+    // 2) Lengkapi tanggal, lalu request API gagal (ERR_NETWORK) -> semua isian tetap utuh
+    fireEvent.change(screen.getByLabelText(/Tanggal pemenuhan/i), { target: { value: '2026-12-06' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+
+    expect(await screen.findByTestId('form-error-banner')).toHaveTextContent(/Tidak dapat terhubung ke server/i);
+    expect(screen.getByLabelText(/Nama pelanggan/i)).toHaveValue('Agus Pratama');
+    expect(screen.getByLabelText(/Tanggal pemenuhan/i)).toHaveValue('2026-12-06');
+    expect(screen.getByRole('textbox', { name: /Catatan pesanan/i })).toHaveValue('Jangan terlalu matang');
+    expect(screen.getByTestId('order-item-row-1')).toBeInTheDocument();
+
+    // 3) Kirim ulang saat jaringan pulih -> langsung berhasil tanpa isi ulang form
+    shouldFail = false;
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+    expect(await screen.findByTestId('order-save-success')).toHaveTextContent('SMY-20261206-RETRY1');
+  });
 });
