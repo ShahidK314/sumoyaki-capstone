@@ -6,6 +6,7 @@ export class AnalyticsUnavailableError extends Error {
     this.name = 'AnalyticsUnavailableError';
     this.statusCode = 502;
     this.code = 'ANALYTICS_UNAVAILABLE';
+    this.exposeMessage = true;
   }
 }
 
