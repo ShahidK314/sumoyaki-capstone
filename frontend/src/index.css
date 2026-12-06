@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-red: #AE3024;
+  --color-brand-red-dark: #8F241A;
+  --color-brand-yellow: #F9CB4B;
+  --color-brand-100: #FFE9D9;
+  --color-cream-50: #FBF4EA;
+  --color-cream-100: #FFF6EC;
+  --color-line: #EADCCB;
+  --color-ink: #2B1A10;
+  --color-ink-muted: #6F5A4A;
+  --color-ink-hint: #85705F;
+  --color-amber-bg: #FFF1CC;
+  --color-amber-text: #7A4E00;
+  --color-mustard-400: #F4B63F;
+  --color-nori-700: #2F6B3F;
+  --color-nori-bg: #E3F2E1;
+  --color-stone-bg: #EFE8DF;
+  --color-stone-700: #5B4A3C;
+  --color-danger: #B42318;
+  --color-danger-bg: #FDE7E4;
+  --color-danger-line: #E7B4AE;
+  --color-navy-900: #1E3A8A;
+  --color-octo-bg: #E8EEF7;
+
+  --font-heading: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Nunito Sans', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-cream-50);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-heading);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-brand-red);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

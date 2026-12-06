@@ -1,0 +1,351 @@
+import React, { useState } from 'react';
+import AdminShell from '../components/layout/AdminShell';
+import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
+import {
+  PRODUCTS,
+  TOPPING_OPTIONS,
+  ORDER_STATUS,
+  PAYMENT_STATUS,
+  createEmptyOrderItem,
+  computeQtyPcs,
+} from '../constants/orderDomain';
+
+export default function CreateOrderPage() {
+  const [customerName, setCustomerName] = useState('');
+  const [customerWhatsapp, setCustomerWhatsapp] = useState('');
+  const [fulfillmentDate, setFulfillmentDate] = useState('');
+  const [orderNotes, setOrderNotes] = useState('');
+  const [items, setItems] = useState(() => [createEmptyOrderItem(1)]);
+
+  const handleAddItem = () => {
+    setItems((prev) => [...prev, createEmptyOrderItem(prev.length + 1)]);
+  };
+
+  const handleRemoveItem = (localId) => {
+    setItems((prev) => (prev.length > 1 ? prev.filter((item) => item.localId !== localId) : prev));
+  };
+
+  const handleResetForm = () => {
+    setCustomerName('');
+    setCustomerWhatsapp('');
+    setFulfillmentDate('');
+    setOrderNotes('');
+    setItems([createEmptyOrderItem(1)]);
+  };
+
+  const totalBoxes = items.reduce((acc, item) => acc + (Number(item.box_quantity) || 0), 0);
+  const totalPcs = items.reduce(
+    (acc, item) => acc + computeQtyPcs(item.box_quantity, item.pieces_per_box),
+    0
+  );
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+  };
+
+  return (
+    <AdminShell
+      title="Catat Pesanan"
+      subtitle="Formulir pencatatan pesanan manual terpadu untuk Takoyaki dan Okonomiyaki"
+    >
+      <div className="bg-white rounded-2xl border border-[#EADCCB] shadow-xs overflow-hidden">
+        {/* Form Header & Mode Tabs */}
+        <div className="px-5 sm:px-7 pt-5 pb-0 border-b border-[#EADCCB] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+            <div>
+              <h2 className="font-heading text-[20px] font-semibold text-[#2B1A10]">
+                Tambah Pesanan Baru
+              </h2>
+              <p className="text-[13px] text-[#6F5A4A]">
+                Catat identitas pelanggan, jadwal pemenuhan, serta satu atau beberapa baris item pesanan.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                style={{
+                  backgroundColor: ORDER_STATUS.DIPROSES.bgColor,
+                  color: ORDER_STATUS.DIPROSES.textColor,
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
+              >
+                <span
+                  style={{ backgroundColor: ORDER_STATUS.DIPROSES.dotColor }}
+                  className="h-1.5 w-1.5 rounded-full"
+                />
+                Status Awal: {ORDER_STATUS.DIPROSES.label}
+              </span>
+              <span
+                style={{
+                  backgroundColor: PAYMENT_STATUS.BELUM_DIBAYAR.bgColor,
+                  color: PAYMENT_STATUS.BELUM_DIBAYAR.textColor,
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
+              >
+                <span
+                  style={{ backgroundColor: PAYMENT_STATUS.BELUM_DIBAYAR.dotColor }}
+                  className="h-1.5 w-1.5 rounded-full"
+                />
+                {PAYMENT_STATUS.BELUM_DIBAYAR.label}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 max-w-md" role="tablist" aria-label="Metode pencatatan pesanan">
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              className="flex items-center justify-center gap-2 min-h-[46px] px-3 border-b-[3px] border-[#AE3024] text-[#8F241A] font-bold text-[14px]"
+            >
+              <Icon name="edit" size={18} className="text-[#AE3024]" />
+              <span>Input Manual</span>
+            </button>
+            <div
+              role="tab"
+              aria-selected="false"
+              aria-disabled="true"
+              className="flex items-center justify-center gap-2 min-h-[46px] px-3 border-b border-[#EADCCB] text-[#6F5A4A]/70 font-semibold text-[13px] cursor-not-allowed"
+            >
+              <Icon name="spark" size={17} />
+              <span>Input Chat AI (Segera)</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Order Form */}
+        <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-7 space-y-7">
+          {/* Section 1: Data Pelanggan */}
+          <section aria-labelledby="section-pelanggan" className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3
+                id="section-pelanggan"
+                className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]"
+              >
+                Data Pelanggan
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="customer_name" className="block text-[13px] font-bold text-[#2B1A10]">
+                  Nama pelanggan <span className="text-[#B42318]">*</span>
+                </label>
+                <div className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-3.5 text-[#6F5A4A]">
+                    <Icon name="user" size={18} />
+                  </span>
+                  <input
+                    id="customer_name"
+                    name="customer_name"
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Contoh: Ibu Rina"
+                    className="w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="customer_whatsapp" className="block text-[13px] font-bold text-[#2B1A10]">
+                  Nomor WhatsApp <span className="text-[#B42318]">*</span>
+                </label>
+                <div className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-3.5 text-[#6F5A4A]">
+                    <Icon name="wa" size={18} />
+                  </span>
+                  <input
+                    id="customer_whatsapp"
+                    name="customer_whatsapp"
+                    type="tel"
+                    value={customerWhatsapp}
+                    onChange={(e) => setCustomerWhatsapp(e.target.value)}
+                    placeholder="08xx-xxxx-xxxx"
+                    className="w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F]"
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Section 2: Jadwal Pemenuhan & Catatan */}
+          <section aria-labelledby="section-jadwal" className="space-y-4 border-t border-[#EADCCB] pt-6">
+            <h3
+              id="section-jadwal"
+              className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]"
+            >
+              Jadwal Pemenuhan & Catatan
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <label htmlFor="fulfillment_date" className="block text-[13px] font-bold text-[#2B1A10]">
+                  Tanggal pemenuhan <span className="text-[#B42318]">*</span>
+                </label>
+                <div className="relative flex items-center">
+                  <span className="pointer-events-none absolute left-3.5 text-[#6F5A4A]">
+                    <Icon name="cal" size={18} />
+                  </span>
+                  <input
+                    id="fulfillment_date"
+                    name="fulfillment_date"
+                    type="date"
+                    value={fulfillmentDate}
+                    onChange={(e) => setFulfillmentDate(e.target.value)}
+                    className="w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10]"
+                  />
+                </div>
+                <p className="text-[12px] text-[#6F5A4A]">
+                  Hanya tanggal pemenuhan yang disimpan (zona waktu Asia/Jakarta). Jam tidak disimpan.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="order_notes" className="block text-[13px] font-bold text-[#2B1A10]">
+                  Catatan pesanan <span className="font-normal text-[#6F5A4A]">(opsional)</span>
+                </label>
+                <input
+                  id="order_notes"
+                  name="notes"
+                  type="text"
+                  value={orderNotes}
+                  onChange={(e) => setOrderNotes(e.target.value)}
+                  placeholder="Catatan tambahan pengantaran atau kemasan"
+                  className="w-full min-h-[44px] px-3.5 rounded-[10px] border border-[#EADCCB] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F]"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Section 3: Daftar Baris Item Pesanan */}
+          <section aria-labelledby="section-items" className="space-y-4 border-t border-[#EADCCB] pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3
+                id="section-items"
+                className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]"
+              >
+                Item Pesanan
+              </h3>
+              <span className="text-[12px] font-bold text-[#6F5A4A]">
+                {items.length} baris item · {totalBoxes} box · {totalPcs} pcs
+              </span>
+            </div>
+
+            <div className="space-y-4">
+              {items.map((item, idx) => {
+                const productMeta = PRODUCTS[item.product_type] || PRODUCTS.TAKOYAKI;
+                const toppingMeta = TOPPING_OPTIONS[item.topping_option] || TOPPING_OPTIONS.OCTOPUS;
+                const itemPcs = computeQtyPcs(item.box_quantity, item.pieces_per_box);
+
+                return (
+                  <div
+                    key={item.localId}
+                    data-testid={`order-item-row-${idx}`}
+                    className="rounded-[14px] border border-[#EADCCB] bg-[#FFF6EC] p-4 sm:p-5 space-y-4"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <ProductGlyph productType={item.product_type} size={36} />
+                        <div>
+                          <p className="font-heading text-[15px] font-semibold text-[#2B1A10]">
+                            Item {idx + 1}
+                          </p>
+                          <p className="text-[12px] text-[#6F5A4A]">
+                            {productMeta.label} · {item.pieces_per_box} pcs/box · {toppingMeta.label}
+                          </p>
+                        </div>
+                      </div>
+
+                      {items.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveItem(item.localId)}
+                          aria-label={`Hapus Item ${idx + 1}`}
+                          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[10px] border border-[#E7B4AE] bg-white text-[#B42318] text-[12px] font-bold hover:bg-[#FDE7E4] transition-colors"
+                        >
+                          <Icon name="x" size={16} />
+                          <span>Hapus</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                      <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5">
+                        <p className="text-[11px] font-semibold text-[#6F5A4A]">Produk & Ukuran Box</p>
+                        <p className="text-[14px] font-bold text-[#2B1A10]">
+                          {productMeta.label} ({item.pieces_per_box} pcs/box)
+                        </p>
+                      </div>
+                      <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5">
+                        <p className="text-[11px] font-semibold text-[#6F5A4A]">Jumlah Box & Total Pcs</p>
+                        <p className="text-[14px] font-bold text-[#2B1A10]">
+                          {item.box_quantity} box · {itemPcs} pcs
+                        </p>
+                      </div>
+                      <div className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5 flex items-center justify-between">
+                        <div>
+                          <p className="text-[11px] font-semibold text-[#6F5A4A]">Pilihan Topping</p>
+                          <p className="text-[14px] font-bold text-[#2B1A10]">{toppingMeta.label}</p>
+                        </div>
+                        <span
+                          style={{
+                            backgroundColor: toppingMeta.bgColor,
+                            color: toppingMeta.textColor,
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold"
+                        >
+                          <span
+                            style={{ backgroundColor: toppingMeta.dotColor }}
+                            className="h-2 w-2 rounded-full"
+                          />
+                          {toppingMeta.label}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddItem}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#EADCCB] bg-white text-[#2B1A10] text-[14px] font-bold hover:bg-[#FFF6EC] transition-colors"
+            >
+              <Icon name="plus" size={18} />
+              <span>Tambah Baris Item</span>
+            </button>
+          </section>
+
+          {/* Info Note */}
+          <div className="flex items-start gap-2.5 rounded-xl bg-[#FFF6EC] border border-[#EADCCB] p-3.5 text-[12px] text-[#6F5A4A]">
+            <Icon name="info" size={17} className="mt-0.5 text-[#AE3024]" />
+            <p>
+              Kode pesanan unik (<code className="font-bold text-[#2B1A10]">SMY-YYYYMMDD-XXXXXX</code>) dibuat
+              otomatis setelah pesanan berhasil disimpan. Satu transaksi dapat memuat beberapa kombinasi produk,
+              ukuran box, dan topping.
+            </p>
+          </div>
+
+          {/* Action Footer */}
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-[#EADCCB] pt-5">
+            <button
+              type="button"
+              onClick={handleResetForm}
+              className="min-h-[46px] px-5 rounded-[10px] border border-[#EADCCB] bg-white text-[#2B1A10] text-[14px] font-bold hover:bg-[#FFF6EC] transition-colors"
+            >
+              Reset Formulir
+            </button>
+            <button
+              type="submit"
+              className="min-h-[46px] px-6 inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#AE3024] text-white text-[14px] font-bold hover:bg-[#8F241A] transition-colors"
+            >
+              <Icon name="check" size={18} />
+              <span>Simpan Pesanan</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </AdminShell>
+  );
+}

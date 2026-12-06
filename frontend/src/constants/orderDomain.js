@@ -1,0 +1,104 @@
+// Domain constants aligned strictly with AGENTS.md, docs/PRD.md, and design/sumoyaki-ui.figcraft.
+// Out of scope MVP: NO price_per_box, NO total_price, NO Polos/Sosis, NO component breakdown.
+
+export const PRODUCTS = {
+  TAKOYAKI: {
+    value: 'TAKOYAKI',
+    label: 'Takoyaki',
+    allowedPiecesPerBox: [5, 10, 15],
+    defaultPiecesPerBox: 10,
+    helperText: 'Takoyaki: 5, 10, atau 15 pcs per box.',
+  },
+  OKONOMIYAKI: {
+    value: 'OKONOMIYAKI',
+    label: 'Okonomiyaki',
+    allowedPiecesPerBox: [1],
+    defaultPiecesPerBox: 1,
+    helperText: 'Okonomiyaki: selalu 1 pcs per box.',
+  },
+};
+
+export const TOPPING_OPTIONS = {
+  OCTOPUS: {
+    value: 'OCTOPUS',
+    label: 'Octopus',
+    dotColor: '#1E3A8A',
+    bgColor: '#E8EEF7',
+    textColor: '#1E3A8A',
+  },
+  KEJU: {
+    value: 'KEJU',
+    label: 'Keju',
+    dotColor: '#F4B63F',
+    bgColor: '#FFF1CC',
+    textColor: '#7A4E00',
+  },
+  CAMPUR: {
+    value: 'CAMPUR',
+    label: 'Campur',
+    dotColor: '#AE3024',
+    bgColor: '#FFE9D9',
+    textColor: '#8F241A',
+  },
+};
+
+export const ORDER_STATUS = {
+  DIPROSES: {
+    value: 'DIPROSES',
+    label: 'Diproses',
+    bgColor: '#FFF1CC',
+    textColor: '#7A4E00',
+    dotColor: '#F4B63F',
+  },
+  SELESAI: {
+    value: 'SELESAI',
+    label: 'Selesai',
+    bgColor: '#E3F2E1',
+    textColor: '#2F6B3F',
+    dotColor: '#2F6B3F',
+  },
+  DIBATALKAN: {
+    value: 'DIBATALKAN',
+    label: 'Dibatalkan',
+    bgColor: '#EFE8DF',
+    textColor: '#5B4A3C',
+    dotColor: '#8C7B6C',
+  },
+};
+
+export const PAYMENT_STATUS = {
+  BELUM_DIBAYAR: {
+    value: 'BELUM_DIBAYAR',
+    label: 'Belum Dibayar',
+    bgColor: '#FDE7E4',
+    textColor: '#B42318',
+    dotColor: '#B42318',
+  },
+  LUNAS: {
+    value: 'LUNAS',
+    label: 'Lunas',
+    bgColor: '#E3F2E1',
+    textColor: '#2F6B3F',
+    dotColor: '#2F6B3F',
+  },
+};
+
+export function createEmptyOrderItem(idSuffix = 1) {
+  return {
+    localId: `item-${idSuffix}-${Date.now()}`,
+    product_type: 'TAKOYAKI',
+    pieces_per_box: 10,
+    box_quantity: 1,
+    topping_option: 'OCTOPUS',
+    notes: '',
+  };
+}
+
+export function computeQtyPcs(boxQuantity, piecesPerBox) {
+  const boxes = Number(boxQuantity);
+  const perBox = Number(piecesPerBox);
+  if (!Number.isFinite(boxes) || !Number.isFinite(perBox) || boxes <= 0 || perBox <= 0) {
+    return 0;
+  }
+  return boxes * perBox;
+}

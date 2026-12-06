@@ -1,0 +1,144 @@
+import React from 'react';
+import { NavLink } from 'react-router-dom';
+import { Icon, LogoLockup } from '../icons/SumoyakiIcons';
+
+const NAV_ITEMS = [
+  { to: '/admin/orders/new', label: 'Catat Pesanan', icon: 'edit', available: true },
+  { to: '/admin/orders', label: 'Daftar Pesanan', icon: 'orders', available: false },
+  { to: '/admin/dashboard', label: 'Dashboard', icon: 'dash', available: false },
+  { to: '/admin/ai-extract', label: 'Input Cepat Chat AI', icon: 'spark', available: false },
+];
+
+export default function AdminShell({ title, subtitle, children }) {
+  return (
+    <div className="min-h-screen bg-[#FBF4EA] text-[#2B1A10] flex flex-col xl:flex-row">
+      {/* Desktop Sidebar */}
+      <aside
+        aria-label="Navigasi Admin"
+        className="hidden xl:flex xl:w-[244px] xl:shrink-0 flex-col justify-between bg-[#AE3024] border-r border-[#8F241A] p-5"
+      >
+        <div className="space-y-6">
+          <div className="pb-2">
+            <LogoLockup size={36} textClass="text-[#F9CB4B] text-[20px]" />
+          </div>
+
+          <nav className="space-y-1.5">
+            {NAV_ITEMS.map((item) =>
+              item.available ? (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-[14px] transition-colors ${
+                      isActive
+                        ? 'bg-[#8F241A] text-[#F9CB4B] font-bold border border-[#F9CB4B]'
+                        : 'text-[#F9CB4B] font-semibold hover:bg-[#8F241A]/70'
+                    }`
+                  }
+                >
+                  <Icon name={item.icon} size={20} />
+                  <span>{item.label}</span>
+                </NavLink>
+              ) : (
+                <div
+                  key={item.to}
+                  aria-disabled="true"
+                  className="flex items-center justify-between gap-2 min-h-[44px] px-3 rounded-xl text-[13px] text-[#F9CB4B]/70 cursor-not-allowed"
+                >
+                  <span className="inline-flex items-center gap-3">
+                    <Icon name={item.icon} size={19} />
+                    <span>{item.label}</span>
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#8F241A] text-[#F9CB4B]/90">
+                    Segera
+                  </span>
+                </div>
+              )
+            )}
+          </nav>
+        </div>
+
+        <div className="rounded-2xl bg-[#8F241A] border border-[#F9CB4B]/70 p-4 space-y-2 text-[#F9CB4B]">
+          <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#AE3024] border border-[#F9CB4B]">
+            <Icon name="receipt" size={18} />
+          </div>
+          <p className="font-heading text-[14px] font-semibold">Aturan Operasional</p>
+          <p className="text-[12px] text-[#FFE9D9] leading-relaxed">
+            Takoyaki tersedia 5, 10, atau 15 pcs per box. Okonomiyaki selalu 1 pcs per box. Tanpa nominal harga.
+          </p>
+        </div>
+      </aside>
+
+      {/* Mobile Topbar */}
+      <header className="xl:hidden flex items-center justify-between h-16 px-4 bg-[#AE3024] border-b border-[#8F241A]">
+        <LogoLockup size={32} textClass="text-[#F9CB4B] text-[18px]" />
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#8F241A] border border-[#F9CB4B] px-3 py-1 text-[#F9CB4B]">
+          <span className="text-[12px] font-bold">AD</span>
+          <span className="text-[12px] font-semibold">Admin</span>
+        </div>
+      </header>
+
+      {/* Main Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 pb-20 xl:pb-0">
+        {/* Desktop Header */}
+        <header className="hidden xl:flex items-center justify-between h-[76px] px-7 bg-[#AE3024] border-b border-[#8F241A]">
+          <div>
+            <h1 className="font-heading text-[20px] font-semibold text-[#F9CB4B] leading-tight">{title}</h1>
+            {subtitle && <p className="text-[13px] text-[#FFE9D9]">{subtitle}</p>}
+          </div>
+          <div className="inline-flex items-center gap-2.5 rounded-full bg-[#8F241A] border border-[#F9CB4B] pl-1.5 pr-3.5 py-1.5">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#AE3024] border border-[#F9CB4B] text-[12px] font-bold text-[#F9CB4B]">
+              AD
+            </span>
+            <div className="text-left leading-tight">
+              <p className="text-[13px] font-bold text-[#F9CB4B]">Admin Sumoyaki</p>
+              <p className="text-[11px] text-[#FFE9D9]">Pemilik Usaha</p>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 xl:p-7 max-w-5xl w-full mx-auto">
+          <div className="xl:hidden mb-4">
+            <h1 className="font-heading text-[22px] font-semibold text-[#2B1A10]">{title}</h1>
+            {subtitle && <p className="text-[13px] text-[#6F5A4A]">{subtitle}</p>}
+          </div>
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Navigation */}
+      <nav
+        aria-label="Navigasi Bawah Mobile"
+        className="xl:hidden fixed bottom-0 inset-x-0 h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-2 flex items-center justify-around z-20"
+      >
+        <NavLink
+          to="/admin/orders/new"
+          className={({ isActive }) =>
+            `flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 rounded-xl ${
+              isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
+            }`
+          }
+        >
+          <span className="inline-flex h-7 w-12 items-center justify-center rounded-full bg-[#8F241A] border border-[#F9CB4B]">
+            <Icon name="edit" size={18} />
+          </span>
+          <span className="text-[11px]">Catat Pesanan</span>
+        </NavLink>
+        <div
+          aria-disabled="true"
+          className="flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 text-[#F9CB4B]/60"
+        >
+          <Icon name="orders" size={18} />
+          <span className="text-[11px]">Pesanan (Segera)</span>
+        </div>
+        <div
+          aria-disabled="true"
+          className="flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 text-[#F9CB4B]/60"
+        >
+          <Icon name="dash" size={18} />
+          <span className="text-[11px]">Dashboard (Segera)</span>
+        </div>
+      </nav>
+    </div>
+  );
+}

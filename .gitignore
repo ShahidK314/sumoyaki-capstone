@@ -13,3 +13,5 @@ Thumbs.db
 # Dataset dengan nama asli pelanggan
 docs/DATA_REVISI_2.0.*
 design/references/*
+.bikinpakeai/pending.json
+.bikinpakeai/summaries.json
