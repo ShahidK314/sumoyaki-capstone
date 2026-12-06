@@ -108,4 +108,48 @@ describe('Halaman Pelacakan Pesanan Pelanggan (/lacak)', () => {
     expect(err2).toBe(err1);
     expect(screen.queryByTestId('tracking-order-result')).not.toBeInTheDocument();
   });
+
+  it('menampilkan rincian lengkap multi-item, jadwal bahasa Indonesia, catatan, dan status Selesai/Dibatalkan secara baca-saja', async () => {
+    render(
+      <MemoryRouter initialEntries={['/lacak']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    // Pesanan multi-item (Takoyaki + Okonomiyaki) dengan catatan
+    fireEvent.change(screen.getByLabelText(/Kode Pesanan/i), {
+      target: { value: 'SMY-20261206-K3M9QX' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '081200001201' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Lacak Pesanan/i }));
+
+    const result = await screen.findByTestId('tracking-order-result');
+    expect(result).toHaveTextContent('2 baris · 3 box · 21 pcs');
+    expect(result).toHaveTextContent('Okonomiyaki · 1 pcs × 1 box');
+    expect(result).toHaveTextContent('Keju');
+    expect(result).toHaveTextContent('06/12/2026');
+    expect(result).toHaveTextContent('Tambahkan sumpit 3 pasang.');
+    expect(result).not.toHaveTextContent(/Polos|Sosis/i);
+
+    // Reset dan cek pesanan berstatus Dibatalkan dengan topping Campur
+    fireEvent.click(screen.getByRole('button', { name: /Lacak Pesanan Lain/i }));
+    expect(screen.queryByTestId('tracking-order-result')).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Kode Pesanan/i), {
+      target: { value: 'SMY-20261203-Q2V6JA' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '087800005560' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Lacak Pesanan/i }));
+
+    const cancelledResult = await screen.findByTestId('tracking-order-result');
+    expect(cancelledResult).toHaveTextContent('Siti Nurhaliza');
+    expect(cancelledResult).toHaveTextContent('Campur');
+    expect(screen.getByTestId('tracking-order-status')).toHaveTextContent('Dibatalkan');
+    expect(screen.getByTestId('tracking-payment-status')).toHaveTextContent('Belum Dibayar');
+    expect(screen.queryByRole('button', { name: /Ubah|Batalkan|Selesai/i })).not.toBeInTheDocument();
+  });
 });
