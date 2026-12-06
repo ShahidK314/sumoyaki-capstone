@@ -1,19 +1,11 @@
 import React from 'react';
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { Icon } from '../icons/SumoyakiIcons';
 import { TOPPING_OPTIONS } from '../../constants/orderDomain';
 import OrderStatusSummary from './OrderStatusSummary';
 import PaymentStatusCard from './PaymentStatusCard';
+import WeeklyTrendCard from './WeeklyTrendCard';
 
-export { PaymentStatusCard };
+export { PaymentStatusCard, WeeklyTrendCard };
 import {
   DASHBOARD_MONTH_OPTIONS,
   DASHBOARD_YEAR_OPTIONS,
@@ -308,64 +300,7 @@ export function ProductPortionCard({
   );
 }
 
-function WeeklyTrendTooltip({ active, payload }) {
-  if (!active || !payload || payload.length === 0) {
-    return null;
-  }
-  const item = payload[0]?.payload;
-  return (
-    <div className="rounded-xl bg-[#2B1A10] px-3 py-2 text-white shadow-md">
-      <p className="text-[11px] text-[#E9D8C6]">{item?.date_range || item?.week_label}</p>
-      <p className="text-[13px] font-bold tabular-nums">{formatInt(item?.order_count)} pesanan</p>
-    </div>
-  );
-}
-
-export function WeeklyTrendCard({ data = [], className = '' }) {
-  return (
-    <article
-      aria-label="Grafik Tren Permintaan Mingguan"
-      className={`rounded-2xl bg-white border border-[#EADCCB] p-6 space-y-4 ${className}`}
-    >
-      <CardHeader
-        title="Tren Permintaan Mingguan"
-        subtitle="Jumlah pesanan aktif per minggu"
-        icon="trend"
-      />
-
-      <div className="h-[220px] w-full min-w-0">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 4" stroke="#F1E6D7" vertical={false} />
-            <XAxis
-              dataKey="week_label"
-              tick={{ fill: '#6F5A4A', fontSize: 11 }}
-              axisLine={{ stroke: '#EADCCB' }}
-              tickLine={false}
-            />
-            <YAxis
-              allowDecimals={false}
-              tick={{ fill: '#6F5A4A', fontSize: 11 }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Tooltip content={<WeeklyTrendTooltip />} />
-            <Area
-              type="monotone"
-              dataKey="order_count"
-              stroke="#AE3024"
-              strokeWidth={3}
-              fill="#AE3024"
-              fillOpacity={0.12}
-              dot={{ r: 3.5, fill: '#FFFFFF', stroke: '#AE3024', strokeWidth: 2 }}
-              activeDot={{ r: 6, fill: '#FFFFFF', stroke: '#AE3024', strokeWidth: 3 }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </article>
-  );
-}
+// WeeklyTrendCard is imported and re-exported from ./WeeklyTrendCard.jsx
 
 export function DashboardSkeleton() {
   return (
