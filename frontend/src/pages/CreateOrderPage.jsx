@@ -5,6 +5,7 @@ import FulfillmentDateField from '../components/orders/FulfillmentDateField';
 import ProductAndBoxSelector from '../components/orders/ProductAndBoxSelector';
 import ToppingOptionSelector from '../components/orders/ToppingOptionSelector';
 import FormErrorBanner from '../components/orders/FormErrorBanner';
+import OrderSummaryPreviewCard from '../components/orders/OrderSummaryPreviewCard';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
 import {
   normalizeWhatsappNumber,
@@ -279,7 +280,8 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
       title="Catat Pesanan"
       subtitle="Formulir pencatatan pesanan manual terpadu untuk Takoyaki dan Okonomiyaki"
     >
-      <div className="bg-white rounded-2xl border border-[#EADCCB] shadow-xs overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
+        <div className="bg-white rounded-2xl border border-[#EADCCB] shadow-xs overflow-hidden">
         {/* Form Header & Mode Tabs */}
         <div className="px-5 sm:px-7 pt-5 pb-0 border-b border-[#EADCCB] bg-white">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
@@ -551,6 +553,18 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
             </button>
           </div>
         </form>
+        </div>
+
+        <div className="lg:sticky lg:top-6">
+          <OrderSummaryPreviewCard
+            savedOrder={savedOrder}
+            customerName={customerName}
+            customerWhatsapp={customerWhatsapp}
+            fulfillmentDate={fulfillmentDate}
+            orderNotes={orderNotes}
+            items={items}
+          />
+        </div>
       </div>
     </AdminShell>
   );

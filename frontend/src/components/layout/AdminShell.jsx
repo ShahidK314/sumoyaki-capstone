@@ -97,7 +97,7 @@ export default function AdminShell({ title, subtitle, children }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 xl:p-7 max-w-5xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 xl:p-7 max-w-6xl w-full mx-auto">
           <div className="xl:hidden mb-4">
             <h1 className="font-heading text-[22px] font-semibold text-[#2B1A10]">{title}</h1>
             {subtitle && <p className="text-[13px] text-[#6F5A4A]">{subtitle}</p>}

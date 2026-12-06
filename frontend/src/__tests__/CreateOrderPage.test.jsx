@@ -57,7 +57,7 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
     fireEvent.blur(waInput);
 
     expect(screen.queryByText(/Nama pelanggan wajib diisi/i)).not.toBeInTheDocument();
-    expect(screen.getByText('+6281200001201')).toBeInTheDocument();
+    expect(screen.getAllByText('+6281200001201').length).toBeGreaterThanOrEqual(1);
   });
 
   it('mengatur ukuran box sesuai BR-10 (Takoyaki 5/10/15 pcs, Okonomiyaki terkunci 1 pcs) dan menghitung qty_pcs otomatis', () => {
@@ -308,5 +308,41 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Catat Pesanan Baru/i }));
     expect(screen.queryByTestId('order-save-success')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Nama pelanggan/i)).toHaveValue('');
+  });
+
+  it('menampilkan ringkasan detail pesanan mock sebelum dan sesudah disimpan tanpa nominal harga', async () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/new']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    const preview = screen.getByTestId('order-summary-preview');
+    expect(preview).toHaveTextContent(/Pratinjau Ringkasan/i);
+    expect(preview).toHaveTextContent(/Belum disimpan/i);
+
+    fireEvent.change(screen.getByLabelText(/Nama pelanggan/i), {
+      target: { value: 'Dewi Lestari' },
+    });
+    fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+      target: { value: '0857-0000-3342' },
+    });
+    fireEvent.change(screen.getByLabelText(/Tanggal pemenuhan/i), {
+      target: { value: '2026-12-06' },
+    });
+
+    // Live preview memperbarui identitas dan item
+    expect(preview).toHaveTextContent('Dewi Lestari');
+    expect(preview).toHaveTextContent('+6285700003342');
+    expect(preview).toHaveTextContent('06/12/2026');
+    expect(screen.getByTestId('summary-item-0')).toHaveTextContent('Box isi 10 pcs · 1 box · 10 pcs');
+
+    // Simpan -> preview beralih menjadi Detail Pesanan Tersimpan dengan kode mock
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+    await screen.findByTestId('order-save-success');
+
+    expect(preview).toHaveTextContent(/Detail Pesanan Tersimpan/i);
+    expect(preview).toHaveTextContent(/SMY-20261206-[A-Z0-9]{6}/);
+    expect(preview).not.toHaveTextContent(/Rp/i);
   });
 });
