@@ -103,6 +103,12 @@ export const MOCK_ORDERS = [
   },
 ];
 
+export function findMockOrderByCode(orderCode, orders = MOCK_ORDERS) {
+  if (!orderCode) return null;
+  const target = String(orderCode).trim().toUpperCase();
+  return orders.find((o) => String(o.order_code || '').toUpperCase() === target) || null;
+}
+
 export function generateMockOrderCode(fulfillmentDate = '') {
   const datePartSource =
     typeof fulfillmentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fulfillmentDate.trim())

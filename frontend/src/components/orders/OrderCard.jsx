@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   ORDER_STATUS,
   PAYMENT_STATUS,
@@ -140,6 +141,13 @@ export default function OrderCard({ order }) {
         <span className="text-[12px] text-[#6F5A4A]">Pembayaran</span>
         <PaymentBadge paymentStatus={order.payment_status} />
       </div>
+
+      <Link
+        to={`/admin/orders/${order.order_code}`}
+        className="mt-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] w-full rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors"
+      >
+        <span>Lihat Detail</span>
+      </Link>
     </article>
   );
 }
