@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import OrderCard from '../components/orders/OrderCard';
+import OrderSummaryBar from '../components/orders/OrderSummaryBar';
 import { Icon } from '../components/icons/SumoyakiIcons';
 import { MOCK_ORDERS } from '../utils/mockOrderService';
 
@@ -14,6 +15,8 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
       subtitle="Pantau seluruh pesanan Sumoyaki beserta status pengerjaan dan pembayarannya."
     >
       <div className="space-y-5">
+        <OrderSummaryBar orders={safeOrders} />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-heading text-[18px] font-semibold text-[#2B1A10]">

@@ -34,6 +34,21 @@ describe('Halaman Daftar Pesanan (Data Tiruan)', () => {
     expect(screen.queryByText(/total_price|price_per_box/i)).not.toBeInTheDocument();
   });
 
+  it('menampilkan ringkasan jumlah pesanan per status, pembayaran, dan volume aktif tanpa pesanan dibatalkan', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/orders']}>
+        <OrdersPage />
+      </MemoryRouter>
+    );
+
+    expect(within(screen.getByTestId('summary-card-DIPROSES')).getByText('4')).toBeInTheDocument();
+    expect(within(screen.getByTestId('summary-card-SELESAI')).getByText('1')).toBeInTheDocument();
+    expect(within(screen.getByTestId('summary-card-DIBATALKAN')).getByText('1')).toBeInTheDocument();
+    expect(screen.getByTestId('summary-unpaid-count')).toHaveTextContent('3');
+    expect(screen.getByTestId('summary-paid-count')).toHaveTextContent('3');
+    expect(screen.getByTestId('summary-active-volume')).toHaveTextContent('14 box · 90 pcs');
+  });
+
   it('menampilkan pesan kosong yang jelas saat belum ada pesanan', () => {
     render(
       <MemoryRouter initialEntries={['/admin/orders']}>
