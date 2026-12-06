@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
 import OrdersPage from '../pages/OrdersPage';
@@ -61,5 +61,31 @@ describe('Halaman Daftar Pesanan (Data Tiruan)', () => {
       'href',
       '/admin/orders/new'
     );
+  });
+
+  it('menyaring pesanan berdasarkan nama pelanggan atau kode pesanan dan bisa direset', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/orders']}>
+        <OrdersPage />
+      </MemoryRouter>
+    );
+
+    const searchInput = screen.getByLabelText(/Cari nama pelanggan atau kode pesanan/i);
+
+    fireEvent.change(searchInput, { target: { value: 'Dewi' } });
+    expect(screen.getByText('(1 dari 6 pesanan)')).toBeInTheDocument();
+    expect(screen.getByTestId('order-card-SMY-20261205-H4N8WP')).toBeInTheDocument();
+    expect(screen.queryByTestId('order-card-SMY-20261206-K3M9QX')).not.toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'K3M9QX' } });
+    expect(screen.getByText('(1 dari 6 pesanan)')).toBeInTheDocument();
+    expect(screen.getByTestId('order-card-SMY-20261206-K3M9QX')).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'TIDAKADA999' } });
+    expect(screen.getByText(/Tidak ada pesanan yang cocok/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Hapus Pencarian/i }));
+    expect(screen.getByText('(6 pesanan)')).toBeInTheDocument();
+    expect(screen.getByTestId('order-card-SMY-20261206-K3M9QX')).toBeInTheDocument();
   });
 });
