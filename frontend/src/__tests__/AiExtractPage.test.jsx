@@ -1,6 +1,6 @@
 import React from 'react';
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
 import AiExtractPage from '../pages/AiExtractPage';
@@ -25,7 +25,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.queryByText(/price_per_box|total_price/i)).not.toBeInTheDocument();
   });
 
-  it('memilih contoh chat tiruan dan mengekstrak draf terstruktur beserta penanda field ragu', () => {
+  it('memilih contoh chat tiruan dan mengekstrak draf terstruktur beserta penanda field ragu', async () => {
     render(
       <MemoryRouter initialEntries={['/admin/ai-extract']}>
         <AppRoutes />
@@ -35,7 +35,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Contoh 2: Takoyaki Campur/i }));
     fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
 
-    expect(screen.getByText('Budi')).toBeInTheDocument();
+    expect(await screen.findByText('Budi')).toBeInTheDocument();
     expect(screen.getByText('081300002284')).toBeInTheDocument();
     expect(screen.getByText('2026-12-10')).toBeInTheDocument();
     expect(screen.getByText(/Takoyaki · 5 pcs × 3 box/i)).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/maksimal 2000 karakter/i);
   });
 
-  it('mempertahankan teks tempelan saat proses uraian, kembali ke teks chat, dan berpindah ke formulir manual', () => {
+  it('mempertahankan teks tempelan saat proses uraian, kembali ke teks chat, dan berpindah ke formulir manual', async () => {
     const customChat =
       'Halo kak, saya Andi WA 081234567890 pesan takoyaki isi 15 2 box topping keju tanggal 2026-12-12.';
     render(
@@ -100,11 +100,11 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
 
     // Teks tetap tampil di textarea dan di panel teks asli tersimpan
+    expect(await screen.findByTestId('preserved-raw-chat')).toHaveTextContent(customChat);
     expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue(customChat);
-    expect(screen.getByTestId('preserved-raw-chat')).toHaveTextContent(customChat);
 
     // Kembali ke teks chat tetap mempertahankan teks
-    fireEvent.click(screen.getByRole('button', { name: /Kembali ke Teks Chat/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Kembali ke Teks Chat/i }));
     expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue(customChat);
 
     // Berpindah ke Input Manual lalu kembali ke Input Cepat Chat AI tetap mempertahankan teks
@@ -115,7 +115,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue(customChat);
   });
 
-  it('menampilkan total terstruktur draft dan menolak hasil uraian di luar skema yang disepakati', () => {
+  it('menampilkan total terstruktur draft dan menolak hasil uraian di luar skema yang disepakati', async () => {
     const { unmount } = render(
       <MemoryRouter initialEntries={['/admin/ai-extract']}>
         <AppRoutes />
@@ -126,7 +126,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Contoh 2: Takoyaki Campur/i }));
     fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
-    expect(screen.getByText(/satu pilihan kategori utuh/i)).toBeInTheDocument();
+    expect(await screen.findByText(/satu pilihan kategori utuh/i)).toBeInTheDocument();
     unmount();
 
     const invalidSchemaDraft = {
@@ -151,6 +151,40 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     );
 
     expect(screen.getByRole('alert')).toHaveTextContent(/tidak sesuai format yang disepakati/i);
+    expect(screen.getByRole('link', { name: /Lanjut ke Formulir Manual/i })).toBeInTheDocument();
+  });
+
+  it('menampilkan status proses loading dan pesan gagal 429/504 tanpa menghilangkan teks chat', async () => {
+    let rejectFn;
+    const mockExtractor = vi.fn(
+      () =>
+        new Promise((_, reject) => {
+          rejectFn = reject;
+        })
+    );
+
+    render(
+      <MemoryRouter>
+        <AiExtractPage onExtract={mockExtractor} />
+      </MemoryRouter>
+    );
+
+    const textarea = screen.getByLabelText(/Teks Percakapan WhatsApp/i);
+    const originalText = textarea.value;
+    fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
+
+    // Loading state
+    expect(screen.getByRole('button', { name: /Sedang mengurai/i })).toBeDisabled();
+    expect(screen.getByText(/Sedang mengurai teks chat dengan AI/i)).toBeInTheDocument();
+
+    // Simulate 504 Timeout
+    rejectFn({ response: { status: 504 } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/Waktu proses AI habis/i);
+    });
+    expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue(originalText);
+    expect(screen.getByRole('button', { name: /Coba Lagi/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Lanjut ke Formulir Manual/i })).toBeInTheDocument();
   });
 });

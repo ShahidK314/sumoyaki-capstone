@@ -236,6 +236,49 @@ export function clearPersistedQuickInput() {
   }
 }
 
+export function mapAiExtractError(error) {
+  const status = error?.response?.status || error?.status || 0;
+  const code = error?.response?.data?.error?.code || error?.code || '';
+
+  if (status === 429 || code === 'QUOTA_EXCEEDED' || code === 'RATE_LIMITED') {
+    return {
+      title: 'Kuota layanan AI sedang penuh',
+      message:
+        'Batas permintaan layanan AI sedang tercapai. Tunggu beberapa saat untuk mencoba lagi atau lanjutkan dengan formulir manual.',
+      code: 'QUOTA_EXCEEDED',
+    };
+  }
+
+  if (status === 504 || code === 'TIMEOUT' || code === 'ECONNABORTED') {
+    return {
+      title: 'Waktu proses AI habis (Timeout)',
+      message:
+        'Layanan AI terlalu lama merespons. Anda dapat mencoba ulang atau melanjutkan lewat formulir manual tanpa kehilangan teks.',
+      code: 'TIMEOUT',
+    };
+  }
+
+  if (status === 502 || status === 503 || code === 'AI_UNAVAILABLE') {
+    return {
+      title: 'Layanan AI sedang tidak tersedia',
+      message:
+        'Layanan ekstraksi AI sedang mengalami gangguan sementara. Gunakan formulir manual agar pencatatan pesanan tidak tertunda.',
+      code: 'AI_UNAVAILABLE',
+    };
+  }
+
+  return {
+    title: 'Gagal mengurai teks chat',
+    message:
+      'Terjadi kendala saat memproses teks percakapan. Silakan coba lagi atau lanjutkan lewat formulir manual.',
+    code: 'EXTRACTION_FAILED',
+  };
+}
+
+export async function extractChatDraftMock(rawText) {
+  return simulateExtractChat(rawText);
+}
+
 export function simulateExtractChat(rawText) {
   const text = String(rawText || '').trim();
   const uncertainFields = [];

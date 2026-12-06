@@ -7,13 +7,18 @@ import {
   MAX_CHAT_LENGTH,
   MOCK_CHAT_PRESETS,
   clearPersistedQuickInput,
+  extractChatDraftMock,
   loadPersistedQuickInput,
+  mapAiExtractError,
   savePersistedQuickInput,
   simulateExtractChat,
   validateQuickChatText,
 } from '../utils/mockAiExtractService';
 
-export default function AiExtractPage({ initialDraftResult = null }) {
+export default function AiExtractPage({
+  initialDraftResult = null,
+  onExtract = extractChatDraftMock,
+}) {
   const initialPersisted = loadPersistedQuickInput();
   const [rawText, setRawText] = useState(
     () => initialPersisted?.rawText ?? MOCK_CHAT_PRESETS[0].text
@@ -26,6 +31,8 @@ export default function AiExtractPage({ initialDraftResult = null }) {
       simulateExtractChat(MOCK_CHAT_PRESETS[0].text)
   );
   const [activeStep, setActiveStep] = useState(() => initialPersisted?.activeStep || 'paste');
+  const [processStatus, setProcessStatus] = useState('idle');
+  const [extractError, setExtractError] = useState(null);
 
   useEffect(() => {
     savePersistedQuickInput({ rawText, draftResult, activeStep });
@@ -34,6 +41,7 @@ export default function AiExtractPage({ initialDraftResult = null }) {
   const handleSelectPreset = (presetText) => {
     setRawText(presetText);
     setTextError('');
+    setExtractError(null);
   };
 
   const handleTextChange = (e) => {
@@ -44,18 +52,32 @@ export default function AiExtractPage({ initialDraftResult = null }) {
     }
   };
 
-  const handleExtract = (e) => {
-    e.preventDefault();
+  const runExtraction = async () => {
     const error = validateQuickChatText(rawText);
     if (error) {
       setTextError(error);
       return;
     }
     setTextError('');
-    const result = simulateExtractChat(rawText);
-    setDraftResult(result);
-    setActiveStep('review');
+    setExtractError(null);
+    setProcessStatus('loading');
+    try {
+      const result = await onExtract(rawText);
+      setDraftResult(result);
+      setProcessStatus('success');
+      setActiveStep('review');
+    } catch (err) {
+      setExtractError(mapAiExtractError(err));
+      setProcessStatus('error');
+    }
   };
+
+  const handleExtract = (e) => {
+    e.preventDefault();
+    runExtraction();
+  };
+
+  const isExtracting = processStatus === 'loading';
 
   return (
     <AdminShell
@@ -151,10 +173,11 @@ export default function AiExtractPage({ initialDraftResult = null }) {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="submit"
-                className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white font-bold text-[14px] transition-colors cursor-pointer"
+                disabled={isExtracting}
+                className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:bg-[#C97B72] disabled:cursor-not-allowed text-white font-bold text-[14px] transition-colors cursor-pointer"
               >
                 <Icon name="spark" size={18} />
-                Ekstrak dengan AI
+                {isExtracting ? 'Sedang mengurai...' : 'Ekstrak dengan AI'}
               </button>
               <Link
                 to="/admin/orders/new"
@@ -214,6 +237,47 @@ export default function AiExtractPage({ initialDraftResult = null }) {
                 Teks Chat Asli Tersimpan
               </p>
               <p className="text-[13px] text-[#2B1A10] whitespace-pre-wrap break-words">{rawText}</p>
+            </div>
+          )}
+
+          {isExtracting && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-xl bg-[#FFF8E1] border border-[#F4B63F] p-4 flex items-center gap-3 text-[13px] font-semibold text-[#7A4E00]"
+            >
+              <Icon name="spark" size={18} />
+              <span>Sedang mengurai teks chat dengan AI... Mohon tunggu sebentar.</span>
+            </div>
+          )}
+
+          {extractError && !isExtracting && (
+            <div
+              role="alert"
+              className="rounded-xl bg-[#FDE7E4] border border-[#F5B7B1] p-4 space-y-3 text-[#8A1C13]"
+            >
+              <div className="flex items-center gap-2 font-bold text-[14px]">
+                <Icon name="alert" size={18} />
+                <span>{extractError.title}</span>
+              </div>
+              <p className="text-[13px]">{extractError.message}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={runExtraction}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#B42318] text-[#B42318] text-[12px] font-bold hover:bg-[#FFF5F4] cursor-pointer"
+                >
+                  Coba Lagi
+                </button>
+                <Link
+                  to="/admin/orders/new"
+                  state={{ initialDraft: { raw_text: rawText } }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#AE3024] text-white text-[12px] font-bold hover:bg-[#8F241A]"
+                >
+                  <Icon name="edit" size={14} />
+                  Lanjut ke Formulir Manual
+                </Link>
+              </div>
             </div>
           )}
 
