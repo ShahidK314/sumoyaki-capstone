@@ -86,6 +86,23 @@ export function findForbiddenAiDomainKey(obj) {
   return null;
 }
 
+export const updateDraftBodySchema = Joi.object({
+  customer_name: Joi.string().trim().allow(null, '').max(120).optional(),
+  customer_whatsapp: Joi.string().trim().allow(null, '').max(32).optional(),
+  fulfillment_date: Joi.string()
+    .pattern(/^\d{4}-\d{2}-\d{2}$/)
+    .allow(null)
+    .optional(),
+  notes: Joi.string().allow('').max(1000).optional(),
+  items: Joi.array().items(aiExtractedItemSchema).optional(),
+})
+  .min(1)
+  .unknown(false)
+  .messages({
+    'object.min': 'Minimal satu field koreksi draft harus dikirim.',
+    'object.unknown': 'Field tidak diizinkan pada koreksi draft.',
+  });
+
 export function validateAiServiceResponse(payload) {
   const forbiddenKey = findForbiddenAiDomainKey(payload);
   if (forbiddenKey) {

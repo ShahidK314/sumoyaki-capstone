@@ -1,9 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import { loadEnv } from '../config/env.js';
-import { normalizeExtractionAndUncertainty } from '../utils/extractionUncertainty.js';
+import {
+  normalizeExtractionAndUncertainty,
+  recomputeDraftUncertaintyAfterEdit,
+} from '../utils/extractionUncertainty.js';
 import { createSafeLogger } from '../utils/piiRedaction.js';
 import { validateAiServiceResponse } from '../validators/aiValidator.js';
 import { buildDraftPersistenceData } from './aiDraftRetentionService.js';
+
+export class AiDraftNotFoundError extends Error {
+  constructor(message = 'Draft AI tidak ditemukan.') {
+    super(message);
+    this.name = 'AiDraftNotFoundError';
+    this.statusCode = 404;
+    this.code = 'DRAFT_NOT_FOUND';
+  }
+}
+
+export class AiDraftStateError extends Error {
+  constructor(message = 'Draft AI sudah dikonfirmasi atau dibuang dan tidak dapat diubah.') {
+    super(message);
+    this.name = 'AiDraftStateError';
+    this.statusCode = 409;
+    this.code = 'DRAFT_NOT_EDITABLE';
+  }
+}
 
 export class AiExtractionError extends Error {
   constructor(statusCode, code, message, { fallbackToManual = true } = {}) {
@@ -186,5 +207,84 @@ export async function createAiExtractionDraft({
     model_info: aiResult.model_info,
     latency_ms: aiResult.latency_ms ?? null,
     raw_text_retention_until: savedDraft.raw_text_retention_until,
+  };
+}
+
+/**
+ * Save Admin corrections on a PENDING AI draft without creating an Order.
+ */
+export async function updateAiDraft(db, draftId, body) {
+  if (!db?.aiExtractionDraft?.findUnique || !db?.aiExtractionDraft?.update) {
+    throw new Error('Database client tidak mendukung pembaruan aiExtractionDraft.');
+  }
+
+  const existing = await db.aiExtractionDraft.findUnique({ where: { id: draftId } });
+  if (!existing) {
+    throw new AiDraftNotFoundError();
+  }
+
+  if (existing.status !== 'PENDING') {
+    throw new AiDraftStateError();
+  }
+
+  const prevData = existing.extracted_data || {};
+  const nextItems = Array.isArray(body.items)
+    ? body.items.map((item) => ({
+        ...item,
+        qty_pcs: Number(item.box_quantity) * Number(item.pieces_per_box),
+      }))
+    : Array.isArray(prevData.items)
+      ? prevData.items
+      : [];
+
+  const updatedExtraction = {
+    customer_name:
+      body.customer_name !== undefined
+        ? body.customer_name && body.customer_name.trim()
+          ? body.customer_name.trim()
+          : null
+        : (prevData.customer_name ?? null),
+    customer_whatsapp:
+      body.customer_whatsapp !== undefined
+        ? body.customer_whatsapp && body.customer_whatsapp.trim()
+          ? body.customer_whatsapp.trim()
+          : null
+        : (prevData.customer_whatsapp ?? null),
+    fulfillment_date:
+      body.fulfillment_date !== undefined ? body.fulfillment_date : (prevData.fulfillment_date ?? null),
+    notes: body.notes !== undefined ? body.notes : (prevData.notes ?? ''),
+    items: nextItems,
+  };
+
+  const prevUncertain = Array.isArray(existing.uncertain_fields) ? existing.uncertain_fields : [];
+  const { uncertain_fields, missing_fields } = recomputeDraftUncertaintyAfterEdit({
+    extraction: updatedExtraction,
+    previousUncertainFields: prevUncertain,
+  });
+
+  const existingMeta =
+    existing.extraction_meta && typeof existing.extraction_meta === 'object'
+      ? existing.extraction_meta
+      : {};
+
+  const updated = await db.aiExtractionDraft.update({
+    where: { id: draftId },
+    data: {
+      extracted_data: updatedExtraction,
+      uncertain_fields,
+      extraction_meta: {
+        ...existingMeta,
+        missing_fields,
+      },
+    },
+  });
+
+  return {
+    draft_id: updated.id,
+    status: updated.status,
+    extraction: updatedExtraction,
+    uncertain_fields,
+    missing_fields,
+    updated_at: updated.updated_at || null,
   };
 }

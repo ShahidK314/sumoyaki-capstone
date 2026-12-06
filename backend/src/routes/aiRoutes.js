@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { validateRequest } from '../validators/orderValidator.js';
-import { extractionRequestBodySchema } from '../validators/aiValidator.js';
-import { createAiExtractionDraft } from '../services/aiExtractionService.js';
+import {
+  extractionRequestBodySchema,
+  updateDraftBodySchema,
+} from '../validators/aiValidator.js';
+import { createAiExtractionDraft, updateAiDraft } from '../services/aiExtractionService.js';
 
 export function createAiRouter({
   db,
@@ -41,6 +44,21 @@ export function createAiRouter({
           fetchImpl,
         });
         return res.status(201).json({ data: result });
+      } catch (err) {
+        return next(err);
+      }
+    }
+  );
+
+  // API-13 — PATCH /api/v1/ai/drafts/:draftId (save Admin corrections on draft without creating order)
+  router.patch(
+    '/drafts/:draftId',
+    authGuard,
+    validateRequest({ body: updateDraftBodySchema }),
+    async (req, res, next) => {
+      try {
+        const result = await updateAiDraft(db, req.params.draftId, req.body);
+        return res.status(200).json({ data: result });
       } catch (err) {
         return next(err);
       }
