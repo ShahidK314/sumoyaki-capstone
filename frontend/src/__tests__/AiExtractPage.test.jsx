@@ -50,4 +50,35 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(octopusBadge).toHaveStyle({ color: '#1E3A8A', backgroundColor: '#E8EEF7' });
     expect(screen.getByText(/Jam tidak disimpan; hanya tanggal yang dicatat/i)).toBeInTheDocument();
   });
+
+  it('menolak teks kosong, terlalu singkat/simbol saja, dan melebihi 2000 karakter dengan pesan jelas', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    const textarea = screen.getByLabelText(/Teks Percakapan WhatsApp/i);
+    const submitBtn = screen.getByRole('button', { name: /Ekstrak dengan AI/i });
+
+    // Empty / whitespace
+    fireEvent.change(textarea, { target: { value: '   \n  ' } });
+    fireEvent.click(submitBtn);
+    expect(screen.getByRole('alert')).toHaveTextContent(/wajib ditempel/i);
+    expect(textarea).toHaveAttribute('aria-invalid', 'true');
+
+    // Too short / symbols only
+    fireEvent.change(textarea, { target: { value: 'hai' } });
+    fireEvent.click(submitBtn);
+    expect(screen.getByRole('alert')).toHaveTextContent(/terlalu singkat/i);
+
+    fireEvent.change(textarea, { target: { value: '!!! ??? --- ===' } });
+    fireEvent.click(submitBtn);
+    expect(screen.getByRole('alert')).toHaveTextContent(/terlalu singkat/i);
+
+    // Over 2000 characters
+    fireEvent.change(textarea, { target: { value: 'a'.repeat(2001) } });
+    fireEvent.click(submitBtn);
+    expect(screen.getByRole('alert')).toHaveTextContent(/maksimal 2000 karakter/i);
+  });
 });

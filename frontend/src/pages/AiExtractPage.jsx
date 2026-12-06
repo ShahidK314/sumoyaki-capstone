@@ -3,21 +3,39 @@ import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
 import { PRODUCTS, TOPPING_OPTIONS } from '../constants/orderDomain';
-import { MOCK_CHAT_PRESETS, simulateExtractChat } from '../utils/mockAiExtractService';
-
-const MAX_CHAT_LENGTH = 2000;
+import {
+  MAX_CHAT_LENGTH,
+  MOCK_CHAT_PRESETS,
+  simulateExtractChat,
+  validateQuickChatText,
+} from '../utils/mockAiExtractService';
 
 export default function AiExtractPage() {
   const [rawText, setRawText] = useState(MOCK_CHAT_PRESETS[0].text);
+  const [textError, setTextError] = useState('');
   const [draftResult, setDraftResult] = useState(() => simulateExtractChat(MOCK_CHAT_PRESETS[0].text));
 
   const handleSelectPreset = (presetText) => {
     setRawText(presetText);
+    setTextError('');
+  };
+
+  const handleTextChange = (e) => {
+    const nextVal = e.target.value;
+    setRawText(nextVal);
+    if (textError) {
+      setTextError(validateQuickChatText(nextVal));
+    }
   };
 
   const handleExtract = (e) => {
     e.preventDefault();
-    if (!rawText.trim()) return;
+    const error = validateQuickChatText(rawText);
+    if (error) {
+      setTextError(error);
+      return;
+    }
+    setTextError('');
     const result = simulateExtractChat(rawText);
     setDraftResult(result);
   };
@@ -79,19 +97,36 @@ export default function AiExtractPage() {
               <textarea
                 id="chat-raw-text"
                 rows={6}
-                maxLength={MAX_CHAT_LENGTH}
                 value={rawText}
-                onChange={(e) => setRawText(e.target.value)}
+                onChange={handleTextChange}
+                aria-invalid={Boolean(textError)}
+                aria-describedby={textError ? 'chat-raw-text-error' : undefined}
                 placeholder="Tempel chat pesanan WhatsApp di sini..."
-                className="w-full rounded-xl border border-[#D8C3AE] bg-white px-3.5 py-3 text-[14px] text-[#2B1A10] placeholder:text-[#9A8472] focus:outline-none focus:ring-2 focus:ring-[#AE3024]/30 focus:border-[#AE3024]"
+                className={`w-full rounded-xl border bg-white px-3.5 py-3 text-[14px] text-[#2B1A10] placeholder:text-[#9A8472] focus:outline-none focus:ring-2 ${
+                  textError
+                    ? 'border-[#B42318] focus:ring-[#B42318]/25 focus:border-[#B42318]'
+                    : 'border-[#D8C3AE] focus:ring-[#AE3024]/30 focus:border-[#AE3024]'
+                }`}
               />
+              {textError && (
+                <p
+                  id="chat-raw-text-error"
+                  role="alert"
+                  className="text-[12px] font-semibold text-[#B42318]"
+                >
+                  {textError}
+                </p>
+              )}
               <div className="flex items-center justify-between text-[12px] text-[#6F5A4A]">
-                <span>
+                <span className={rawText.length > MAX_CHAT_LENGTH ? 'text-[#B42318] font-bold' : ''}>
                   {rawText.length} / {MAX_CHAT_LENGTH} karakter
                 </span>
                 <button
                   type="button"
-                  onClick={() => setRawText('')}
+                  onClick={() => {
+                    setRawText('');
+                    setTextError('');
+                  }}
                   className="text-[#AE3024] font-semibold hover:underline cursor-pointer"
                 >
                   Bersihkan teks
@@ -102,8 +137,7 @@ export default function AiExtractPage() {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="submit"
-                disabled={!rawText.trim()}
-                className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:bg-[#D8C3AE] disabled:cursor-not-allowed text-white font-bold text-[14px] transition-colors cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 min-h-[46px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white font-bold text-[14px] transition-colors cursor-pointer"
               >
                 <Icon name="spark" size={18} />
                 Ekstrak dengan AI

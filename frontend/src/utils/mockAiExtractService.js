@@ -1,6 +1,30 @@
 import { computeQtyPcs } from '../constants/orderDomain';
 import { getJakartaTodayIso } from './dateUtils';
 
+export const MAX_CHAT_LENGTH = 2000;
+export const MIN_CHAT_MEANINGFUL_CHARS = 10;
+
+export function validateQuickChatText(rawText) {
+  const raw = typeof rawText === 'string' ? rawText : '';
+  const trimmed = raw.trim();
+
+  if (!trimmed) {
+    return 'Teks percakapan WhatsApp wajib ditempel sebelum diproses.';
+  }
+
+  if (raw.length > MAX_CHAT_LENGTH) {
+    return `Teks percakapan maksimal ${MAX_CHAT_LENGTH} karakter.`;
+  }
+
+  const compact = trimmed.replace(/\s+/g, '');
+  const hasAlphanumeric = /[a-zA-Z0-9]/.test(trimmed);
+  if (compact.length < MIN_CHAT_MEANINGFUL_CHARS || !hasAlphanumeric) {
+    return 'Teks terlalu singkat atau tidak memuat informasi pesanan yang dapat dibaca.';
+  }
+
+  return '';
+}
+
 export const MOCK_CHAT_PRESETS = [
   {
     id: 'preset-rina',
