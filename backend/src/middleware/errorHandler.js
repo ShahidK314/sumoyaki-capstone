@@ -1,4 +1,4 @@
-import { redactSecrets } from '../config/env.js';
+import { redactPii } from '../utils/piiRedaction.js';
 
 export function errorHandler(err, _req, res, _next) {
   const statusCode = err?.statusCode || 500;
@@ -8,7 +8,7 @@ export function errorHandler(err, _req, res, _next) {
   const isSafeClientError = statusCode >= 400 && statusCode < 500;
   const safeMessage =
     isSafeClientError || statusCode === 503
-      ? redactSecrets(err.message || 'Permintaan tidak dapat diproses.')
+      ? redactPii(err.message || 'Permintaan tidak dapat diproses.')
       : 'Terjadi kesalahan internal pada server. Silakan coba beberapa saat lagi.';
 
   const body = {
