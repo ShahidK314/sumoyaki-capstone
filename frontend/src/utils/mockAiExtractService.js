@@ -1,8 +1,76 @@
-import { computeQtyPcs } from '../constants/orderDomain';
+import { ALLOWED_TOPPING_KEYS, PRODUCTS, computeQtyPcs } from '../constants/orderDomain';
 import { getJakartaTodayIso } from './dateUtils';
 
 export const MAX_CHAT_LENGTH = 2000;
 export const MIN_CHAT_MEANINGFUL_CHARS = 10;
+
+const FORBIDDEN_EXTRACTION_KEYS = [
+  'price_per_box',
+  'total_price',
+  'topping_mode',
+  'topping_type',
+  'topping_components',
+  'order_item_toppings',
+];
+
+export function validateExtractionSchema(draftResult) {
+  if (!draftResult || typeof draftResult !== 'object' || !draftResult.extraction || typeof draftResult.extraction !== 'object') {
+    return {
+      valid: false,
+      reason: 'Struktur hasil uraian AI tidak sesuai format yang disepakati.',
+    };
+  }
+
+  const { extraction } = draftResult;
+  for (const key of FORBIDDEN_EXTRACTION_KEYS) {
+    if (key in extraction) {
+      return {
+        valid: false,
+        reason: `Hasil uraian memuat field di luar skema (${key}).`,
+      };
+    }
+  }
+
+  if (!Array.isArray(extraction.items)) {
+    return {
+      valid: false,
+      reason: 'Daftar item pada hasil uraian tidak valid.',
+    };
+  }
+
+  for (const item of extraction.items) {
+    if (!item || typeof item !== 'object') {
+      return { valid: false, reason: 'Format baris item pada hasil uraian tidak valid.' };
+    }
+    for (const key of FORBIDDEN_EXTRACTION_KEYS) {
+      if (key in item) {
+        return {
+          valid: false,
+          reason: `Item memuat field di luar skema (${key}).`,
+        };
+      }
+    }
+    const productMeta = PRODUCTS[item.product_type];
+    if (!productMeta) {
+      return { valid: false, reason: 'Produk pada hasil uraian tidak dikenali.' };
+    }
+    if (!productMeta.allowedPiecesPerBox.includes(Number(item.pieces_per_box))) {
+      return { valid: false, reason: 'Ukuran isi per box tidak sesuai aturan produk.' };
+    }
+    if (!Number.isInteger(Number(item.box_quantity)) || Number(item.box_quantity) <= 0) {
+      return { valid: false, reason: 'Jumlah box pada hasil uraian tidak valid.' };
+    }
+    if (
+      item.topping_option !== null &&
+      item.topping_option !== undefined &&
+      !ALLOWED_TOPPING_KEYS.includes(item.topping_option)
+    ) {
+      return { valid: false, reason: 'Pilihan topping pada hasil uraian di luar enum yang disepakati.' };
+    }
+  }
+
+  return { valid: true, reason: '' };
+}
 
 export function validateQuickChatText(rawText) {
   const raw = typeof rawText === 'string' ? rawText : '';

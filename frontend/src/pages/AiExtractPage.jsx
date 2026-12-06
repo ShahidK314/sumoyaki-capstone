@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
-import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
-import { PRODUCTS, TOPPING_OPTIONS } from '../constants/orderDomain';
+import AiDraftResultPanel from '../components/orders/AiDraftResultPanel';
+import { Icon } from '../components/icons/SumoyakiIcons';
 import {
   MAX_CHAT_LENGTH,
   MOCK_CHAT_PRESETS,
@@ -13,14 +13,17 @@ import {
   validateQuickChatText,
 } from '../utils/mockAiExtractService';
 
-export default function AiExtractPage() {
+export default function AiExtractPage({ initialDraftResult = null }) {
   const initialPersisted = loadPersistedQuickInput();
   const [rawText, setRawText] = useState(
     () => initialPersisted?.rawText ?? MOCK_CHAT_PRESETS[0].text
   );
   const [textError, setTextError] = useState('');
   const [draftResult, setDraftResult] = useState(
-    () => initialPersisted?.draftResult ?? simulateExtractChat(MOCK_CHAT_PRESETS[0].text)
+    () =>
+      initialDraftResult ??
+      initialPersisted?.draftResult ??
+      simulateExtractChat(MOCK_CHAT_PRESETS[0].text)
   );
   const [activeStep, setActiveStep] = useState(() => initialPersisted?.activeStep || 'paste');
 
@@ -53,10 +56,6 @@ export default function AiExtractPage() {
     setDraftResult(result);
     setActiveStep('review');
   };
-
-  const extraction = draftResult?.extraction;
-  const uncertainFields = draftResult?.uncertain_fields || [];
-  const warnings = draftResult?.warnings || [];
 
   return (
     <AdminShell
@@ -218,163 +217,7 @@ export default function AiExtractPage() {
             </div>
           )}
 
-          {!extraction ? (
-            <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-6 text-center text-[14px] text-[#6F5A4A]">
-              Tempel teks chat WhatsApp lalu tekan <strong>Ekstrak dengan AI</strong> untuk melihat draf pesanan.
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {uncertainFields.length > 0 && (
-                <div
-                  role="status"
-                  className="rounded-xl bg-[#FFF8E1] border border-[#F4B63F] p-4 space-y-2.5"
-                >
-                  <div className="flex items-center gap-2 text-[#7A4E00] font-bold text-[14px]">
-                    <Icon name="alert" size={18} />
-                    <span>{uncertainFields.length} field perlu Anda periksa</span>
-                  </div>
-                  <p className="text-[12px] text-[#7A4E00]">
-                    Sistem tidak menebak informasi yang tidak jelas di chat. Periksa bagian bertanda kuning sebelum menyimpan.
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {uncertainFields.map((field) => (
-                      <span
-                        key={field}
-                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white border border-[#F4B63F] text-[11px] font-bold text-[#7A4E00]"
-                      >
-                        <Icon name="alert" size={12} />
-                        {field}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Customer & Date Summary */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
-                    Nama Pelanggan
-                  </p>
-                  <p className="mt-1 text-[14px] font-bold text-[#2B1A10]">
-                    {extraction.customer_name || (
-                      <span className="text-[#7A4E00] italic">Belum terdeteksi</span>
-                    )}
-                  </p>
-                </div>
-
-                <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
-                    Nomor WhatsApp
-                  </p>
-                  <p className="mt-1 text-[14px] font-bold text-[#2B1A10] inline-flex items-center gap-1.5">
-                    <Icon name="wa" size={15} />
-                    {extraction.customer_whatsapp || (
-                      <span className="text-[#7A4E00] italic">Belum terdeteksi</span>
-                    )}
-                  </p>
-                </div>
-
-                <div
-                  className={`rounded-xl border p-3.5 ${
-                    uncertainFields.includes('fulfillment_date')
-                      ? 'bg-[#FFF8E1] border-[#F4B63F]'
-                      : 'bg-[#FBF4EA] border-[#E6D5C3]'
-                  }`}
-                >
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
-                    Tanggal Pemenuhan
-                  </p>
-                  <p className="mt-1 text-[14px] font-bold text-[#2B1A10] inline-flex items-center gap-1.5">
-                    <Icon name="cal" size={15} />
-                    {extraction.fulfillment_date || (
-                      <span className="text-[#7A4E00] italic">Perlu diisi manual</span>
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {warnings.length > 0 && (
-                <div className="space-y-1.5">
-                  {warnings.map((warn, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center gap-2 rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] px-3.5 py-2.5 text-[12px] text-[#6F5A4A]"
-                    >
-                      <Icon name="clock" size={15} />
-                      <span>{warn}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Detected Items */}
-              <div className="space-y-2.5">
-                <h3 className="text-[13px] font-bold uppercase tracking-wider text-[#6F5A4A]">
-                  Item Terdeteksi ({extraction.items.length})
-                </h3>
-
-                {extraction.items.length === 0 ? (
-                  <div className="rounded-xl bg-[#FFF8E1] border border-[#F4B63F] p-4 text-[13px] text-[#7A4E00]">
-                    Belum ada item produk yang dikenali dari chat. Periksa kembali teks atau gunakan formulir manual.
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {extraction.items.map((item, idx) => {
-                      const productMeta = PRODUCTS[item.product_type];
-                      const toppingMeta = item.topping_option
-                        ? TOPPING_OPTIONS[item.topping_option]
-                        : null;
-                      const isToppingUncertain = !toppingMeta;
-
-                      return (
-                        <div
-                          key={`${item.product_type}-${idx}`}
-                          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 ${
-                            isToppingUncertain
-                              ? 'bg-[#FFF8E1] border-[#F4B63F]'
-                              : 'bg-white border-[#E6D5C3]'
-                          }`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <ProductGlyph productType={item.product_type} size={38} />
-                            <div>
-                              <p className="text-[14px] font-bold text-[#2B1A10]">
-                                {productMeta?.label || item.product_type} · {item.pieces_per_box} pcs ×{' '}
-                                {item.box_quantity} box
-                              </p>
-                              <p className="text-[12px] text-[#6F5A4A]">{item.qty_pcs} pcs</p>
-                            </div>
-                          </div>
-
-                          {toppingMeta ? (
-                            <span
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
-                              style={{
-                                backgroundColor: toppingMeta.bgColor,
-                                color: toppingMeta.textColor,
-                              }}
-                            >
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ backgroundColor: toppingMeta.dotColor }}
-                              />
-                              {toppingMeta.label}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#F4B63F] text-[11px] font-bold text-[#7A4E00]">
-                              <Icon name="alert" size={12} />
-                              Topping perlu dipilih
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
+          <AiDraftResultPanel draftResult={draftResult} rawText={rawText} />
         </section>
       </div>
     </AdminShell>

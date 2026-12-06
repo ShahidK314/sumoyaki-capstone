@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
+import AiExtractPage from '../pages/AiExtractPage';
 
 describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
   beforeEach(() => {
@@ -39,7 +40,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.getByText('2026-12-10')).toBeInTheDocument();
     expect(screen.getByText(/Takoyaki · 5 pcs × 3 box/i)).toBeInTheDocument();
     expect(screen.getByText('15 pcs')).toBeInTheDocument();
-    expect(screen.getByText('Campur')).toBeInTheDocument();
+    expect(screen.getAllByText('Campur').length).toBeGreaterThanOrEqual(1);
   });
 
   it('menampilkan warna badge Octopus #1E3A8A dan menandai penyebutan jam pada contoh default', () => {
@@ -112,5 +113,44 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
 
     fireEvent.click(screen.getAllByRole('link', { name: /Input Cepat Chat AI/i })[0]);
     expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue(customChat);
+  });
+
+  it('menampilkan total terstruktur draft dan menolak hasil uraian di luar skema yang disepakati', () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/admin/ai-extract']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByTestId('draft-items-totals')).toHaveTextContent('2 baris · 3 box · 21 pcs');
+
+    fireEvent.click(screen.getByRole('button', { name: /Contoh 2: Takoyaki Campur/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
+    expect(screen.getByText(/satu pilihan kategori utuh/i)).toBeInTheDocument();
+    unmount();
+
+    const invalidSchemaDraft = {
+      extraction: {
+        customer_name: 'Rina',
+        items: [
+          {
+            product_type: 'TAKOYAKI',
+            pieces_per_box: 10,
+            box_quantity: 1,
+            topping_option: 'CAMPUR',
+            topping_components: { octopus: 5, keju: 5 },
+          },
+        ],
+      },
+    };
+
+    render(
+      <MemoryRouter>
+        <AiExtractPage initialDraftResult={invalidSchemaDraft} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/tidak sesuai format yang disepakati/i);
+    expect(screen.getByRole('link', { name: /Lanjut ke Formulir Manual/i })).toBeInTheDocument();
   });
 });
