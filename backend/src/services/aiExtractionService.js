@@ -372,3 +372,70 @@ export async function confirmAiDraft(db, draftId, { body = {}, adminId = null } 
     order: createdOrder,
   };
 }
+
+/**
+ * Check Internal AI Service availability (GEN-02) for Admin UI status indicator & manual fallback.
+ */
+export async function getAiServiceStatus({
+  envConfig = null,
+  fetchImpl = globalThis.fetch,
+  logger = createSafeLogger(),
+} = {}) {
+  const config = envConfig || loadEnv();
+  const baseUrl = config.aiService.url.replace(/\/+$/, '');
+  const timeoutMs = Math.min(config.aiService.timeoutMs, 5000);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const checkedAt = new Date().toISOString();
+
+  try {
+    const response = await fetchImpl(`${baseUrl}/internal/v1/health`, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      logger.warn('ai_status_check_unhealthy', { status: response.status });
+      return {
+        available: false,
+        status: 'UNAVAILABLE',
+        gemini_configured: false,
+        model: null,
+        fallback_to_manual: true,
+        message: 'Layanan AI sedang mengalami gangguan. Gunakan formulir manual untuk mencatat pesanan.',
+        checked_at: checkedAt,
+      };
+    }
+
+    const payload = await response.json();
+    const healthData = payload?.data || {};
+    const geminiConfigured = Boolean(healthData.gemini_configured);
+    const isOk = healthData.status === 'ok' && geminiConfigured;
+
+    return {
+      available: isOk,
+      status: isOk ? 'AVAILABLE' : 'UNCONFIGURED',
+      gemini_configured: geminiConfigured,
+      model: healthData.model || null,
+      fallback_to_manual: !isOk,
+      message: isOk
+        ? 'Layanan AI siap digunakan.'
+        : 'Layanan AI belum dikonfigurasi penuh. Gunakan formulir manual untuk mencatat pesanan.',
+      checked_at: checkedAt,
+    };
+  } catch (err) {
+    const isTimeout = err?.name === 'AbortError' || err?.code === 'ABORT_ERR';
+    logger.warn('ai_status_check_failed', { reason: isTimeout ? 'timeout' : 'unreachable' });
+    return {
+      available: false,
+      status: isTimeout ? 'TIMEOUT' : 'UNAVAILABLE',
+      gemini_configured: false,
+      model: null,
+      fallback_to_manual: true,
+      message: 'Layanan AI tidak dapat dijangkau. Gunakan formulir manual untuk mencatat pesanan.',
+      checked_at: checkedAt,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

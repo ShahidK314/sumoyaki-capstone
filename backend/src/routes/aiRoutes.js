@@ -7,6 +7,7 @@ import {
 import {
   confirmAiDraft,
   createAiExtractionDraft,
+  getAiServiceStatus,
   updateAiDraft,
 } from '../services/aiExtractionService.js';
 
@@ -32,6 +33,16 @@ export function createAiRouter({
           }
           return next();
         };
+
+  // GET /api/v1/ai/status — check AI service availability for UI & manual fallback
+  router.get('/status', authGuard, async (_req, res, next) => {
+    try {
+      const result = await getAiServiceStatus({ envConfig, fetchImpl });
+      return res.status(200).json({ data: result });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   // API-11 — POST /api/v1/ai/extractions
   router.post(
