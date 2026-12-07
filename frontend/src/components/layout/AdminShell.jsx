@@ -88,19 +88,23 @@ export default function AdminShell({ title, subtitle, children }) {
       </aside>
 
       {/* Mobile Topbar */}
-      <header className="xl:hidden flex items-center justify-between h-16 px-4 bg-[#AE3024] border-b border-[#8F241A]">
-        <LogoLockup size={32} textClass="text-[#F9CB4B] text-[18px]" />
-        <div className="flex items-center gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#8F241A] border border-[#F9CB4B] px-3 py-1 text-[#F9CB4B]">
-            <span className="text-[12px] font-bold">AD</span>
-            <span className="text-[12px] font-semibold">{admin?.name || 'Admin'}</span>
+      <header className="xl:hidden flex items-center justify-between gap-2 h-16 px-3 sm:px-4 bg-[#AE3024] border-b border-[#8F241A]">
+        <div className="min-w-0 shrink-0">
+          <LogoLockup size={32} textClass="text-[#F9CB4B] text-[18px]" />
+        </div>
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#8F241A] border border-[#F9CB4B] px-2.5 py-1 text-[#F9CB4B] min-w-0">
+            <span className="text-[12px] font-bold shrink-0">AD</span>
+            <span className="text-[12px] font-semibold truncate max-w-[96px] sm:max-w-[160px]">
+              {admin?.name || 'Admin'}
+            </span>
           </div>
           <button
             type="button"
             onClick={handleLogout}
             disabled={isLoggingOut}
             aria-label="Keluar Akun"
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[12px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[12px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
           >
             <Icon name="logout" size={15} />
             <span>{isLoggingOut ? 'Keluar...' : 'Keluar'}</span>
@@ -150,7 +154,7 @@ export default function AdminShell({ title, subtitle, children }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Bawah Mobile"
-        className="xl:hidden fixed bottom-0 inset-x-0 h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-1.5 flex items-center justify-around z-20"
+        className="xl:hidden fixed bottom-0 inset-x-0 h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-1 flex items-center justify-between gap-0.5 z-20"
       >
         {NAV_ITEMS.map((item) => (
           <NavLink
@@ -158,13 +162,15 @@ export default function AdminShell({ title, subtitle, children }) {
             to={item.to}
             end={Boolean(item.end)}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 min-h-[48px] px-2 rounded-xl transition-colors ${
+              `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 min-h-[48px] px-1 rounded-xl transition-colors ${
                 isActive ? 'text-[#F9CB4B] font-bold bg-[#8F241A]/70' : 'text-[#FFE9D9] font-semibold'
               }`
             }
           >
             <Icon name={item.icon} size={18} />
-            <span className="text-[11px] leading-none">{item.shortLabel || item.label}</span>
+            <span className="text-[11px] leading-none truncate max-w-full">
+              {item.shortLabel || item.label}
+            </span>
           </NavLink>
         ))}
       </nav>

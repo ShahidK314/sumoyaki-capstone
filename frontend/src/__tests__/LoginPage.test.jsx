@@ -107,4 +107,39 @@ describe('Halaman Login Admin dengan Validasi', () => {
     expect(screen.queryByLabelText(/Kode Pesanan/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Nomor WhatsApp/i)).not.toBeInTheDocument();
   });
+
+  it('menampilkan pemberitahuan saat diarahkan dari rute Admin serta pesan ramah saat timeout atau gangguan server', async () => {
+    const onLogin = vi
+      .fn()
+      .mockRejectedValueOnce({ normalized: { status: 504, code: 'REQUEST_TIMEOUT' } })
+      .mockRejectedValueOnce({ normalized: { status: 500, code: 'INTERNAL_ERROR' } });
+
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { from: '/admin/orders' } }]}>
+        <LoginPage onLogin={onLogin} />
+      </MemoryRouter>
+    );
+
+    expect(
+      screen.getByText(/Silakan login sebagai Admin untuk mengakses halaman tersebut/i)
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Email Admin/i), {
+      target: { value: 'admin@sumoyaki.id' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Kata Sandi$/i), {
+      target: { value: 'rahasia123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Masuk ke Area Admin/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Waktu tunggu permintaan habis/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Masuk ke Area Admin/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Server sedang mengalami gangguan sementara/i)).toBeInTheDocument();
+    });
+  });
 });

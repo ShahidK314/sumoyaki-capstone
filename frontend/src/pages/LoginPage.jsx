@@ -39,8 +39,14 @@ function mapLoginErrorMessage(error) {
   if (status === 400 || status === 422 || code === 'VALIDATION_ERROR' || code === 'BAD_REQUEST') {
     return 'Data login belum valid. Pastikan email dan kata sandi terisi dengan benar.';
   }
+  if (status === 504 || code === 'REQUEST_TIMEOUT') {
+    return 'Waktu tunggu permintaan habis. Silakan periksa koneksi Anda dan coba lagi.';
+  }
   if (code === 'NETWORK_ERROR') {
     return 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.';
+  }
+  if (status >= 500) {
+    return 'Server sedang mengalami gangguan sementara. Silakan coba beberapa saat lagi.';
   }
   return 'Tidak dapat memproses login saat ini. Silakan coba beberapa saat lagi.';
 }
@@ -116,6 +122,16 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
             Masuk dengan akun Admin untuk mengelola pesanan, input cepat chat AI, dan dashboard analisis.
           </p>
         </div>
+
+        {!submitError && location.state?.from && (
+          <div
+            role="status"
+            className="rounded-xl bg-[#FFF6EC] border border-[#EADCCB] px-4 py-3 text-[13px] text-[#6F5A4A] flex items-start gap-2.5"
+          >
+            <Icon name="lock" size={18} className="shrink-0 mt-0.5 text-[#8F241A]" />
+            <span>Silakan login sebagai Admin untuk mengakses halaman tersebut.</span>
+          </div>
+        )}
 
         {submitError && (
           <div
@@ -214,7 +230,7 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
           </p>
           <Link
             to="/lacak"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#FFF6EC] border border-[#EADCCB] text-[#2B1A10] text-[13px] font-bold hover:bg-[#FFE9D9] hover:border-[#D9C6B0] transition-colors shrink-0"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#FFF6EC] border border-[#EADCCB] text-[#2B1A10] text-[13px] font-bold hover:bg-[#FFE9D9] hover:border-[#D9C6B0] transition-colors shrink-0"
           >
             <Icon name="user" size={16} />
             <span>Masuk sebagai Pelanggan</span>
