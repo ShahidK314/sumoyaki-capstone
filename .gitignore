@@ -16,3 +16,5 @@ data-science/output/*.csv
 design/references/*
 .bikinpakeai/pending.json
 .bikinpakeai/summaries.json
+playwright-report/
+test-results/

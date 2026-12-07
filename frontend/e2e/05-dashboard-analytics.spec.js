@@ -1,0 +1,80 @@
+import { test, expect } from '@playwright/test';
+import {
+  assertNoHorizontalOverflow,
+  mockAdminAuth,
+  mockDashboardApi,
+} from './helpers/mockApi';
+
+test.describe('05 - Dashboard & Analisis Permintaan (/admin)', () => {
+  test('TS-26, TS-18, TS-19, TS-20: Konsistensi KPI, Tren Mingguan 2 kolom, Filter hanya Bulan/Tahun + Reset, dan pengecualian DIBATALKAN', async ({ page }) => {
+    const requestedParams = [];
+    await mockAdminAuth(page, { initiallyAuthenticated: true });
+    await mockDashboardApi(page, {
+      onRequest: (endpoint, params) => {
+        requestedParams.push({ endpoint, ...params });
+      },
+    });
+
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+
+    const grid = page.getByTestId('dashboard-bento-grid');
+    await expect(grid).toBeVisible();
+
+    // TS-18: Filter Dashboard HANYA Bulan, Tahun, dan Reset (dilarang ada dropdown Produk/Topping)
+    const filterSection = page.getByRole('region', { name: /Filter Dashboard/i });
+    await expect(filterSection.locator('select')).toHaveCount(2);
+    await expect(filterSection.getByLabel(/Filter Bulan/i)).toBeVisible();
+    await expect(filterSection.getByLabel(/Filter Tahun/i)).toBeVisible();
+    await expect(filterSection.getByRole('button', { name: 'Reset' })).toBeVisible();
+    await expect(filterSection.getByLabel(/Produk|Topping/i)).toHaveCount(0);
+
+    // TS-20: Pesanan DIBATALKAN (12) dikecualikan dari total_orders (120 = 35+85), tetapi tetap dihitung pada Status Pembayaran (92+40 = 132)
+    await expect(
+      page.getByText(/Pesanan Dibatalkan tidak dihitung dalam metrik permintaan/i)
+    ).toBeVisible();
+    await expect(grid).toContainText('120');
+    const paymentCard = page.getByRole('article', { name: /Status Pembayaran/i });
+    await expect(paymentCard).toContainText('132');
+    await expect(paymentCard).toContainText('92');
+    await expect(paymentCard).toContainText('40');
+
+    // TS-26: Kartu ukuran porsi Takoyaki (Kecil/Sedang/Besar), Kartu Okonomiyaki (1 pcs / box), dan Grafik Tren Mingguan 2 kolom
+    await expect(page.getByRole('article', { name: 'Kartu Kecil' })).toContainText('5 pcs / box');
+    await expect(page.getByRole('article', { name: 'Kartu Sedang' })).toContainText('10 pcs / box');
+    await expect(page.getByRole('article', { name: 'Kartu Besar' })).toContainText('15 pcs / box');
+
+    const okonomiyakiCard = page.getByRole('article', { name: 'Kartu Okonomiyaki' });
+    await expect(okonomiyakiCard).toBeVisible();
+    await expect(okonomiyakiCard).toContainText('1 pcs / box');
+    await expect(okonomiyakiCard).toContainText('30');
+
+    // Warna token Octopus wajib #1E3A8A (rgb(30, 58, 138)) berlatar #E8EEF7 (rgb(232, 238, 247))
+    const octopusBadge = okonomiyakiCard.getByText('Octopus', { exact: true });
+    await expect(octopusBadge).toHaveCSS('color', 'rgb(30, 58, 138)');
+    await expect(octopusBadge).toHaveCSS('background-color', 'rgb(232, 238, 247)');
+
+    const weeklyTrendCard = page.getByRole('article', {
+      name: /Grafik Tren Permintaan Mingguan/i,
+    });
+    await expect(weeklyTrendCard).toBeVisible();
+    await expect(weeklyTrendCard).toContainText('Tren Permintaan Mingguan');
+    await expect(weeklyTrendCard).toHaveClass(/xl:col-span-2/);
+
+    // TS-19: Ubah filter Bulan ke Desember (12) -> KPI berubah ke data Desember (18 aktif, 21 pembayaran)
+    requestedParams.length = 0;
+    await filterSection.getByLabel(/Filter Bulan/i).selectOption('12');
+    await expect(grid).toHaveAttribute('data-active-period', '12-2026');
+    await expect(grid).toContainText('18');
+    await expect(paymentCard).toContainText('21');
+    expect(requestedParams.some((r) => r.endpoint === 'summary' && r.month === '12' && r.year === '2026')).toBe(true);
+
+    // Klik Reset -> kembali ke ALL-2026 (120 aktif)
+    await filterSection.getByRole('button', { name: 'Reset' }).click();
+    await expect(grid).toHaveAttribute('data-active-period', 'ALL-2026');
+    await expect(grid).toContainText('120');
+
+    const { scrollWidth, innerWidth } = await assertNoHorizontalOverflow(page);
+    expect(scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
+  });
+});

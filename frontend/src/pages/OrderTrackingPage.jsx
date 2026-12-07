@@ -12,6 +12,9 @@ import {
 import { formatDateDisplayId } from '../utils/dateUtils';
 import { validateCustomerWhatsapp } from '../utils/whatsappUtils';
 import { verifyMockOrderTracking } from '../utils/mockOrderService';
+import apiClient from '../api/apiClient';
+
+const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 
 const GENERIC_VERIFY_ERROR =
   'Kode pesanan atau nomor WhatsApp tidak cocok. Periksa kembali data Anda dan coba lagi.';
@@ -52,12 +55,24 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
     setIsChecking(true);
     setTrackedOrder(null);
     try {
-      const result = onVerifyTracking
-        ? await onVerifyTracking({
-            order_code: trimmedCode,
-            customer_whatsapp: customerWhatsapp.trim(),
-          })
-        : verifyMockOrderTracking(trimmedCode, customerWhatsapp);
+      let result;
+      if (onVerifyTracking) {
+        result = await onVerifyTracking({
+          order_code: trimmedCode,
+          customer_whatsapp: customerWhatsapp.trim(),
+        });
+      } else if (DEFAULT_USE_API) {
+        const response = await apiClient.post('/public/order-tracking', {
+          order_code: trimmedCode,
+          customer_whatsapp: customerWhatsapp.trim(),
+        });
+        result = {
+          ok: Boolean(response?.data?.data),
+          order: response?.data?.data || null,
+        };
+      } else {
+        result = verifyMockOrderTracking(trimmedCode, customerWhatsapp);
+      }
 
       if (!result?.ok || !result?.order) {
         setTrackedOrder(null);

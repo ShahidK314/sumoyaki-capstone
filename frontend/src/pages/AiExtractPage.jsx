@@ -9,6 +9,7 @@ import { PRODUCTS, buildOrderItemPayload } from '../constants/orderDomain';
 import { normalizeWhatsappNumber } from '../utils/whatsappUtils';
 import { validateFullOrderForm, mapApiErrorToFormState } from '../utils/orderFormValidation';
 import { simulateCreateOrder } from '../utils/mockOrderService';
+import apiClient from '../api/apiClient';
 import {
   MAX_CHAT_LENGTH,
   MOCK_CHAT_PRESETS,
@@ -22,10 +23,23 @@ import {
   validateQuickChatText,
 } from '../utils/mockAiExtractService';
 
+const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
+
+async function extractChatDraftViaApi(rawText) {
+  const response = await apiClient.post('/ai/extractions', { raw_text: rawText });
+  return response?.data?.data;
+}
+
+async function confirmAiDraftViaApi(payload, draftResult) {
+  const draftId = draftResult?.draft_id || payload?.draft_id;
+  const response = await apiClient.post(`/ai/drafts/${encodeURIComponent(draftId)}/confirm`, payload);
+  return response?.data?.data?.order || response?.data?.data;
+}
+
 export default function AiExtractPage({
   initialDraftResult = null,
-  onExtract = extractChatDraftMock,
-  onConfirmOrder = null,
+  onExtract = DEFAULT_USE_API ? extractChatDraftViaApi : extractChatDraftMock,
+  onConfirmOrder = DEFAULT_USE_API ? confirmAiDraftViaApi : null,
 }) {
   const initialPersisted = loadPersistedQuickInput();
   const [rawText, setRawText] = useState(
