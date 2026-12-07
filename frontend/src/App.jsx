@@ -11,30 +11,51 @@ import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AppErrorBoundary from './components/layout/AppErrorBoundary';
+import AdminAuthGuard from './components/layout/AdminAuthGuard';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
-export function AppRoutes() {
+function LoginRoute() {
+  const { setAuthenticatedAdmin } = useAuth();
+  return <LoginPage onLoginSuccess={setAuthenticatedAdmin} />;
+}
+
+export function AppRoutes({
+  enforceAuth = import.meta.env.MODE !== 'test',
+  fetchSession,
+  performLogout,
+  initialAdmin = null,
+} = {}) {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/pelanggan" element={<Navigate to="/" replace />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
-      <Route path="/lacak" element={<OrderTrackingPage />} />
-      <Route path="/track" element={<Navigate to="/lacak" replace />} />
-      <Route path="/admin/orders" element={<OrdersPage />} />
-      <Route path="/admin/dashboard" element={<DashboardPage />} />
-      <Route path="/admin/analytics" element={<DashboardPage />} />
-      <Route path="/admin/analisis" element={<Navigate to="/admin/analytics" replace />} />
-      <Route path="/admin/orders/new" element={<CreateOrderPage />} />
-      <Route path="/admin/orders/:orderCode" element={<OrderDetailPage />} />
-      <Route path="/admin/orders/:orderCode/status" element={<OrderDetailPage />} />
-      <Route path="/admin/orders/:orderCode/edit" element={<EditOrderPage />} />
-      <Route path="/admin/ai-extract" element={<AiExtractPage />} />
-      <Route path="/admin/input-cepat" element={<Navigate to="/admin/ai-extract" replace />} />
-      <Route path="/admin/daftar-pesanan" element={<Navigate to="/admin/orders" replace />} />
-      <Route path="/admin/catat-pesanan" element={<Navigate to="/admin/orders/new" replace />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <AuthProvider
+      enforceAuth={enforceAuth}
+      fetchSession={fetchSession}
+      performLogout={performLogout}
+      initialAdmin={initialAdmin}
+    >
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/pelanggan" element={<Navigate to="/" replace />} />
+        <Route path="/login" element={<LoginRoute />} />
+        <Route path="/admin/login" element={<Navigate to="/login" replace />} />
+        <Route path="/lacak" element={<OrderTrackingPage />} />
+        <Route path="/track" element={<Navigate to="/lacak" replace />} />
+        <Route element={<AdminAuthGuard />}>
+          <Route path="/admin/orders" element={<OrdersPage />} />
+          <Route path="/admin/dashboard" element={<DashboardPage />} />
+          <Route path="/admin/analytics" element={<DashboardPage />} />
+          <Route path="/admin/analisis" element={<Navigate to="/admin/analytics" replace />} />
+          <Route path="/admin/orders/new" element={<CreateOrderPage />} />
+          <Route path="/admin/orders/:orderCode" element={<OrderDetailPage />} />
+          <Route path="/admin/orders/:orderCode/status" element={<OrderDetailPage />} />
+          <Route path="/admin/orders/:orderCode/edit" element={<EditOrderPage />} />
+          <Route path="/admin/ai-extract" element={<AiExtractPage />} />
+          <Route path="/admin/input-cepat" element={<Navigate to="/admin/ai-extract" replace />} />
+          <Route path="/admin/daftar-pesanan" element={<Navigate to="/admin/orders" replace />} />
+          <Route path="/admin/catat-pesanan" element={<Navigate to="/admin/orders/new" replace />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </AuthProvider>
   );
 }
 

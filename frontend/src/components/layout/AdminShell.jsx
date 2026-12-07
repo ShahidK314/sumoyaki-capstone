@@ -1,6 +1,7 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { Icon, LogoLockup } from '../icons/SumoyakiIcons';
+import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
   { to: '/admin/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'dash', available: true },
@@ -11,6 +12,21 @@ const NAV_ITEMS = [
 ];
 
 export default function AdminShell({ title, subtitle, children }) {
+  const navigate = useNavigate();
+  const { admin, logout } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      navigate('/login', { replace: true });
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#FBF4EA] text-[#2B1A10] flex flex-col xl:flex-row">
       {/* Desktop Sidebar */}
@@ -74,9 +90,21 @@ export default function AdminShell({ title, subtitle, children }) {
       {/* Mobile Topbar */}
       <header className="xl:hidden flex items-center justify-between h-16 px-4 bg-[#AE3024] border-b border-[#8F241A]">
         <LogoLockup size={32} textClass="text-[#F9CB4B] text-[18px]" />
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#8F241A] border border-[#F9CB4B] px-3 py-1 text-[#F9CB4B]">
-          <span className="text-[12px] font-bold">AD</span>
-          <span className="text-[12px] font-semibold">Admin</span>
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#8F241A] border border-[#F9CB4B] px-3 py-1 text-[#F9CB4B]">
+            <span className="text-[12px] font-bold">AD</span>
+            <span className="text-[12px] font-semibold">{admin?.name || 'Admin'}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isLoggingOut}
+            aria-label="Keluar Akun"
+            className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[12px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <Icon name="logout" size={15} />
+            <span>{isLoggingOut ? 'Keluar...' : 'Keluar'}</span>
+          </button>
         </div>
       </header>
 
@@ -88,14 +116,25 @@ export default function AdminShell({ title, subtitle, children }) {
             <h1 className="font-heading text-[20px] font-semibold text-[#F9CB4B] leading-tight">{title}</h1>
             {subtitle && <p className="text-[13px] text-[#FFE9D9]">{subtitle}</p>}
           </div>
-          <div className="inline-flex items-center gap-2.5 rounded-full bg-[#8F241A] border border-[#F9CB4B] pl-1.5 pr-3.5 py-1.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#AE3024] border border-[#F9CB4B] text-[12px] font-bold text-[#F9CB4B]">
-              AD
-            </span>
-            <div className="text-left leading-tight">
-              <p className="text-[13px] font-bold text-[#F9CB4B]">Admin Sumoyaki</p>
-              <p className="text-[11px] text-[#FFE9D9]">Pemilik Usaha</p>
+          <div className="flex items-center gap-3">
+            <div className="inline-flex items-center gap-2.5 rounded-full bg-[#8F241A] border border-[#F9CB4B] pl-1.5 pr-3.5 py-1.5">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#AE3024] border border-[#F9CB4B] text-[12px] font-bold text-[#F9CB4B]">
+                AD
+              </span>
+              <div className="text-left leading-tight">
+                <p className="text-[13px] font-bold text-[#F9CB4B]">{admin?.name || 'Admin Sumoyaki'}</p>
+                <p className="text-[11px] text-[#FFE9D9]">Pemilik Usaha</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer"
+            >
+              <Icon name="logout" size={16} />
+              <span>{isLoggingOut ? 'Keluar...' : 'Keluar Akun'}</span>
+            </button>
           </div>
         </header>
 
