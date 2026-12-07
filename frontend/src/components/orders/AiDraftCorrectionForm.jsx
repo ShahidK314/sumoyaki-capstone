@@ -5,9 +5,11 @@ import ProductAndBoxSelector from './ProductAndBoxSelector';
 import ToppingOptionSelector from './ToppingOptionSelector';
 import { Icon } from '../icons/SumoyakiIcons';
 import {
-  PRODUCTS,
+  computeOrderTotals,
   computeQtyPcs,
   createEmptyOrderItem,
+  mapItemsToFormState,
+  resolvePiecesPerBoxForProduct,
 } from '../../constants/orderDomain';
 
 export default function AiDraftCorrectionForm({
@@ -24,16 +26,7 @@ export default function AiDraftCorrectionForm({
   const [fulfillmentDate, setFulfillmentDate] = useState(extraction.fulfillment_date || '');
   const [orderNotes, setOrderNotes] = useState(extraction.notes || '');
   const [items, setItems] = useState(() =>
-    Array.isArray(extraction.items) && extraction.items.length > 0
-      ? extraction.items.map((it, idx) => ({
-          localId: `draft-edit-item-${idx + 1}-${Date.now()}`,
-          product_type: it.product_type || 'TAKOYAKI',
-          pieces_per_box: Number(it.pieces_per_box) || 10,
-          box_quantity: Number(it.box_quantity) || 1,
-          topping_option: it.topping_option || '',
-          notes: it.notes || '',
-        }))
-      : [createEmptyOrderItem(1)]
+    mapItemsToFormState(extraction.items, { prefix: 'draft-edit-item', defaultTopping: '' })
   );
 
   const updateItemField = (localId, updater) => {
@@ -49,12 +42,7 @@ export default function AiDraftCorrectionForm({
     updateItemField(localId, (current) => ({
       ...current,
       product_type: nextProduct,
-      pieces_per_box:
-        nextProduct === 'OKONOMIYAKI'
-          ? 1
-          : PRODUCTS.TAKOYAKI.allowedPiecesPerBox.includes(Number(current.pieces_per_box))
-          ? Number(current.pieces_per_box)
-          : PRODUCTS.TAKOYAKI.defaultPiecesPerBox,
+      pieces_per_box: resolvePiecesPerBoxForProduct(nextProduct, current.pieces_per_box),
     }));
   };
 
@@ -90,11 +78,7 @@ export default function AiDraftCorrectionForm({
     onSaveCorrection(correctedExtraction);
   };
 
-  const totalBoxes = items.reduce((sum, it) => sum + (Number(it.box_quantity) || 0), 0);
-  const totalPcs = items.reduce(
-    (sum, it) => sum + computeQtyPcs(it.box_quantity, it.pieces_per_box),
-    0
-  );
+  const { totalBoxes, totalPcs } = computeOrderTotals(items);
 
   return (
     <form

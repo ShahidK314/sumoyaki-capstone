@@ -52,6 +52,79 @@ export function isDatabaseUnavailableError(err) {
   );
 }
 
+const TX_OPTIONS = { maxWait: 5000, timeout: 10000 };
+
+function assertOrderDb(db, { requireTransaction = false, requireUpdate = false } = {}) {
+  const valid =
+    db?.order &&
+    typeof db.order.findUnique === 'function' &&
+    (!requireTransaction || typeof db.$transaction === 'function') &&
+    (!requireUpdate || typeof db.order.update === 'function');
+  if (!valid) {
+    throw new ServiceUnavailableError();
+  }
+}
+
+async function runOrderDbOp(fn, { notFoundReturnsNull = false } = {}) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (
+      err instanceof OrderNotFoundError ||
+      err instanceof OrderLockedError ||
+      err instanceof InvalidStatusTransitionError
+    ) {
+      throw err;
+    }
+    if (err?.code === 'P2023' || err?.code === 'P2025') {
+      if (notFoundReturnsNull) return null;
+      throw new OrderNotFoundError();
+    }
+    if (isDatabaseUnavailableError(err)) {
+      throw new ServiceUnavailableError();
+    }
+    throw err;
+  }
+}
+
+function formatIsoDate(value) {
+  return value instanceof Date ? value.toISOString().slice(0, 10) : value;
+}
+
+function formatIsoTimestamp(value) {
+  if (value instanceof Date) return value.toISOString();
+  return value || new Date().toISOString();
+}
+
+function formatOrderItem(it) {
+  return {
+    id: it.id,
+    product_type: it.product_type,
+    box_quantity: it.box_quantity,
+    pieces_per_box: it.pieces_per_box,
+    qty_pcs: it.box_quantity * it.pieces_per_box,
+    topping_option: it.topping_option,
+  };
+}
+
+async function createOrderItems(tx, orderId, items = []) {
+  const created = [];
+  for (const item of items) {
+    const createdItem = await tx.orderItem.create({
+      data: {
+        order_id: orderId,
+        product_type: item.product_type,
+        box_quantity: item.box_quantity,
+        pieces_per_box: item.pieces_per_box,
+        topping_option: item.topping_option,
+        notes: item.notes || null,
+      },
+    });
+    created.push(createdItem);
+  }
+  return created;
+}
+
 /**
  * Shared transactional order creation service (FS-15).
  * Used by both manual creation (API-04, source = MANUAL) and AI draft confirmation (API-14, source = AI).
@@ -68,86 +141,55 @@ export async function createOrder(
   const fulfillmentDateIso = payload.fulfillment_date;
   const fulfillmentDateObj = new Date(`${fulfillmentDateIso}T00:00:00.000Z`);
 
-  try {
-    return await executeWithUniqueOrderCode({
+  return runOrderDbOp(() =>
+    executeWithUniqueOrderCode({
       fulfillmentDate: fulfillmentDateIso,
       maxAttempts: maxCodeAttempts,
       createWithCode: async (orderCode) =>
-        db.$transaction(
-          async (tx) => {
-            const order = await tx.order.create({
-              data: {
-                order_code: orderCode,
-                customer_name: payload.customer_name,
-                customer_whatsapp: payload.customer_whatsapp,
-                status: 'DIPROSES',
-                payment_status: 'BELUM_DIBAYAR',
-                fulfillment_date: fulfillmentDateObj,
-                source: normalizedSource,
-                notes: payload.notes || null,
-                created_by_admin_id: adminId || null,
-              },
-            });
+        db.$transaction(async (tx) => {
+          const order = await tx.order.create({
+            data: {
+              order_code: orderCode,
+              customer_name: payload.customer_name,
+              customer_whatsapp: payload.customer_whatsapp,
+              status: 'DIPROSES',
+              payment_status: 'BELUM_DIBAYAR',
+              fulfillment_date: fulfillmentDateObj,
+              source: normalizedSource,
+              notes: payload.notes || null,
+              created_by_admin_id: adminId || null,
+            },
+          });
 
-            const createdItems = [];
-            for (const item of payload.items) {
-              const createdItem = await tx.orderItem.create({
-                data: {
-                  order_id: order.id,
-                  product_type: item.product_type,
-                  box_quantity: item.box_quantity,
-                  pieces_per_box: item.pieces_per_box,
-                  topping_option: item.topping_option,
-                  notes: item.notes || null,
-                },
-              });
-              createdItems.push(createdItem);
-            }
+          const createdItems = await createOrderItems(tx, order.id, payload.items);
 
-            await tx.orderStatusLog.create({
-              data: {
-                order_id: order.id,
-                previous_status: null,
-                new_status: 'DIPROSES',
-                changed_by_admin_id: adminId || null,
-                notes:
-                  normalizedSource === 'AI'
-                    ? 'Pesanan dibuat dari konfirmasi draft AI'
-                    : 'Pesanan dicatat manual',
-              },
-            });
+          await tx.orderStatusLog.create({
+            data: {
+              order_id: order.id,
+              previous_status: null,
+              new_status: 'DIPROSES',
+              changed_by_admin_id: adminId || null,
+              notes:
+                normalizedSource === 'AI'
+                  ? 'Pesanan dibuat dari konfirmasi draft AI'
+                  : 'Pesanan dicatat manual',
+            },
+          });
 
-            return {
-              id: order.id,
-              order_code: order.order_code,
-              status: order.status,
-              payment_status: order.payment_status,
-              customer_name: order.customer_name,
-              fulfillment_date: fulfillmentDateIso,
-              source: order.source,
-              created_at:
-                order.created_at instanceof Date
-                  ? order.created_at.toISOString()
-                  : order.created_at || new Date().toISOString(),
-              items: createdItems.map((it) => ({
-                id: it.id,
-                product_type: it.product_type,
-                box_quantity: it.box_quantity,
-                pieces_per_box: it.pieces_per_box,
-                qty_pcs: it.box_quantity * it.pieces_per_box,
-                topping_option: it.topping_option,
-              })),
-            };
-          },
-          { maxWait: 5000, timeout: 10000 }
-        ),
-    });
-  } catch (err) {
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
+          return {
+            id: order.id,
+            order_code: order.order_code,
+            status: order.status,
+            payment_status: order.payment_status,
+            customer_name: order.customer_name,
+            fulfillment_date: fulfillmentDateIso,
+            source: order.source,
+            created_at: formatIsoTimestamp(order.created_at),
+            items: createdItems.map(formatOrderItem),
+          };
+        }, TX_OPTIONS),
+    })
+  );
 }
 
 function formatStatusLogs(logs = []) {
@@ -177,20 +219,10 @@ function formatOrderDetail(order) {
     customer_whatsapp: order.customer_whatsapp,
     status: order.status,
     payment_status: order.payment_status,
-    fulfillment_date:
-      order.fulfillment_date instanceof Date
-        ? order.fulfillment_date.toISOString().slice(0, 10)
-        : order.fulfillment_date,
+    fulfillment_date: formatIsoDate(order.fulfillment_date),
     source: order.source,
     notes: order.notes || null,
-    items: (order.items || []).map((it) => ({
-      id: it.id,
-      product_type: it.product_type,
-      box_quantity: it.box_quantity,
-      pieces_per_box: it.pieces_per_box,
-      qty_pcs: it.box_quantity * it.pieces_per_box,
-      topping_option: it.topping_option,
-    })),
+    items: (order.items || []).map(formatOrderItem),
     status_logs: formatStatusLogs(order.status_logs || []),
   };
 }
@@ -208,42 +240,21 @@ const ORDER_DETAIL_INCLUDE = {
 };
 
 export async function getOrderById(db, orderId) {
-  if (!db || !db.order || typeof db.order.findUnique !== 'function') {
-    throw new ServiceUnavailableError();
-  }
-
-  let order;
-  try {
-    order = await db.order.findUnique({
-      where: { id: orderId },
-      include: ORDER_DETAIL_INCLUDE,
-    });
-  } catch (err) {
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      return null;
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
-
-  if (!order) return null;
-
-  return formatOrderDetail(order);
+  assertOrderDb(db);
+  const order = await runOrderDbOp(
+    () => db.order.findUnique({ where: { id: orderId }, include: ORDER_DETAIL_INCLUDE }),
+    { notFoundReturnsNull: true }
+  );
+  return order ? formatOrderDetail(order) : null;
 }
 
 /**
  * Get chronological order status logs without exposing customer PII.
  */
 export async function getOrderStatusLogs(db, orderId) {
-  if (!db || !db.order || typeof db.order.findUnique !== 'function') {
-    throw new ServiceUnavailableError();
-  }
-
-  let order;
-  try {
-    order = await db.order.findUnique({
+  assertOrderDb(db);
+  const order = await runOrderDbOp(() =>
+    db.order.findUnique({
       where: { id: orderId },
       select: {
         id: true,
@@ -256,16 +267,8 @@ export async function getOrderStatusLogs(db, orderId) {
           },
         },
       },
-    });
-  } catch (err) {
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      throw new OrderNotFoundError();
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
+    })
+  );
 
   if (!order) {
     throw new OrderNotFoundError();
@@ -278,27 +281,12 @@ export async function getOrderStatusLogs(db, orderId) {
  * Update editable order fields without changing order_code, status, or payment_status (API-07).
  */
 export async function updateOrder(db, orderId, payload = {}) {
-  if (!db || !db.order || typeof db.order.findUnique !== 'function' || typeof db.$transaction !== 'function') {
-    throw new ServiceUnavailableError();
-  }
+  assertOrderDb(db, { requireTransaction: true });
 
-  let existing;
-  try {
-    existing = await db.order.findUnique({ where: { id: orderId } });
-  } catch (err) {
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      throw new OrderNotFoundError();
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
-
+  const existing = await runOrderDbOp(() => db.order.findUnique({ where: { id: orderId } }));
   if (!existing) {
     throw new OrderNotFoundError();
   }
-
   if (existing.status === 'DIBATALKAN') {
     throw new OrderLockedError();
   }
@@ -317,80 +305,32 @@ export async function updateOrder(db, orderId, payload = {}) {
     updateData.notes = payload.notes || null;
   }
 
-  try {
-    const updated = await db.$transaction(
-      async (tx) => {
-        if (Object.keys(updateData).length > 0) {
-          await tx.order.update({
-            where: { id: orderId },
-            data: updateData,
-          });
-        }
-
-        if (Array.isArray(payload.items)) {
-          await tx.orderItem.deleteMany({ where: { order_id: orderId } });
-          for (const item of payload.items) {
-            await tx.orderItem.create({
-              data: {
-                order_id: orderId,
-                product_type: item.product_type,
-                box_quantity: item.box_quantity,
-                pieces_per_box: item.pieces_per_box,
-                topping_option: item.topping_option,
-                notes: item.notes || null,
-              },
-            });
-          }
-        }
-
-        return tx.order.findUnique({
-          where: { id: orderId },
-          include: ORDER_DETAIL_INCLUDE,
-        });
-      },
-      { maxWait: 5000, timeout: 10000 }
-    );
+  return runOrderDbOp(async () => {
+    const updated = await db.$transaction(async (tx) => {
+      if (Object.keys(updateData).length > 0) {
+        await tx.order.update({ where: { id: orderId }, data: updateData });
+      }
+      if (Array.isArray(payload.items)) {
+        await tx.orderItem.deleteMany({ where: { order_id: orderId } });
+        await createOrderItems(tx, orderId, payload.items);
+      }
+      return tx.order.findUnique({ where: { id: orderId }, include: ORDER_DETAIL_INCLUDE });
+    }, TX_OPTIONS);
 
     if (!updated) {
       throw new OrderNotFoundError();
     }
-
     return formatOrderDetail(updated);
-  } catch (err) {
-    if (err instanceof OrderNotFoundError || err instanceof OrderLockedError) {
-      throw err;
-    }
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      throw new OrderNotFoundError();
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
+  });
 }
 
 /**
  * Update order status with terminal-state transition validation and audit log (API-08).
  */
 export async function updateOrderStatus(db, orderId, { status, notes = null, adminId = null } = {}) {
-  if (!db || !db.order || typeof db.order.findUnique !== 'function' || typeof db.$transaction !== 'function') {
-    throw new ServiceUnavailableError();
-  }
+  assertOrderDb(db, { requireTransaction: true });
 
-  let existing;
-  try {
-    existing = await db.order.findUnique({ where: { id: orderId } });
-  } catch (err) {
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      throw new OrderNotFoundError();
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
-
+  const existing = await runOrderDbOp(() => db.order.findUnique({ where: { id: orderId } }));
   if (!existing) {
     throw new OrderNotFoundError();
   }
@@ -403,51 +343,29 @@ export async function updateOrderStatus(db, orderId, { status, notes = null, adm
     );
   }
 
-  try {
-    const updated = await db.$transaction(
-      async (tx) => {
-        const order = await tx.order.update({
-          where: { id: orderId },
-          data: { status },
-        });
-
-        await tx.orderStatusLog.create({
-          data: {
-            order_id: orderId,
-            previous_status: previousStatus,
-            new_status: status,
-            changed_by_admin_id: adminId || null,
-            notes: notes ? notes.trim() || null : null,
-          },
-        });
-
-        return order;
-      },
-      { maxWait: 5000, timeout: 10000 }
-    );
+  return runOrderDbOp(async () => {
+    const updated = await db.$transaction(async (tx) => {
+      const order = await tx.order.update({ where: { id: orderId }, data: { status } });
+      await tx.orderStatusLog.create({
+        data: {
+          order_id: orderId,
+          previous_status: previousStatus,
+          new_status: status,
+          changed_by_admin_id: adminId || null,
+          notes: notes ? notes.trim() || null : null,
+        },
+      });
+      return order;
+    }, TX_OPTIONS);
 
     return {
       id: updated.id,
       order_code: updated.order_code,
       status: updated.status,
       payment_status: updated.payment_status,
-      updated_at:
-        updated.updated_at instanceof Date
-          ? updated.updated_at.toISOString()
-          : updated.updated_at || new Date().toISOString(),
+      updated_at: formatIsoTimestamp(updated.updated_at),
     };
-  } catch (err) {
-    if (err instanceof OrderNotFoundError || err instanceof InvalidStatusTransitionError) {
-      throw err;
-    }
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      throw new OrderNotFoundError();
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
+  });
 }
 
 /**
@@ -455,51 +373,22 @@ export async function updateOrderStatus(db, orderId, { status, notes = null, adm
  * Allowed even when order status is DIBATALKAN.
  */
 export async function updatePaymentStatus(db, orderId, { payment_status } = {}) {
-  if (!db || !db.order || typeof db.order.findUnique !== 'function' || typeof db.order.update !== 'function') {
-    throw new ServiceUnavailableError();
-  }
+  assertOrderDb(db, { requireUpdate: true });
 
-  let existing;
-  try {
-    existing = await db.order.findUnique({ where: { id: orderId } });
-  } catch (err) {
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      throw new OrderNotFoundError();
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
-
+  const existing = await runOrderDbOp(() => db.order.findUnique({ where: { id: orderId } }));
   if (!existing) {
     throw new OrderNotFoundError();
   }
 
-  try {
-    const updated = await db.order.update({
-      where: { id: orderId },
-      data: { payment_status },
-    });
-
+  return runOrderDbOp(async () => {
+    const updated = await db.order.update({ where: { id: orderId }, data: { payment_status } });
     return {
       id: updated.id,
       status: updated.status,
       payment_status: updated.payment_status,
-      updated_at:
-        updated.updated_at instanceof Date
-          ? updated.updated_at.toISOString()
-          : updated.updated_at || new Date().toISOString(),
+      updated_at: formatIsoTimestamp(updated.updated_at),
     };
-  } catch (err) {
-    if (err?.code === 'P2023' || err?.code === 'P2025') {
-      throw new OrderNotFoundError();
-    }
-    if (isDatabaseUnavailableError(err)) {
-      throw new ServiceUnavailableError();
-    }
-    throw err;
-  }
+  });
 }
 
 function formatTitleCase(value) {
@@ -581,10 +470,7 @@ export async function listOrders(db, query = {}) {
         customer_name: order.customer_name,
         status: order.status,
         payment_status: order.payment_status,
-        fulfillment_date:
-          order.fulfillment_date instanceof Date
-            ? order.fulfillment_date.toISOString().slice(0, 10)
-            : order.fulfillment_date,
+        fulfillment_date: formatIsoDate(order.fulfillment_date),
         item_summary: formatItemSummary(order.items),
         created_at:
           order.created_at instanceof Date ? order.created_at.toISOString() : order.created_at,

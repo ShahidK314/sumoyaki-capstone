@@ -2,7 +2,7 @@ import React from 'react';
 import { Icon } from '../icons/SumoyakiIcons';
 import { TOPPING_OPTIONS } from '../../constants/orderDomain';
 
-const formatInt = (value) => {
+export const formatInt = (value) => {
   const num = Number(value) || 0;
   return num.toLocaleString('id-ID');
 };

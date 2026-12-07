@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, ProductGlyph } from '../icons/SumoyakiIcons';
-import { PRODUCTS, TOPPING_OPTIONS, computeQtyPcs } from '../../constants/orderDomain';
+import { PRODUCTS, TOPPING_OPTIONS, computeOrderTotals, computeQtyPcs } from '../../constants/orderDomain';
+import { ToppingChip } from './ToppingOptionSelector';
 import { validateExtractionSchema } from '../../utils/mockAiExtractService';
 
 function describeUncertainField(field) {
@@ -84,11 +85,7 @@ export default function AiDraftResultPanel({
   const { extraction, uncertain_fields: uncertainFields = [], warnings = [], model_info: modelInfo } =
     draftResult;
   const items = extraction.items || [];
-  const totalBoxes = items.reduce((sum, it) => sum + Number(it.box_quantity || 0), 0);
-  const totalPcs = items.reduce(
-    (sum, it) => sum + computeQtyPcs(it.box_quantity, it.pieces_per_box),
-    0
-  );
+  const { totalBoxes, totalPcs } = computeOrderTotals(items);
   const hasCampur = items.some((it) => it.topping_option === 'CAMPUR');
 
   const uncheckedCount = uncertainFields.filter((f) => !checkedFields.includes(f)).length;
@@ -284,19 +281,7 @@ export default function AiDraftResultPanel({
                   </div>
 
                   {toppingMeta ? (
-                    <span
-                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold"
-                      style={{
-                        backgroundColor: toppingMeta.bgColor,
-                        color: toppingMeta.textColor,
-                      }}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: toppingMeta.dotColor }}
-                      />
-                      {toppingMeta.label}
-                    </span>
+                    <ToppingChip toppingKey={item.topping_option} />
                   ) : (
                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-[#F4B63F] text-[11px] font-bold text-[#7A4E00]">
                       <Icon name="alert" size={12} />

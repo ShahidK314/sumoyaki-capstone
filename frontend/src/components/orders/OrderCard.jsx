@@ -4,17 +4,19 @@ import {
   ORDER_STATUS,
   PAYMENT_STATUS,
   PRODUCTS,
-  TOPPING_OPTIONS,
+  computeOrderTotals,
   computeQtyPcs,
 } from '../../constants/orderDomain';
 import { formatDateDisplayId } from '../../utils/dateUtils';
 import { Icon, ProductGlyph } from '../icons/SumoyakiIcons';
+import { ToppingChip } from './ToppingOptionSelector';
 
-export function StatusBadge({ status }) {
-  const meta = ORDER_STATUS[status] || ORDER_STATUS.DIPROSES;
+export { ToppingChip };
+
+function DomainStatusBadge({ meta, ariaLabel }) {
   return (
     <span
-      aria-label={`Status pesanan: ${meta.label}`}
+      aria-label={ariaLabel}
       style={{ backgroundColor: meta.bgColor, color: meta.textColor }}
       className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold"
     >
@@ -26,50 +28,21 @@ export function StatusBadge({ status }) {
       <span>{meta.label}</span>
     </span>
   );
+}
+
+export function StatusBadge({ status }) {
+  const meta = ORDER_STATUS[status] || ORDER_STATUS.DIPROSES;
+  return <DomainStatusBadge meta={meta} ariaLabel={`Status pesanan: ${meta.label}`} />;
 }
 
 export function PaymentBadge({ paymentStatus }) {
   const meta = PAYMENT_STATUS[paymentStatus] || PAYMENT_STATUS.BELUM_DIBAYAR;
-  return (
-    <span
-      aria-label={`Status pembayaran: ${meta.label}`}
-      style={{ backgroundColor: meta.bgColor, color: meta.textColor }}
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold"
-    >
-      <span
-        style={{ backgroundColor: meta.dotColor }}
-        className="h-2 w-2 rounded-full shrink-0"
-        aria-hidden="true"
-      />
-      <span>{meta.label}</span>
-    </span>
-  );
-}
-
-export function ToppingChip({ toppingOption }) {
-  const meta = TOPPING_OPTIONS[toppingOption] || TOPPING_OPTIONS.OCTOPUS;
-  return (
-    <span
-      style={{ backgroundColor: meta.bgColor, color: meta.textColor }}
-      className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold shrink-0"
-    >
-      <span
-        style={{ backgroundColor: meta.dotColor }}
-        className="h-2 w-2 rounded-full shrink-0"
-        aria-hidden="true"
-      />
-      <span>{meta.label}</span>
-    </span>
-  );
+  return <DomainStatusBadge meta={meta} ariaLabel={`Status pembayaran: ${meta.label}`} />;
 }
 
 export default function OrderCard({ order }) {
   const items = Array.isArray(order?.items) ? order.items : [];
-  const totalBoxes = items.reduce((acc, item) => acc + Number(item.box_quantity || 0), 0);
-  const totalPcs = items.reduce(
-    (acc, item) => acc + (item.qty_pcs ?? computeQtyPcs(item.box_quantity, item.pieces_per_box)),
-    0
-  );
+  const { totalBoxes, totalPcs } = computeOrderTotals(items);
   const visibleItems = items.slice(0, 2);
   const extraCount = Math.max(0, items.length - 2);
   const isCancelled = order?.status === 'DIBATALKAN';

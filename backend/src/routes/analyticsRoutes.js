@@ -9,6 +9,17 @@ import {
   getTrendAnalytics,
 } from '../services/analyticsService.js';
 
+function createAnalyticsHandler(db, serviceFn) {
+  return async (req, res, next) => {
+    try {
+      const result = await serviceFn(db, req.query);
+      return res.status(200).json(result);
+    } catch (err) {
+      return next(err);
+    }
+  };
+}
+
 export function createDashboardRouter({ db, requireAdmin }) {
   const router = Router();
   const authGuard = resolveAuthGuard(requireAdmin);
@@ -18,14 +29,7 @@ export function createDashboardRouter({ db, requireAdmin }) {
     '/summary',
     authGuard,
     validateRequest({ query: analyticsFilterQuerySchema }),
-    async (req, res, next) => {
-      try {
-        const result = await getDashboardSummary(db, req.query);
-        return res.status(200).json(result);
-      } catch (err) {
-        return next(err);
-      }
-    }
+    createAnalyticsHandler(db, getDashboardSummary)
   );
 
   return router;
@@ -34,51 +38,16 @@ export function createDashboardRouter({ db, requireAdmin }) {
 export function createAnalyticsRouter({ db, requireAdmin }) {
   const router = Router();
   const authGuard = resolveAuthGuard(requireAdmin);
+  const validateFilter = validateRequest({ query: analyticsFilterQuerySchema });
 
   // API-17 — GET /api/v1/analytics/toppings
-  router.get(
-    '/toppings',
-    authGuard,
-    validateRequest({ query: analyticsFilterQuerySchema }),
-    async (req, res, next) => {
-      try {
-        const result = await getToppingAnalytics(db, req.query);
-        return res.status(200).json(result);
-      } catch (err) {
-        return next(err);
-      }
-    }
-  );
+  router.get('/toppings', authGuard, validateFilter, createAnalyticsHandler(db, getToppingAnalytics));
 
   // API-18 — GET /api/v1/analytics/products
-  router.get(
-    '/products',
-    authGuard,
-    validateRequest({ query: analyticsFilterQuerySchema }),
-    async (req, res, next) => {
-      try {
-        const result = await getProductAnalytics(db, req.query);
-        return res.status(200).json(result);
-      } catch (err) {
-        return next(err);
-      }
-    }
-  );
+  router.get('/products', authGuard, validateFilter, createAnalyticsHandler(db, getProductAnalytics));
 
   // API-19 — GET /api/v1/analytics/trends
-  router.get(
-    '/trends',
-    authGuard,
-    validateRequest({ query: analyticsFilterQuerySchema }),
-    async (req, res, next) => {
-      try {
-        const result = await getTrendAnalytics(db, req.query);
-        return res.status(200).json(result);
-      } catch (err) {
-        return next(err);
-      }
-    }
-  );
+  router.get('/trends', authGuard, validateFilter, createAnalyticsHandler(db, getTrendAnalytics));
 
   return router;
 }

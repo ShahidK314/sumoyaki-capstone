@@ -1,7 +1,5 @@
 import React from 'react';
-import { Icon } from '../icons/SumoyakiIcons';
-
-const formatInt = (value) => (Number(value) || 0).toLocaleString('id-ID');
+import { CardHeader, formatInt } from './ProductPortionCard';
 
 export default function PaymentStatusCard({ paymentSummary = {}, cancelledCount = 0 }) {
   const lunas = Math.max(0, Number(paymentSummary?.LUNAS) || 0);
@@ -22,17 +20,12 @@ export default function PaymentStatusCard({ paymentSummary = {}, cancelledCount 
       className="rounded-2xl bg-[#AE3024] text-white p-6 space-y-4 xl:col-span-1 md:col-span-2 flex flex-col justify-between"
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white">
-            <Icon name="receipt" size={19} />
-          </span>
-          <div className="min-w-0">
-            <h2 className="font-heading text-[16px] font-semibold leading-snug text-white">
-              Status Pembayaran
-            </h2>
-            <p className="text-[12px] text-[#FFE9D9]">Dipisahkan dari status pesanan</p>
-          </div>
-        </div>
+        <CardHeader
+          title="Status Pembayaran"
+          subtitle="Dipisahkan dari status pesanan"
+          icon="receipt"
+          onDark
+        />
 
         <div className="flex items-center gap-3">
           <span className="font-heading text-[40px] sm:text-[44px] font-semibold leading-none text-white tabular-nums">

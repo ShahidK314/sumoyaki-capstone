@@ -7,8 +7,9 @@ import {
   computeQtyPcs,
 } from '../../constants/orderDomain';
 
-export function ToppingChip({ toppingKey }) {
-  const meta = TOPPING_OPTIONS[toppingKey];
+export function ToppingChip({ toppingKey, toppingOption }) {
+  const resolvedKey = toppingKey ?? toppingOption;
+  const meta = TOPPING_OPTIONS[resolvedKey];
   if (!meta) {
     return (
       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold bg-[#FDE7E4] text-[#B42318]">
@@ -19,19 +20,19 @@ export function ToppingChip({ toppingKey }) {
 
   return (
     <span
-      data-testid={`topping-chip-${toppingKey}`}
+      data-testid={`topping-chip-${resolvedKey}`}
       style={{
         backgroundColor: meta.bgColor,
         color: meta.textColor,
       }}
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold shrink-0"
     >
       <span
         style={{ backgroundColor: meta.dotColor }}
-        className="h-2 w-2 rounded-full"
+        className="h-2 w-2 rounded-full shrink-0"
         aria-hidden="true"
       />
-      <span>{meta.label}</span>
+      {meta.label}
     </span>
   );
 }

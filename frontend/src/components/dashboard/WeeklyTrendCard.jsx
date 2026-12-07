@@ -8,9 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Icon } from '../icons/SumoyakiIcons';
-
-const formatInt = (value) => (Number(value) || 0).toLocaleString('id-ID');
+import { CardHeader, formatInt } from './ProductPortionCard';
 
 export function WeeklyTrendTooltip({ active, payload }) {
   if (!active || !payload || payload.length === 0) {
@@ -34,17 +32,11 @@ export default function WeeklyTrendCard({ data = [], className = '' }) {
       aria-label="Grafik Tren Permintaan Mingguan"
       className={`rounded-2xl bg-white border border-[#EADCCB] p-6 space-y-4 ${className}`}
     >
-      <div className="flex items-center gap-2.5">
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFE9D9] text-[#AE3024]">
-          <Icon name="trend" size={19} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-heading text-[16px] font-semibold leading-snug text-[#2B1A10]">
-            Tren Permintaan Mingguan
-          </h2>
-          <p className="text-[12px] text-[#6F5A4A]">Jumlah pesanan aktif per minggu</p>
-        </div>
-      </div>
+      <CardHeader
+        title="Tren Permintaan Mingguan"
+        subtitle="Jumlah pesanan aktif per minggu"
+        icon="trend"
+      />
 
       {hasData ? (
         <div className="h-[220px] w-full min-w-0">

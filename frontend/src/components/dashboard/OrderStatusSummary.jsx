@@ -1,7 +1,6 @@
 import React from 'react';
 import { ORDER_STATUS } from '../../constants/orderDomain';
-
-const formatInt = (value) => (Number(value) || 0).toLocaleString('id-ID');
+import { formatInt } from './ProductPortionCard';
 
 export default function OrderStatusSummary({ totalOrders = 0, byStatus = {} }) {
   const diproses = Number(byStatus?.DIPROSES) || 0;

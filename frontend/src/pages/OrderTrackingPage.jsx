@@ -6,6 +6,7 @@ import {
   PAYMENT_STATUS,
   PRODUCTS,
   TOPPING_OPTIONS,
+  computeOrderTotals,
   computeQtyPcs,
 } from '../constants/orderDomain';
 import { formatDateDisplayId } from '../utils/dateUtils';
@@ -90,14 +91,7 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
 
   const statusMeta = trackedOrder ? ORDER_STATUS[trackedOrder.status] : null;
   const paymentMeta = trackedOrder ? PAYMENT_STATUS[trackedOrder.payment_status] : null;
-  const totalBoxes = (trackedOrder?.items || []).reduce(
-    (sum, item) => sum + Number(item.box_quantity || 0),
-    0
-  );
-  const totalPcs = (trackedOrder?.items || []).reduce(
-    (sum, item) => sum + computeQtyPcs(item.box_quantity, item.pieces_per_box),
-    0
-  );
+  const { totalBoxes, totalPcs } = computeOrderTotals(trackedOrder?.items);
 
   return (
     <div className="min-h-screen bg-[#FBF4EA] text-[#2B1A10] flex flex-col">

@@ -103,6 +103,44 @@ export function computeQtyPcs(boxQuantity, piecesPerBox) {
   return boxes * perBox;
 }
 
+export function computeOrderTotals(items = []) {
+  const list = Array.isArray(items) ? items : [];
+  let totalBoxes = 0;
+  let totalPcs = 0;
+  for (const item of list) {
+    const boxes = Number(item?.box_quantity);
+    if (Number.isInteger(boxes) && boxes > 0) {
+      totalBoxes += boxes;
+    }
+    totalPcs += item?.qty_pcs ?? computeQtyPcs(item?.box_quantity, item?.pieces_per_box);
+  }
+  return { totalBoxes, totalPcs };
+}
+
+export function resolvePiecesPerBoxForProduct(nextProduct, currentPiecesPerBox) {
+  if (nextProduct === 'OKONOMIYAKI') {
+    return PRODUCTS.OKONOMIYAKI.defaultPiecesPerBox;
+  }
+  const current = Number(currentPiecesPerBox);
+  return PRODUCTS.TAKOYAKI.allowedPiecesPerBox.includes(current)
+    ? current
+    : PRODUCTS.TAKOYAKI.defaultPiecesPerBox;
+}
+
+export function mapItemsToFormState(rawItems, { prefix = 'item', defaultTopping = 'OCTOPUS' } = {}) {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    return [createEmptyOrderItem(1)];
+  }
+  return rawItems.map((it, idx) => ({
+    localId: it.id || `${prefix}-${idx + 1}-${Date.now()}`,
+    product_type: it.product_type || 'TAKOYAKI',
+    pieces_per_box: Number(it.pieces_per_box) || PRODUCTS.TAKOYAKI.defaultPiecesPerBox,
+    box_quantity: Number(it.box_quantity) || 1,
+    topping_option: it.topping_option || defaultTopping,
+    notes: it.notes || '',
+  }));
+}
+
 export function validateProductAndBox(item) {
   const errors = {};
   const productMeta = PRODUCTS[item?.product_type];

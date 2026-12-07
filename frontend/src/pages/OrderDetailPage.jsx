@@ -4,7 +4,7 @@ import AdminShell from '../components/layout/AdminShell';
 import OrderStatusDetailSection from '../components/orders/OrderStatusDetailSection';
 import { PaymentBadge, StatusBadge, ToppingChip } from '../components/orders/OrderCard';
 import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
-import { ORDER_STATUS, PRODUCTS, computeQtyPcs } from '../constants/orderDomain';
+import { ORDER_STATUS, PRODUCTS, computeOrderTotals, computeQtyPcs } from '../constants/orderDomain';
 import { formatDateDisplayId } from '../utils/dateUtils';
 import {
   MOCK_ORDERS,
@@ -72,11 +72,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
   }
 
   const items = Array.isArray(order.items) ? order.items : [];
-  const totalBoxes = items.reduce((acc, item) => acc + Number(item.box_quantity || 0), 0);
-  const totalPcs = items.reduce(
-    (acc, item) => acc + (item.qty_pcs ?? computeQtyPcs(item.box_quantity, item.pieces_per_box)),
-    0
-  );
+  const { totalBoxes, totalPcs } = computeOrderTotals(items);
   const history = buildInitialStatusHistory(order);
   const isEditable = order.status === 'DIPROSES';
 

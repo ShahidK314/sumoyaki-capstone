@@ -25,32 +25,21 @@ import {
   simulateUpdateOrder,
 } from '../utils/mockOrderService';
 import {
-  PRODUCTS,
   createEmptyOrderItem,
+  mapItemsToFormState,
+  resolvePiecesPerBoxForProduct,
   validateOrderItem,
   buildOrderItemPayload,
 } from '../constants/orderDomain';
-
-function mapOrderToFormItems(order) {
-  if (!Array.isArray(order?.items) || order.items.length === 0) {
-    return [createEmptyOrderItem(1)];
-  }
-  return order.items.map((it, idx) => ({
-    localId: it.id || `edit-item-${idx + 1}`,
-    product_type: it.product_type || 'TAKOYAKI',
-    pieces_per_box: Number(it.pieces_per_box) || 10,
-    box_quantity: Number(it.box_quantity) || 1,
-    topping_option: it.topping_option || 'OCTOPUS',
-    notes: it.notes || '',
-  }));
-}
 
 function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
   const [customerName, setCustomerName] = useState(existingOrder.customer_name || '');
   const [customerWhatsapp, setCustomerWhatsapp] = useState(existingOrder.customer_whatsapp || '');
   const [fulfillmentDate, setFulfillmentDate] = useState(existingOrder.fulfillment_date || '');
   const [orderNotes, setOrderNotes] = useState(existingOrder.notes || '');
-  const [items, setItems] = useState(() => mapOrderToFormItems(existingOrder));
+  const [items, setItems] = useState(() =>
+    mapItemsToFormState(existingOrder?.items, { prefix: 'edit-item', defaultTopping: 'OCTOPUS' })
+  );
   const [fieldErrors, setFieldErrors] = useState({});
   const [itemErrors, setItemErrors] = useState({});
   const [touchedFields, setTouchedFields] = useState({});
@@ -82,12 +71,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
     updateItemField(localId, (current) => ({
       ...current,
       product_type: nextProduct,
-      pieces_per_box:
-        nextProduct === 'OKONOMIYAKI'
-          ? 1
-          : PRODUCTS.TAKOYAKI.allowedPiecesPerBox.includes(Number(current.pieces_per_box))
-          ? Number(current.pieces_per_box)
-          : PRODUCTS.TAKOYAKI.defaultPiecesPerBox,
+      pieces_per_box: resolvePiecesPerBoxForProduct(nextProduct, current.pieces_per_box),
     }));
   };
 

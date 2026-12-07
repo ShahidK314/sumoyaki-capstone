@@ -5,6 +5,7 @@ import {
   PRODUCTS,
   ORDER_STATUS,
   PAYMENT_STATUS,
+  computeOrderTotals,
   computeQtyPcs,
 } from '../../constants/orderDomain';
 import { formatDateDisplayId } from '../../utils/dateUtils';
@@ -28,15 +29,7 @@ export default function OrderSummaryPreviewCard({
   const displayDate = formatDateDisplayId(displayDateRaw) || 'Belum dipilih';
   const displayNotes = isSaved ? savedOrder.notes : orderNotes.trim();
 
-  const totalBoxes = displayItems.reduce((acc, it) => {
-    const n = Number(it.box_quantity);
-    return acc + (Number.isInteger(n) && n > 0 ? n : 0);
-  }, 0);
-
-  const totalPcs = displayItems.reduce(
-    (acc, it) => acc + computeQtyPcs(it.box_quantity, it.pieces_per_box),
-    0
-  );
+  const { totalBoxes, totalPcs } = computeOrderTotals(displayItems);
 
   const statusMeta = ORDER_STATUS[savedOrder?.status || 'DIPROSES'];
   const paymentMeta = PAYMENT_STATUS[savedOrder?.payment_status || 'BELUM_DIBAYAR'];

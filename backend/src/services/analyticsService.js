@@ -241,6 +241,13 @@ export async function getProductAnalytics(db, query = {}) {
     ])
   );
 
+  const accumulateBucket = (bucket, orderId, boxQty, qtyPcs, item) => {
+    bucket.orderIds.add(orderId);
+    bucket.box_quantity += boxQty;
+    bucket.qty_pcs += qtyPcs;
+    if (bucket.items) bucket.items.push(item);
+  };
+
   for (const order of activeOrders) {
     for (const item of order.items || []) {
       const boxQty = Number(item.box_quantity) || 0;
@@ -248,22 +255,13 @@ export async function getProductAnalytics(db, query = {}) {
       const qtyPcs = boxQty * pcsPerBox;
 
       if (item.product_type === 'TAKOYAKI') {
-        productStats.TAKOYAKI.orderIds.add(order.id);
-        productStats.TAKOYAKI.box_quantity += boxQty;
-        productStats.TAKOYAKI.qty_pcs += qtyPcs;
-
+        accumulateBucket(productStats.TAKOYAKI, order.id, boxQty, qtyPcs);
         const portion = portionStats.get(pcsPerBox);
         if (portion) {
-          portion.orderIds.add(order.id);
-          portion.box_quantity += boxQty;
-          portion.qty_pcs += qtyPcs;
-          portion.items.push(item);
+          accumulateBucket(portion, order.id, boxQty, qtyPcs, item);
         }
       } else if (item.product_type === 'OKONOMIYAKI') {
-        productStats.OKONOMIYAKI.orderIds.add(order.id);
-        productStats.OKONOMIYAKI.box_quantity += boxQty;
-        productStats.OKONOMIYAKI.qty_pcs += qtyPcs;
-        productStats.OKONOMIYAKI.items.push(item);
+        accumulateBucket(productStats.OKONOMIYAKI, order.id, boxQty, qtyPcs, item);
       }
     }
   }
