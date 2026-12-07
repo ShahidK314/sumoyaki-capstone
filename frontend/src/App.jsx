@@ -8,6 +8,8 @@ import AiExtractPage from './pages/AiExtractPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 import LandingPage from './pages/LandingPage';
 import DashboardPage from './pages/DashboardPage';
+import NotFoundPage from './pages/NotFoundPage';
+import AppErrorBoundary from './components/layout/AppErrorBoundary';
 
 export function AppRoutes() {
   return (
@@ -26,15 +28,17 @@ export function AppRoutes() {
       <Route path="/admin/input-cepat" element={<Navigate to="/admin/ai-extract" replace />} />
       <Route path="/admin/daftar-pesanan" element={<Navigate to="/admin/orders" replace />} />
       <Route path="/admin/catat-pesanan" element={<Navigate to="/admin/orders/new" replace />} />
-      <Route path="*" element={<Navigate to="/admin/orders/new" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <AppErrorBoundary>
+      <BrowserRouter>
+        <AppRoutes />
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 }
