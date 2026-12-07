@@ -6,6 +6,12 @@ import { createAiRouter } from './routes/aiRoutes.js';
 import { createPublicRouter } from './routes/publicRoutes.js';
 import { createSessionMiddleware } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import {
+  createCorsMiddleware,
+  notFoundHandler,
+  requestIdMiddleware,
+  securityHeadersMiddleware,
+} from './middleware/securityMiddleware.js';
 
 export function createApp({
   db = null,
@@ -17,7 +23,11 @@ export function createApp({
 } = {}) {
   const app = express();
 
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(requestIdMiddleware);
+  app.use(securityHeadersMiddleware);
+  app.use(createCorsMiddleware({ allowedOrigin: envConfig?.corsOrigin || process.env.CORS_ORIGIN || 'http://localhost:5173' }));
   app.use(express.json({ limit: '1mb' }));
 
   if (typeof attachSession === 'function') {
@@ -37,6 +47,7 @@ export function createApp({
   app.use('/api/v1/ai', createAiRouter({ db, requireAdmin, envConfig, fetchImpl }));
   app.use('/api/v1/public', createPublicRouter({ db, envConfig }));
 
+  app.use(notFoundHandler);
   app.use(errorHandler);
   return app;
 }
