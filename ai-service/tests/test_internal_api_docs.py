@@ -1,4 +1,7 @@
+import importlib.util
+import json
 import pathlib
+import tempfile
 import unittest
 
 from fastapi.testclient import TestClient
@@ -7,6 +10,8 @@ from app.main import app
 
 AI_SERVICE_ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPO_ROOT = AI_SERVICE_ROOT.parent
+EXPORT_SCRIPT = AI_SERVICE_ROOT / "scripts" / "export_openapi.py"
+OPENAPI_SNAPSHOT = AI_SERVICE_ROOT / "openapi.json"
 
 
 class TestInternalAiApiDocumentation(unittest.TestCase):
@@ -51,6 +56,27 @@ class TestInternalAiApiDocumentation(unittest.TestCase):
         extraction_responses = paths["/internal/v1/extractions"]["post"]["responses"]
         for expected_status in ("200", "401", "422", "429", "500", "502", "503", "504"):
             self.assertIn(expected_status, extraction_responses)
+
+    def test_export_openapi_script_and_snapshot_stay_in_sync(self):
+        self.assertTrue(EXPORT_SCRIPT.is_file(), "scripts/export_openapi.py harus tersedia")
+        self.assertTrue(OPENAPI_SNAPSHOT.is_file(), "ai-service/openapi.json harus tersedia")
+
+        spec = importlib.util.spec_from_file_location("export_openapi", EXPORT_SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            exported_path = module.export(pathlib.Path(tmpdir) / "openapi.json")
+            self.assertEqual(
+                json.loads(exported_path.read_text(encoding="utf-8")),
+                app.openapi(),
+            )
+
+        self.assertEqual(
+            json.loads(OPENAPI_SNAPSHOT.read_text(encoding="utf-8")),
+            app.openapi(),
+            "openapi.json basi; jalankan scripts/export_openapi.py",
+        )
 
     def test_markdown_doc_exists_and_is_linked_in_project_docs(self):
         internal_api_doc = (AI_SERVICE_ROOT / "INTERNAL_API.md").read_text(encoding="utf-8")

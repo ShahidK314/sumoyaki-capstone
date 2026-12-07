@@ -1,0 +1,662 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sumoyaki Internal AI Service",
+    "description": "Dokumentasi API internal layanan ekstraksi chat pesanan Sumoyaki berbasis FastAPI + Google Gemini Developer API. Dokumentasi ini terpisah dari dokumentasi API utama Express.js dan hanya digunakan untuk komunikasi internal melalui kontrak `/internal/v1/*` tanpa koneksi database.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/internal/v1/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "GEN-02 — Cek kesehatan layanan AI internal",
+        "description": "Health check endpoint for Render and Express.js internal monitoring (GEN-02).",
+        "operationId": "health_check_internal_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/models": {
+      "get": {
+        "tags": [
+          "Models"
+        ],
+        "summary": "GEN-03 — Daftar model dan versi prompt aktif",
+        "description": "List active Gemini model and prompt version for auditability (GEN-03).",
+        "operationId": "list_models_internal_v1_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi antarlayanan gagal (header X-Internal-Secret tidak valid atau kosong).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "code": "INTERNAL_AUTH_FAILED",
+                    "message": "Autentikasi antarlayanan gagal."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/internal/v1/extractions": {
+      "post": {
+        "tags": [
+          "Extractions"
+        ],
+        "summary": "GEN-01 — Ekstrak teks chat WhatsApp menjadi draft pesanan",
+        "description": "Extract structured order draft from WhatsApp chat text via Gemini API (GEN-01).",
+        "operationId": "create_extraction_internal_v1_extractions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autentikasi antarlayanan gagal (header X-Internal-Secret tidak valid atau kosong).",
+            "content": {
+              "application/json": {
+                "example": {
+                  "detail": {
+                    "code": "INTERNAL_AUTH_FAILED",
+                    "message": "Autentikasi antarlayanan gagal."
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Input tidak valid (GEN_VALIDATION_ERROR): teks kosong atau melebihi batas panjang.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "GEN_VALIDATION_ERROR",
+                    "message": "Permintaan ekstraksi tidak valid. Periksa panjang dan format input.",
+                    "details": [
+                      {
+                        "field": "body.raw_text",
+                        "type": "string_too_short"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Kuota atau rate limit provider Gemini habis (QUOTA_EXCEEDED).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "QUOTA_EXCEEDED",
+                    "message": "Kuota layanan AI sedang habis. Silakan gunakan formulir manual."
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Kesalahan tak terduga pada layanan AI internal (INTERNAL_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Provider error atau keluaran Gemini di luar skema yang diizinkan (PROVIDER_ERROR).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": {
+                    "code": "PROVIDER_ERROR",
+                    "message": "Keluaran layanan AI tidak sesuai skema pesanan."
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Layanan AI belum dikonfigurasi atau tidak tersedia (AI_UNAVAILABLE).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Permintaan ke Gemini melebihi batas waktu (AI_TIMEOUT).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActiveModelInfo": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "title": "Timeout Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "prompt_version",
+          "timeout_seconds"
+        ],
+        "title": "ActiveModelInfo"
+      },
+      "ErrorDetail": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ErrorDetail"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "ExtractedOrderItem": {
+        "properties": {
+          "product_type": {
+            "type": "string",
+            "enum": [
+              "TAKOYAKI",
+              "OKONOMIYAKI"
+            ],
+            "title": "Product Type"
+          },
+          "box_quantity": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Box Quantity"
+          },
+          "pieces_per_box": {
+            "type": "integer",
+            "title": "Pieces Per Box"
+          },
+          "qty_pcs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty Pcs"
+          },
+          "topping_option": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "OCTOPUS",
+                  "KEJU",
+                  "CAMPUR"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topping Option"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_type",
+          "box_quantity",
+          "pieces_per_box"
+        ],
+        "title": "ExtractedOrderItem"
+      },
+      "ExtractionData": {
+        "properties": {
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
+          "customer_whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Whatsapp"
+          },
+          "fulfillment_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfillment Date"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExtractedOrderItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ExtractionData"
+      },
+      "ExtractionRequest": {
+        "properties": {
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "raw_text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Raw Text"
+          },
+          "privacy_mode": {
+            "type": "string",
+            "enum": [
+              "AS_IS",
+              "MASKED"
+            ],
+            "title": "Privacy Mode",
+            "default": "MASKED"
+          },
+          "prompt_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt Version"
+          },
+          "model_config_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Config Id"
+          },
+          "locale": {
+            "type": "string",
+            "maxLength": 16,
+            "title": "Locale",
+            "default": "id-ID"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "raw_text"
+        ],
+        "title": "ExtractionRequest",
+        "example": {
+          "locale": "id-ID",
+          "model_config_id": "default",
+          "privacy_mode": "MASKED",
+          "prompt_version": "v1.0.0",
+          "raw_text": "Halo kak, saya [NAMA_1] pesan takoyaki 2 box isi 10 campur untuk besok sore ya",
+          "request_id": "550e8400-e29b-41d4-a716-446655440000"
+        }
+      },
+      "ExtractionResponse": {
+        "properties": {
+          "extraction": {
+            "$ref": "#/components/schemas/ExtractionData"
+          },
+          "uncertain_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Uncertain Fields"
+          },
+          "missing_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Fields"
+          },
+          "model_info": {
+            "$ref": "#/components/schemas/ModelInfo"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extraction",
+          "uncertain_fields",
+          "missing_fields",
+          "model_info",
+          "warnings",
+          "latency_ms"
+        ],
+        "title": "ExtractionResponse",
+        "example": {
+          "extraction": {
+            "fulfillment_date": "2026-12-07",
+            "items": [
+              {
+                "box_quantity": 2,
+                "pieces_per_box": 10,
+                "product_type": "TAKOYAKI",
+                "qty_pcs": 20,
+                "topping_option": "CAMPUR"
+              }
+            ],
+            "notes": ""
+          },
+          "latency_ms": 1420,
+          "missing_fields": [
+            "customer_whatsapp"
+          ],
+          "model_info": {
+            "model": "gemini-2.5-flash",
+            "prompt_version": "v1.0.0",
+            "provider": "google-gemini-developer-api"
+          },
+          "uncertain_fields": [
+            "customer_name",
+            "customer_whatsapp",
+            "fulfillment_time"
+          ],
+          "warnings": [
+            "Jam tidak disimpan; hanya tanggal yang dicatat."
+          ]
+        }
+      },
+      "HealthData": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "title": "Service"
+          },
+          "gemini_configured": {
+            "type": "boolean",
+            "title": "Gemini Configured"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "gemini_configured",
+          "model"
+        ],
+        "title": "HealthData"
+      },
+      "HealthResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/HealthData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "HealthResponse"
+      },
+      "ModelInfo": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "default": "google-gemini-developer-api"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "prompt_version"
+        ],
+        "title": "ModelInfo"
+      },
+      "ModelsData": {
+        "properties": {
+          "active_model": {
+            "$ref": "#/components/schemas/ActiveModelInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active_model"
+        ],
+        "title": "ModelsData"
+      },
+      "ModelsResponse": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ModelsData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "ModelsResponse"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "description": "Shared secret antarlayanan dari environment variable INTERNAL_AI_SERVICE_SECRET.",
+        "in": "header",
+        "name": "X-Internal-Secret"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Pemeriksaan kesiapan layanan AI internal dan konfigurasi provider Gemini (GEN-02)."
+    },
+    {
+      "name": "Models",
+      "description": "Daftar konfigurasi model Gemini dan versi prompt aktif untuk auditabilitas (GEN-03)."
+    },
+    {
+      "name": "Extractions",
+      "description": "Ekstraksi teks percakapan WhatsApp menjadi draft pesanan terstruktur (GEN-01)."
+    }
+  ]
+}

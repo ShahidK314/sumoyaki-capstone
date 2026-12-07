@@ -4,6 +4,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Security, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .config import load_settings
 from .gemini_service import AiServiceError, extract_order_with_gemini
@@ -36,6 +37,46 @@ INTERNAL_SECRET_HEADER = APIKeyHeader(
     description="Shared secret antarlayanan dari environment variable INTERNAL_AI_SERVICE_SECRET.",
 )
 
+
+class CatchAllMiddleware:
+    """Last-resort ASGI guard: maps unexpected errors to 500 INTERNAL_ERROR without PII leakage."""
+
+    def __init__(self, asgi_app: ASGIApp) -> None:
+        self.asgi_app = asgi_app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.asgi_app(scope, receive, send)
+            return
+
+        started = False
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.asgi_app(scope, receive, send_wrapper)
+        except Exception as exc:  # noqa: BLE001
+            logging.getLogger("sumoyaki.ai_service").error(
+                "ai_service_unhandled_error type=%s",
+                type(exc).__name__,
+            )
+            if not started:
+                response = JSONResponse(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    content={
+                        "error": {
+                            "code": "INTERNAL_ERROR",
+                            "message": "Terjadi kesalahan internal pada layanan AI.",
+                        }
+                    },
+                )
+                await response(scope, receive, send)
+
+
 app = FastAPI(
     title="Sumoyaki Internal AI Service",
     version="0.1.0",
@@ -49,6 +90,7 @@ app = FastAPI(
     redoc_url="/redoc",
     openapi_url="/openapi.json",
 )
+app.add_middleware(CatchAllMiddleware)
 
 
 @app.exception_handler(RequestValidationError)
@@ -247,4 +289,17 @@ def create_extraction(payload: ExtractionRequest) -> ExtractionResponse:
         )
 
     settings = load_settings()
-    return extract_order_with_gemini(payload, settings)
+    try:
+        return extract_order_with_gemini(payload, settings)
+    except AiServiceError:
+        raise
+    except Exception as exc:
+        logging.getLogger("sumoyaki.ai_service").error(
+            "ai_service_unhandled_error type=%s",
+            type(exc).__name__,
+        )
+        raise AiServiceError(
+            500,
+            "INTERNAL_ERROR",
+            "Terjadi kesalahan internal pada layanan AI.",
+        ) from None
