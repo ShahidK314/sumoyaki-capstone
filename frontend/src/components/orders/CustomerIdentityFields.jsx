@@ -18,7 +18,7 @@ export default function CustomerIdentityFields({
 
   return (
     <section aria-labelledby="section-pelanggan" className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3
           id="section-pelanggan"
           className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]"
@@ -53,7 +53,7 @@ export default function CustomerIdentityFields({
               aria-invalid={Boolean(nameError)}
               aria-describedby={nameError ? 'customer_name_error' : 'customer_name_hint'}
               placeholder="Contoh: Ibu Rina"
-              className={`w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F] transition-colors ${
+              className={`w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-white text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
                 nameError
                   ? 'border-[1.5px] border-[#B42318]'
                   : 'border border-[#EADCCB]'
@@ -101,7 +101,7 @@ export default function CustomerIdentityFields({
               aria-invalid={Boolean(whatsappError)}
               aria-describedby={whatsappError ? 'customer_whatsapp_error' : 'customer_whatsapp_hint'}
               placeholder="08xx-xxxx-xxxx"
-              className={`w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F] transition-colors ${
+              className={`w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-white text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
                 whatsappError
                   ? 'border-[1.5px] border-[#B42318]'
                   : 'border border-[#EADCCB]'

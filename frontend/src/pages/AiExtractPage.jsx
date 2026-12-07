@@ -240,7 +240,7 @@ export default function AiExtractPage({
         {/* Left Column: Chat Paste Area */}
         <section
           aria-label="Area Tempel Chat WhatsApp"
-          className="lg:col-span-5 bg-white rounded-2xl border border-[#E6D5C3] p-5 sm:p-6 shadow-sm space-y-5 h-fit"
+          className="lg:col-span-5 min-w-0 bg-white rounded-2xl border border-[#EADCCB] p-5 sm:p-6 shadow-xs space-y-5 h-fit"
         >
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -265,7 +265,7 @@ export default function AiExtractPage({
                   key={preset.id}
                   type="button"
                   onClick={() => handleSelectPreset(preset.text)}
-                  className="px-3 py-1.5 rounded-xl border border-[#E6D5C3] bg-[#FBF4EA] hover:bg-[#FFE9D9] hover:border-[#AE3024] text-[12px] font-semibold text-[#2B1A10] transition-colors cursor-pointer"
+                  className="min-h-[40px] px-3 py-1.5 rounded-xl border border-[#EADCCB] bg-[#FBF4EA] hover:bg-[#FFE9D9] hover:border-[#AE3024] text-[12px] font-semibold text-[#2B1A10] transition-colors cursor-pointer"
                 >
                   {preset.label}
                 </button>
@@ -289,10 +289,10 @@ export default function AiExtractPage({
                 aria-invalid={Boolean(textError)}
                 aria-describedby={textError ? 'chat-raw-text-error' : undefined}
                 placeholder="Tempel chat pesanan WhatsApp di sini..."
-                className={`w-full rounded-xl border bg-white px-3.5 py-3 text-[14px] text-[#2B1A10] placeholder:text-[#9A8472] focus:outline-none focus:ring-2 ${
+                className={`w-full rounded-xl border bg-white px-3.5 py-3 text-[14px] text-[#2B1A10] placeholder:text-[#756050] focus-visible:outline-none focus-visible:ring-2 ${
                   textError
-                    ? 'border-[#B42318] focus:ring-[#B42318]/25 focus:border-[#B42318]'
-                    : 'border-[#D8C3AE] focus:ring-[#AE3024]/30 focus:border-[#AE3024]'
+                    ? 'border-[#B42318] focus-visible:ring-[#B42318]/25 focus-visible:border-[#B42318]'
+                    : 'border-[#EADCCB] focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]'
                 }`}
               />
               {textError && (
@@ -305,7 +305,7 @@ export default function AiExtractPage({
                 </p>
               )}
               <div className="flex items-center justify-between text-[12px] text-[#6F5A4A]">
-                <span className={rawText.length > MAX_CHAT_LENGTH ? 'text-[#B42318] font-bold' : ''}>
+                <span className={`tabular-nums ${rawText.length > MAX_CHAT_LENGTH ? 'text-[#B42318] font-bold' : ''}`}>
                   {rawText.length} / {MAX_CHAT_LENGTH} karakter
                 </span>
                 <button
@@ -315,7 +315,7 @@ export default function AiExtractPage({
                     setTextError('');
                     clearPersistedQuickInput();
                   }}
-                  className="text-[#AE3024] font-semibold hover:underline cursor-pointer"
+                  className="min-h-[36px] px-2 -mr-2 rounded-lg text-[#AE3024] font-semibold hover:bg-[#FFE9D9]/50 hover:underline transition-colors cursor-pointer"
                 >
                   Bersihkan teks
                 </button>
@@ -351,9 +351,9 @@ export default function AiExtractPage({
         {/* Right Column: Draft Result Preview */}
         <section
           aria-label="Draf Hasil Ekstraksi"
-          className="lg:col-span-7 bg-white rounded-2xl border border-[#E6D5C3] p-5 sm:p-6 shadow-sm space-y-5"
+          className="lg:col-span-7 min-w-0 bg-white rounded-2xl border border-[#EADCCB] p-5 sm:p-6 shadow-xs space-y-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFE3D5]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EADCCB]">
             <div>
               <h2 className="font-heading text-[18px] font-semibold text-[#2B1A10]">
                 Draf Hasil Ekstraksi
@@ -367,7 +367,7 @@ export default function AiExtractPage({
                 <button
                   type="button"
                   onClick={() => setActiveStep('paste')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[#2B1A10] text-[12px] font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-[#EADCCB] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[#2B1A10] text-[12px] font-semibold transition-colors cursor-pointer"
                 >
                   <Icon name="edit" size={13} />
                   Kembali ke Teks Chat
@@ -377,7 +377,7 @@ export default function AiExtractPage({
                 <button
                   type="button"
                   onClick={() => setIsEditingDraft(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#AE3024] bg-white hover:bg-[#FFE9D9] text-[#AE3024] text-[12px] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-[#AE3024] bg-white hover:bg-[#FFE9D9] text-[#AE3024] text-[12px] font-bold transition-colors cursor-pointer"
                 >
                   <Icon name="edit" size={13} />
                   Koreksi Draft
@@ -440,7 +440,7 @@ export default function AiExtractPage({
                 <button
                   type="button"
                   onClick={runExtraction}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#B42318] text-[#B42318] text-[12px] font-bold hover:bg-[#FFF5F4] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-white border border-[#B42318] text-[#B42318] text-[12px] font-bold hover:bg-[#FFF5F4] transition-colors cursor-pointer"
                 >
                   Coba Lagi
                 </button>
@@ -452,7 +452,7 @@ export default function AiExtractPage({
                       fallback_reason: extractError.title,
                     },
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#AE3024] text-white text-[12px] font-bold hover:bg-[#8F241A]"
+                  className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#AE3024] text-white text-[12px] font-bold hover:bg-[#8F241A] transition-colors"
                 >
                   <Icon name="edit" size={14} />
                   Lanjut ke Formulir Manual
@@ -497,13 +497,13 @@ export default function AiExtractPage({
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Link
                       to={`/admin/orders/${confirmedOrder.order_code}`}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2F6B3F] text-white text-[12px] font-bold hover:bg-[#245330]"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#2F6B3F] text-white text-[12px] font-bold hover:bg-[#245330] transition-colors"
                     >
                       Lihat Detail Pesanan
                     </Link>
                     <Link
                       to="/admin/orders"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#9CC997] text-[#2F6B3F] text-[12px] font-bold hover:bg-[#F3FAF2]"
+                      className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-white border border-[#9CC997] text-[#2F6B3F] text-[12px] font-bold hover:bg-[#F3FAF2] transition-colors"
                     >
                       Ke Daftar Pesanan
                     </Link>

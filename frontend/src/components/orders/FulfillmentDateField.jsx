@@ -61,7 +61,7 @@ export default function FulfillmentDateField({
             <button
               type="button"
               onClick={handleSelectToday}
-              className="text-[12px] font-bold text-[#8F241A] hover:underline"
+              className="min-h-[36px] px-2 -mr-2 rounded-lg text-[12px] font-bold text-[#8F241A] hover:bg-[#FFE9D9]/60 hover:underline transition-colors cursor-pointer"
             >
               Pilih Hari Ini (WIB)
             </button>
@@ -88,7 +88,7 @@ export default function FulfillmentDateField({
               onBlur={onBlurDate}
               aria-invalid={Boolean(dateError)}
               aria-describedby={dateError ? 'fulfillment_date_error' : 'fulfillment_date_hint'}
-              className={`w-full min-h-[44px] pl-10 pr-3.5 rounded-[10px] text-[14px] text-[#2B1A10] transition-colors ${
+              className={`w-full min-h-[44px] pl-10 pr-3.5 rounded-xl text-[14px] text-[#2B1A10] transition-colors ${
                 dateError
                   ? 'bg-white border-[1.5px] border-[#B42318]'
                   : hasDateUncertainty
@@ -135,7 +135,7 @@ export default function FulfillmentDateField({
             aria-invalid={Boolean(notesError)}
             aria-describedby={notesError ? 'order_notes_error' : 'order_notes_hint'}
             placeholder="Catatan tambahan pengantaran atau kemasan"
-            className={`w-full min-h-[44px] px-3.5 rounded-[10px] bg-white text-[14px] text-[#2B1A10] placeholder:text-[#85705F] ${
+            className={`w-full min-h-[44px] px-3.5 rounded-xl bg-white text-[14px] text-[#2B1A10] placeholder:text-[#756050] ${
               notesError ? 'border-[1.5px] border-[#B42318]' : 'border border-[#EADCCB]'
             }`}
           />

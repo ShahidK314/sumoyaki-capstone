@@ -160,7 +160,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/admin/orders/${existingOrder.order_code}`}
-          className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#2B1A10] transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#2B1A10] transition-colors"
         >
           <Icon name="chevL" size={16} />
           <span>Kembali ke Detail Pesanan</span>
@@ -194,13 +194,13 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
           <div className="flex flex-wrap gap-2">
             <Link
               to={`/admin/orders/${updatedOrder.order_code}`}
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-[#2F6B3F] text-white text-[13px] font-bold"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#2F6B3F] hover:bg-[#245330] text-white text-[13px] font-bold transition-colors"
             >
               Lihat Detail Pesanan
             </Link>
             <Link
               to="/admin/orders"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl border border-[#96C7A0] bg-white text-[#215730] text-[13px] font-bold"
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-[#96C7A0] bg-white hover:bg-[#F3FAF2] text-[#215730] text-[13px] font-bold transition-colors"
             >
               Ke Daftar Pesanan
             </Link>
@@ -215,7 +215,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <form onSubmit={handleSubmit} noValidate className="lg:col-span-2 space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="lg:col-span-2 min-w-0 space-y-5">
           <section className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4">
             <div>
               <h2 className="font-heading text-[17px] font-semibold text-[#2B1A10]">
@@ -269,7 +269,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
                 onClick={() =>
                   setItems((prev) => [...prev, createEmptyOrderItem(prev.length + 1)])
                 }
-                className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10]"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors cursor-pointer"
               >
                 <Icon name="plus" size={16} />
                 <span>Tambah Baris Item</span>
@@ -292,7 +292,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
                           setItems((prev) => prev.filter((it) => it.localId !== item.localId))
                         }
                         aria-label={`Hapus Item ${idx + 1}`}
-                        className="inline-flex items-center gap-1 text-[12px] font-bold text-[#B42318] hover:underline"
+                        className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border border-[#E7B4AE] bg-white hover:bg-[#FDE7E4] text-[12px] font-bold text-[#B42318] transition-colors cursor-pointer"
                       >
                         <Icon name="x" size={14} />
                         <span>Hapus</span>
@@ -366,7 +366,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:opacity-60 text-[#F9CB4B] text-[14px] font-bold transition-colors"
+              className="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] disabled:opacity-60 disabled:cursor-not-allowed text-white text-[14px] font-bold transition-colors cursor-pointer"
             >
               <Icon name="check" size={18} />
               <span>{isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}</span>
@@ -408,7 +408,7 @@ export default function EditOrderPage({ orders = MOCK_ORDERS, onUpdateOrder = nu
           </p>
           <Link
             to="/admin/orders"
-            className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#AE3024] text-[#F9CB4B] text-[14px] font-bold"
+            className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold transition-colors"
           >
             Kembali ke Daftar Pesanan
           </Link>
@@ -438,7 +438,7 @@ export default function EditOrderPage({ orders = MOCK_ORDERS, onUpdateOrder = nu
           </p>
           <Link
             to={`/admin/orders/${existingOrder.order_code}`}
-            className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#AE3024] text-[#F9CB4B] text-[14px] font-bold"
+            className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold transition-colors"
           >
             Kembali ke Detail Pesanan
           </Link>

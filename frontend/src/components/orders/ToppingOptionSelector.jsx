@@ -73,7 +73,7 @@ export default function ToppingOptionSelector({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => onChangeTopping(key)}
-                className={`min-h-[44px] px-2 sm:px-3 rounded-[10px] text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 sm:gap-2 ${
+                className={`min-h-[44px] px-2 sm:px-3 rounded-xl text-[12px] sm:text-[13px] transition-colors flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
                   selected
                     ? 'bg-[#FFE9D9] border-2 border-[#AE3024] text-[#8F241A] font-bold'
                     : 'bg-white border border-[#EADCCB] text-[#2B1A10] font-semibold hover:bg-[#FBF4EA]'
@@ -105,7 +105,7 @@ export default function ToppingOptionSelector({
       {/* Ringkasan Baris Item (produk, ukuran box, jumlah box, total pcs, topping_option) */}
       <div
         data-testid={`item-summary-bar-${index}`}
-        className="rounded-[10px] bg-white border border-[#EADCCB] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
+        className="rounded-xl bg-white border border-[#EADCCB] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2"
       >
         <div className="text-[13px] text-[#2B1A10]">
           <span className="font-bold">{productMeta.label}</span>

@@ -60,7 +60,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
           <div className="pt-1">
             <Link
               to="/admin/orders"
-              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-[#F9CB4B] text-[14px] font-bold transition-colors"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold transition-colors"
             >
               <Icon name="chevL" size={16} />
               <span>Kembali ke Daftar Pesanan</span>
@@ -85,7 +85,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/admin/orders"
-            className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#2B1A10] transition-colors"
+            className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#2B1A10] transition-colors"
           >
             <Icon name="chevL" size={16} />
             <span>Kembali ke Daftar Pesanan</span>
@@ -94,7 +94,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
           {isEditable ? (
             <Link
               to={`/admin/orders/${order.order_code}/edit`}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-[#F9CB4B] text-[14px] font-bold transition-colors"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold transition-colors"
             >
               <Icon name="edit" size={17} />
               <span>Ubah Pesanan</span>
@@ -102,7 +102,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
           ) : (
             <span
               aria-disabled="true"
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[#EADCCB] bg-[#F3ECE3] text-[#8C7B6C] text-[14px] font-bold cursor-not-allowed"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[#EADCCB] bg-[#F3ECE3] text-[#5B4A3C] text-[14px] font-bold cursor-not-allowed"
             >
               <Icon name="lock" size={16} />
               <span>Status Final · Tidak Dapat Diubah</span>
@@ -111,14 +111,14 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="lg:col-span-2 space-y-5">
+          <div className="lg:col-span-2 min-w-0 space-y-5">
             <section className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="text-[12px] font-bold tracking-wide text-[#6F5A4A]">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-[12px] font-bold tracking-wide text-[#6F5A4A] break-all sm:break-normal">
                     {order.order_code}
                   </p>
-                  <h2 className="font-heading text-[24px] font-semibold text-[#2B1A10] leading-tight">
+                  <h2 className="font-heading text-[24px] font-semibold text-[#2B1A10] leading-tight break-words">
                     {order.customer_name}
                   </h2>
                   <p className="inline-flex items-center gap-1.5 text-[14px] text-[#6F5A4A]">
@@ -172,18 +172,18 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
                           <ToppingChip toppingOption={item.topping_option} />
                         </div>
 
-                        <div className="grid grid-cols-3 gap-2 pt-1">
-                          <div>
+                        <div className="grid grid-cols-3 gap-2 pt-1 tabular-nums">
+                          <div className="min-w-0">
                             <p className="text-[11px] text-[#6F5A4A]">Ukuran box</p>
-                            <p className="text-[13px] font-bold text-[#2B1A10]">{sizeLabel}</p>
+                            <p className="text-[13px] font-bold text-[#2B1A10] break-words">{sizeLabel}</p>
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-[11px] text-[#6F5A4A]">Jumlah box</p>
                             <p className="text-[13px] font-bold text-[#2B1A10]">
                               {item.box_quantity} box
                             </p>
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <p className="text-[11px] text-[#6F5A4A]">Total pcs</p>
                             <p className="text-[13px] font-bold text-[#2B1A10]">{pcs} pcs</p>
                           </div>

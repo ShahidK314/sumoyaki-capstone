@@ -99,7 +99,7 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
       headerAction={
         <Link
           to="/"
-          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] transition-colors focus-visible:outline-[#F9CB4B]"
         >
           <Icon name="home" size={16} />
           <span>Beranda</span>
@@ -167,7 +167,7 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
               placeholder="admin@sumoyaki.id"
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={fieldErrors.email ? 'admin-email-error' : undefined}
-              className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border bg-[#FFFDF9] text-[14px] text-[#2B1A10] placeholder:text-[#85705F] transition-colors ${
+              className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border bg-[#FFFDF9] text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
                 fieldErrors.email ? 'border-[#B42318]' : 'border-[#EADCCB] focus:border-[#AE3024]'
               }`}
             />
@@ -198,7 +198,7 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
                 placeholder="Masukkan kata sandi"
                 aria-invalid={Boolean(fieldErrors.password)}
                 aria-describedby={fieldErrors.password ? 'admin-password-error' : undefined}
-                className={`w-full min-h-[44px] pl-3.5 pr-20 py-2.5 rounded-xl border bg-[#FFFDF9] text-[14px] text-[#2B1A10] placeholder:text-[#85705F] transition-colors ${
+                className={`w-full min-h-[46px] pl-3.5 pr-20 py-2.5 rounded-xl border bg-[#FFFDF9] text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
                   fieldErrors.password ? 'border-[#B42318]' : 'border-[#EADCCB] focus:border-[#AE3024]'
                 }`}
               />
@@ -206,7 +206,8 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                className="absolute right-1.5 min-h-[36px] px-2.5 rounded-lg text-[12px] font-bold text-[#6F5A4A] hover:bg-[#EFE8DF] transition-colors cursor-pointer"
+                aria-pressed={showPassword}
+                className="absolute right-1.5 min-h-[40px] px-3 rounded-lg text-[12px] font-bold text-[#6F5A4A] hover:bg-[#EFE8DF] transition-colors cursor-pointer"
               >
                 {showPassword ? 'Tutup' : 'Lihat'}
               </button>

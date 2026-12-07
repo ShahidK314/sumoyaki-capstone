@@ -50,7 +50,7 @@ export default function ProductAndBoxSelector({
                 role="radio"
                 aria-checked={selected}
                 onClick={() => onChangeProduct(prod.value)}
-                className={`min-h-[44px] px-3 rounded-[10px] text-[13px] transition-colors flex items-center justify-center gap-2 ${
+                className={`min-h-[44px] px-3 rounded-xl text-[13px] transition-colors flex items-center justify-center gap-2 cursor-pointer ${
                   selected
                     ? 'bg-[#FFE9D9] border-2 border-[#AE3024] text-[#8F241A] font-bold'
                     : 'bg-white border border-[#EADCCB] text-[#2B1A10] font-semibold hover:bg-[#FBF4EA]'
@@ -93,7 +93,7 @@ export default function ProductAndBoxSelector({
                   role="radio"
                   aria-checked={selected}
                   onClick={() => onChangePiecesPerBox(size)}
-                  className={`min-h-[44px] px-2 sm:px-3 rounded-[10px] text-[13px] transition-colors flex items-center justify-center ${
+                  className={`min-h-[44px] px-2 sm:px-3 rounded-xl text-[13px] transition-colors flex items-center justify-center cursor-pointer ${
                     selected
                       ? 'bg-[#FFE9D9] border-2 border-[#AE3024] text-[#8F241A] font-bold'
                       : 'bg-white border border-[#EADCCB] text-[#2B1A10] font-semibold hover:bg-[#FBF4EA]'
@@ -108,7 +108,7 @@ export default function ProductAndBoxSelector({
           <div
             aria-labelledby={`item-${index}-size-label`}
             data-testid={`okonomiyaki-locked-size-${index}`}
-            className="min-h-[44px] px-3.5 rounded-[10px] bg-[#FFE9D9] border-2 border-[#AE3024] text-[#8F241A] text-[13px] font-bold flex items-center justify-center gap-2"
+            className="min-h-[44px] px-3.5 rounded-xl bg-[#FFE9D9] border-2 border-[#AE3024] text-[#8F241A] text-[13px] font-bold flex items-center justify-center gap-2"
           >
             <Icon name="lock" size={15} className="text-[#8F241A]" />
             <span>1 pcs</span>
@@ -139,7 +139,7 @@ export default function ProductAndBoxSelector({
               type="button"
               onClick={handleDecrement}
               aria-label={`Kurangi jumlah box Item ${index + 1}`}
-              className="h-[44px] w-[44px] inline-flex items-center justify-center rounded-[10px] bg-white border border-[#EADCCB] text-[#2B1A10] hover:bg-[#FBF4EA] transition-colors"
+              className="h-[44px] w-[44px] inline-flex items-center justify-center rounded-xl bg-white border border-[#EADCCB] text-[#2B1A10] hover:bg-[#FBF4EA] transition-colors cursor-pointer"
             >
               <Icon name="minus" size={18} />
             </button>
@@ -158,7 +158,7 @@ export default function ProductAndBoxSelector({
               onBlur={onBlurBoxQuantity}
               aria-invalid={Boolean(errors.box_quantity)}
               aria-describedby={errors.box_quantity ? `item-${index}-box-error` : undefined}
-              className={`h-[44px] w-20 text-center rounded-[10px] bg-white text-[16px] font-bold text-[#2B1A10] ${
+              className={`h-[44px] w-20 text-center rounded-xl bg-white text-[16px] font-bold text-[#2B1A10] tabular-nums ${
                 errors.box_quantity
                   ? 'border-[1.5px] border-[#B42318]'
                   : 'border border-[#EADCCB]'
@@ -168,7 +168,7 @@ export default function ProductAndBoxSelector({
               type="button"
               onClick={handleIncrement}
               aria-label={`Tambah jumlah box Item ${index + 1}`}
-              className="h-[44px] w-[44px] inline-flex items-center justify-center rounded-[10px] bg-white border border-[#EADCCB] text-[#2B1A10] hover:bg-[#FBF4EA] transition-colors"
+              className="h-[44px] w-[44px] inline-flex items-center justify-center rounded-xl bg-white border border-[#EADCCB] text-[#2B1A10] hover:bg-[#FBF4EA] transition-colors cursor-pointer"
             >
               <Icon name="plus" size={18} />
             </button>
@@ -193,7 +193,7 @@ export default function ProductAndBoxSelector({
             htmlFor={`item-${index}-box-quantity`}
             data-testid={`derived-qty-pcs-${index}`}
             aria-label={`Total pcs Item ${index + 1}`}
-            className="w-full sm:w-auto min-h-[44px] px-3.5 inline-flex items-center justify-between sm:justify-start gap-2 rounded-[10px] bg-[#EFE8DF] text-[#2B1A10]"
+            className="w-full sm:w-auto min-h-[44px] px-3.5 inline-flex items-center justify-between sm:justify-start gap-2 rounded-xl bg-[#EFE8DF] text-[#2B1A10] tabular-nums"
           >
             <span className="text-[15px] font-bold">{qtyPcs} pcs</span>
             <span className="text-[12px] text-[#6F5A4A]">

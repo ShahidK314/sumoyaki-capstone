@@ -29,6 +29,10 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-bottom: 5.5rem;
+  }
+
   body {
     font-family: var(--font-sans);
     background-color: var(--color-cream-50);

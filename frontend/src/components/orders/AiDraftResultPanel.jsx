@@ -73,7 +73,7 @@ export default function AiDraftResultPanel({
         <Link
           to="/admin/orders/new"
           state={{ initialDraft: { raw_text: rawText } }}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#AE3024] text-white text-[12px] font-bold hover:bg-[#8F241A]"
+          className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#AE3024] text-white text-[12px] font-bold hover:bg-[#8F241A] transition-colors"
         >
           <Icon name="edit" size={14} />
           Lanjut ke Formulir Manual
@@ -111,9 +111,9 @@ export default function AiDraftResultPanel({
               <button
                 type="button"
                 onClick={onEditDraft}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#F4B63F] text-[11px] font-bold text-[#7A4E00] hover:bg-[#FFF1CC] cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl bg-white border border-[#F4B63F] text-[12px] font-bold text-[#7A4E00] hover:bg-[#FFF1CC] transition-colors cursor-pointer"
               >
-                <Icon name="edit" size={12} />
+                <Icon name="edit" size={13} />
                 Lengkapi Draft
               </button>
             )}
@@ -162,16 +162,16 @@ export default function AiDraftResultPanel({
       {/* Customer & Date Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div
-          className={`rounded-xl border p-3.5 ${
+          className={`min-w-0 rounded-xl border p-3.5 ${
             uncertainFields.includes('customer_name')
               ? 'bg-[#FFF8E1] border-[#F4B63F]'
-              : 'bg-[#FBF4EA] border-[#E6D5C3]'
+              : 'bg-[#FBF4EA] border-[#EADCCB]'
           }`}
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
             Nama Pelanggan
           </p>
-          <p className="mt-1 text-[14px] font-bold text-[#2B1A10]">
+          <p className="mt-1 text-[14px] font-bold text-[#2B1A10] break-words">
             {extraction.customer_name || (
               <span className="text-[#7A4E00] italic">Belum terdeteksi</span>
             )}
@@ -179,16 +179,16 @@ export default function AiDraftResultPanel({
         </div>
 
         <div
-          className={`rounded-xl border p-3.5 ${
+          className={`min-w-0 rounded-xl border p-3.5 ${
             uncertainFields.includes('customer_whatsapp')
               ? 'bg-[#FFF8E1] border-[#F4B63F]'
-              : 'bg-[#FBF4EA] border-[#E6D5C3]'
+              : 'bg-[#FBF4EA] border-[#EADCCB]'
           }`}
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
             Nomor WhatsApp
           </p>
-          <p className="mt-1 text-[14px] font-bold text-[#2B1A10] inline-flex items-center gap-1.5">
+          <p className="mt-1 text-[14px] font-bold text-[#2B1A10] inline-flex items-center gap-1.5 break-all">
             <Icon name="wa" size={15} />
             {extraction.customer_whatsapp || (
               <span className="text-[#7A4E00] italic">Belum terdeteksi</span>
@@ -197,10 +197,10 @@ export default function AiDraftResultPanel({
         </div>
 
         <div
-          className={`rounded-xl border p-3.5 ${
+          className={`min-w-0 rounded-xl border p-3.5 ${
             uncertainFields.includes('fulfillment_date')
               ? 'bg-[#FFF8E1] border-[#F4B63F]'
-              : 'bg-[#FBF4EA] border-[#E6D5C3]'
+              : 'bg-[#FBF4EA] border-[#EADCCB]'
           }`}
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">

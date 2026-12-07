@@ -10,12 +10,19 @@ export default function PublicShell({
 }) {
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#FBF4EA] text-[#2B1A10] flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#F9CB4B] focus:text-[#2B1A10] focus:font-bold focus:text-[13px] focus:shadow-md"
+      >
+        Lewati ke konten utama
+      </a>
+
       <header className="bg-[#AE3024] text-white border-b border-[#8F241A]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="Beranda Sumoyaki"
-            className="inline-flex items-center rounded-lg focus-visible:outline-[#F9CB4B]"
+            className="inline-flex items-center min-h-[44px] rounded-xl focus-visible:outline-[#F9CB4B]"
           >
             <LogoLockup size={36} />
           </Link>
@@ -23,12 +30,14 @@ export default function PublicShell({
         </div>
       </header>
 
-      <main className={mainClassName}>{children}</main>
+      <main id="main-content" tabIndex={-1} className={`${mainClassName} focus:outline-none`}>
+        {children}
+      </main>
 
       <footer className="border-t border-[#EADCCB] bg-[#FFF6EC]/80 py-4 px-4 sm:px-6 lg:px-10">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[12px] text-[#6F5A4A]">
           <p>{footerNote}</p>
-          <p className="text-[#85705F]">Takoyaki 5 / 10 / 15 pcs · Okonomiyaki 1 pcs</p>
+          <p className="text-[#6F5A4A]">Takoyaki 5 / 10 / 15 pcs · Okonomiyaki 1 pcs</p>
         </div>
       </footer>
     </div>

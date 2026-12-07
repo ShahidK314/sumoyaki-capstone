@@ -28,7 +28,7 @@ export default function LandingPage() {
       headerAction={
         <Link
           to="/lacak"
-          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] transition-colors focus-visible:outline-[#F9CB4B]"
         >
           <Icon name="receipt" size={16} />
           <span>Lacak Pesanan</span>

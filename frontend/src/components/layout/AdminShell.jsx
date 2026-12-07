@@ -29,6 +29,13 @@ export default function AdminShell({ title, subtitle, children }) {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#FBF4EA] text-[#2B1A10] flex flex-col xl:flex-row">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#F9CB4B] focus:text-[#2B1A10] focus:font-bold focus:text-[13px] focus:shadow-md"
+      >
+        Lewati ke konten utama
+      </a>
+
       {/* Desktop Sidebar */}
       <aside
         aria-label="Navigasi Admin"
@@ -47,7 +54,7 @@ export default function AdminShell({ title, subtitle, children }) {
                   to={item.to}
                   end={item.to === '/admin/orders'}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-[14px] transition-colors ${
+                    `flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-[14px] transition-colors focus-visible:outline-[#F9CB4B] ${
                       isActive
                         ? 'bg-[#8F241A] text-[#F9CB4B] font-bold border border-[#F9CB4B]'
                         : 'text-[#F9CB4B] font-semibold hover:bg-[#8F241A]/70'
@@ -104,7 +111,7 @@ export default function AdminShell({ title, subtitle, children }) {
             onClick={handleLogout}
             disabled={isLoggingOut}
             aria-label="Keluar Akun"
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[12px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[12px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer shrink-0 focus-visible:outline-[#F9CB4B]"
           >
             <Icon name="logout" size={15} />
             <span>{isLoggingOut ? 'Keluar...' : 'Keluar'}</span>
@@ -134,7 +141,7 @@ export default function AdminShell({ title, subtitle, children }) {
               type="button"
               onClick={handleLogout}
               disabled={isLoggingOut}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-[#F9CB4B]"
             >
               <Icon name="logout" size={16} />
               <span>{isLoggingOut ? 'Keluar...' : 'Keluar Akun'}</span>
@@ -142,7 +149,11 @@ export default function AdminShell({ title, subtitle, children }) {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 xl:p-7 max-w-6xl w-full mx-auto">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="flex-1 p-4 sm:p-6 xl:p-7 max-w-6xl w-full mx-auto focus:outline-none"
+        >
           <div className="xl:hidden mb-4">
             <h1 className="font-heading text-[22px] font-semibold text-[#2B1A10]">{title}</h1>
             {subtitle && <p className="text-[13px] text-[#6F5A4A]">{subtitle}</p>}
@@ -154,7 +165,7 @@ export default function AdminShell({ title, subtitle, children }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Bawah Mobile"
-        className="xl:hidden fixed bottom-0 inset-x-0 h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-1 flex items-center justify-between gap-0.5 z-20"
+        className="xl:hidden fixed bottom-0 inset-x-0 min-h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-0.5 z-20"
       >
         {NAV_ITEMS.map((item) => (
           <NavLink
@@ -162,7 +173,7 @@ export default function AdminShell({ title, subtitle, children }) {
             to={item.to}
             end={Boolean(item.end)}
             className={({ isActive }) =>
-              `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 min-h-[48px] px-1 rounded-xl transition-colors ${
+              `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 min-h-[48px] px-1 rounded-xl transition-colors focus-visible:outline-[#F9CB4B] ${
                 isActive ? 'text-[#F9CB4B] font-bold bg-[#8F241A]/70' : 'text-[#FFE9D9] font-semibold'
               }`
             }

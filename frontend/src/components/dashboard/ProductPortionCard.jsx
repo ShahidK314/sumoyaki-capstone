@@ -135,21 +135,21 @@ export default function ProductPortionCard({
       </div>
 
       <div className="grid grid-cols-3 gap-2 pt-0.5">
-        <div>
-          <p className="text-[11px] text-[#6F5A4A]">Jumlah box</p>
-          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums">
+        <div className="min-w-0">
+          <p className="text-[11px] leading-tight text-[#6F5A4A]">Jumlah box</p>
+          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums mt-0.5">
             {formatInt(boxQuantity)}
           </p>
         </div>
-        <div>
-          <p className="text-[11px] text-[#6F5A4A]">Total pcs</p>
-          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums">
+        <div className="min-w-0">
+          <p className="text-[11px] leading-tight text-[#6F5A4A]">Total pcs</p>
+          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums mt-0.5">
             {formatInt(derivedPcs)}
           </p>
         </div>
-        <div>
-          <p className="text-[11px] text-[#6F5A4A]">{portionLabel}</p>
-          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums">{sharePct}%</p>
+        <div className="min-w-0">
+          <p className="text-[11px] leading-tight text-[#6F5A4A]">{portionLabel}</p>
+          <p className="text-[15px] font-bold text-[#2B1A10] tabular-nums mt-0.5">{sharePct}%</p>
         </div>
       </div>
 

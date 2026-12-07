@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
 import FulfillmentDateField from '../components/orders/FulfillmentDateField';
@@ -314,20 +314,20 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
               type="button"
               role="tab"
               aria-selected="true"
-              className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] px-2 sm:px-3 border-b-[3px] border-[#AE3024] text-[#8F241A] font-bold text-[13px] sm:text-[14px]"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] px-2 sm:px-3 border-b-[3px] border-[#AE3024] text-[#8F241A] font-bold text-[13px] sm:text-[14px] cursor-pointer"
             >
               <Icon name="edit" size={18} className="text-[#AE3024]" />
               <span>Input Manual</span>
             </button>
-            <div
+            <Link
+              to="/admin/ai-extract"
               role="tab"
               aria-selected="false"
-              aria-disabled="true"
-              className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] px-2 sm:px-3 border-b border-[#EADCCB] text-[#6F5A4A]/70 font-semibold text-[12px] sm:text-[13px] cursor-not-allowed"
+              className="flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] px-2 sm:px-3 border-b border-[#EADCCB] text-[#6F5A4A] hover:text-[#2B1A10] hover:bg-[#FFF6EC] font-semibold text-[13px] sm:text-[14px] transition-colors"
             >
               <Icon name="spark" size={17} />
-              <span>Input Chat AI (Segera)</span>
-            </div>
+              <span>Input Chat AI</span>
+            </Link>
           </div>
         </div>
 
@@ -378,7 +378,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
                   <button
                     type="button"
                     onClick={handleCopyOrderCode}
-                    className="min-h-[38px] px-3 inline-flex items-center gap-1.5 rounded-lg border border-[#EADCCB] bg-[#FBF4EA] text-[#2B1A10] text-[12px] font-bold hover:bg-[#FFF1CC] transition-colors"
+                    className="min-h-[44px] px-3.5 inline-flex items-center gap-1.5 rounded-xl border border-[#EADCCB] bg-[#FBF4EA] text-[#2B1A10] text-[12px] font-bold hover:bg-[#FFF1CC] transition-colors cursor-pointer"
                   >
                     <Icon name="copy" size={15} />
                     <span>{copiedCode ? 'Tersalin' : 'Salin Kode'}</span>
@@ -386,7 +386,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
                   <button
                     type="button"
                     onClick={handleResetForm}
-                    className="min-h-[38px] px-3 inline-flex items-center gap-1.5 rounded-lg bg-[#2F6B3F] text-white text-[12px] font-bold hover:bg-[#245330] transition-colors"
+                    className="min-h-[44px] px-3.5 inline-flex items-center gap-1.5 rounded-xl bg-[#2F6B3F] text-white text-[12px] font-bold hover:bg-[#245330] transition-colors cursor-pointer"
                   >
                     <Icon name="plus" size={15} />
                     <span>Catat Pesanan Baru</span>
@@ -496,7 +496,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
                           type="button"
                           onClick={() => handleRemoveItem(item.localId)}
                           aria-label={`Hapus Item ${idx + 1}`}
-                          className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[10px] border border-[#E7B4AE] bg-white text-[#B42318] text-[12px] font-bold hover:bg-[#FDE7E4] transition-colors"
+                          className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#E7B4AE] bg-white text-[#B42318] text-[12px] font-bold hover:bg-[#FDE7E4] transition-colors cursor-pointer"
                         >
                           <Icon name="x" size={16} />
                           <span>Hapus</span>
@@ -528,7 +528,7 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
             <button
               type="button"
               onClick={handleAddItem}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-[10px] border border-[#EADCCB] bg-white text-[#2B1A10] text-[14px] font-bold hover:bg-[#FFF6EC] transition-colors"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#EADCCB] bg-white text-[#2B1A10] text-[14px] font-bold hover:bg-[#FFF6EC] transition-colors cursor-pointer"
             >
               <Icon name="plus" size={18} />
               <span>Tambah Baris Item</span>
@@ -550,14 +550,14 @@ export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = n
             <button
               type="button"
               onClick={handleResetForm}
-              className="min-h-[46px] px-5 rounded-[10px] border border-[#EADCCB] bg-white text-[#2B1A10] text-[14px] font-bold hover:bg-[#FFF6EC] transition-colors"
+              className="min-h-[46px] px-5 rounded-xl border border-[#EADCCB] bg-white text-[#2B1A10] text-[14px] font-bold hover:bg-[#FFF6EC] transition-colors cursor-pointer"
             >
               Reset Formulir
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="min-h-[46px] px-6 inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#AE3024] text-white text-[14px] font-bold hover:bg-[#8F241A] disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+              className="min-h-[46px] px-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#AE3024] text-white text-[14px] font-bold hover:bg-[#8F241A] disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <Icon name="check" size={18} />
               <span>{isSubmitting ? 'Menyimpan...' : 'Simpan Pesanan'}</span>

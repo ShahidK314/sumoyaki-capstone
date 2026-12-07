@@ -18,14 +18,14 @@ export default function DashboardFilterBar({
       className="flex flex-col lg:flex-row lg:items-center justify-between gap-3"
     >
       <div className="flex flex-wrap items-center gap-2.5">
-        <label className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-xl bg-white border border-[#EADCCB] text-[13px] text-[#6F5A4A] focus-within:ring-2 focus-within:ring-[#AE3024]/30 focus-within:border-[#AE3024]">
+        <label className="inline-flex items-center gap-2 min-h-[44px] max-w-full px-3 rounded-xl bg-white border border-[#EADCCB] text-[13px] text-[#6F5A4A] focus-within:ring-2 focus-within:ring-[#AE3024]/30 focus-within:border-[#AE3024]">
           <Icon name="cal" size={16} className="text-[#6F5A4A]" />
-          <span>Bulan:</span>
+          <span className="shrink-0">Bulan:</span>
           <select
             aria-label="Filter Bulan"
             value={month}
             onChange={(e) => onMonthChange?.(e.target.value)}
-            className="bg-transparent font-bold text-[#2B1A10] text-[14px] focus:outline-none cursor-pointer pr-1"
+            className="min-w-0 bg-transparent font-bold text-[#2B1A10] text-[14px] focus:outline-none cursor-pointer pr-1"
           >
             {DASHBOARD_MONTH_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -35,13 +35,13 @@ export default function DashboardFilterBar({
           </select>
         </label>
 
-        <label className="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-xl bg-white border border-[#EADCCB] text-[13px] text-[#6F5A4A] focus-within:ring-2 focus-within:ring-[#AE3024]/30 focus-within:border-[#AE3024]">
-          <span>Tahun:</span>
+        <label className="inline-flex items-center gap-2 min-h-[44px] max-w-full px-3 rounded-xl bg-white border border-[#EADCCB] text-[13px] text-[#6F5A4A] focus-within:ring-2 focus-within:ring-[#AE3024]/30 focus-within:border-[#AE3024]">
+          <span className="shrink-0">Tahun:</span>
           <select
             aria-label="Filter Tahun"
             value={year}
             onChange={(e) => onYearChange?.(e.target.value)}
-            className="bg-transparent font-bold text-[#2B1A10] text-[14px] focus:outline-none cursor-pointer pr-1"
+            className="min-w-0 bg-transparent font-bold text-[#2B1A10] text-[14px] focus:outline-none cursor-pointer pr-1"
           >
             {DASHBOARD_YEAR_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>

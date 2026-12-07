@@ -30,7 +30,7 @@ export default function FormErrorBanner({
             type="button"
             onClick={onDismiss}
             aria-label="Tutup pesan kesalahan"
-            className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#B42318] hover:bg-white/60 transition-colors"
+            className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl text-[#B42318] hover:bg-white/60 transition-colors cursor-pointer shrink-0"
           >
             <Icon name="x" size={16} />
           </button>

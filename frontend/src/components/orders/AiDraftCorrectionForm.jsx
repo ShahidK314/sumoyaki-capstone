@@ -137,7 +137,7 @@ export default function AiDraftCorrectionForm({
                   <button
                     type="button"
                     onClick={() => handleRemoveItem(item.localId)}
-                    className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B42318] hover:underline cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-xl border border-[#E7B4AE] bg-white hover:bg-[#FDE7E4] text-[12px] font-bold text-[#B42318] transition-colors cursor-pointer"
                   >
                     <Icon name="trash" size={14} />
                     Hapus Item
@@ -172,7 +172,7 @@ export default function AiDraftCorrectionForm({
         <button
           type="button"
           onClick={handleAddItem}
-          className="w-full min-h-[42px] rounded-xl border border-dashed border-[#AE3024] text-[#AE3024] hover:bg-[#FFE9D9]/50 font-bold text-[13px] inline-flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full min-h-[44px] rounded-xl border border-dashed border-[#AE3024] text-[#AE3024] hover:bg-[#FFE9D9]/50 font-bold text-[13px] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           <Icon name="plus" size={16} />
           Tambah Item ke Draft

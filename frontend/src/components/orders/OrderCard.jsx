@@ -63,7 +63,7 @@ export default function OrderCard({ order }) {
         <StatusBadge status={order.status} />
       </div>
 
-      <h3 className="font-heading text-[18px] font-semibold text-[#2B1A10] leading-snug">
+      <h3 className="font-heading text-[18px] font-semibold text-[#2B1A10] leading-snug break-words">
         {order.customer_name}
       </h3>
 
@@ -107,7 +107,7 @@ export default function OrderCard({ order }) {
           <Icon name="cal" size={15} />
           <span>{formatDateDisplayId(order.fulfillment_date) || order.fulfillment_date}</span>
         </span>
-        <span className="font-bold text-[#2B1A10]">
+        <span className="font-bold text-[#2B1A10] tabular-nums">
           {totalBoxes} box · {totalPcs} pcs
         </span>
       </div>
@@ -126,13 +126,13 @@ export default function OrderCard({ order }) {
       <div className="mt-1 grid grid-cols-2 gap-2">
         <Link
           to={`/admin/orders/${order.order_code}`}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors"
         >
           <span>Lihat Detail</span>
         </Link>
         <Link
           to={`/admin/orders/${order.order_code}/status`}
-          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#AE3024] transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#AE3024] transition-colors"
         >
           <span>Kelola Status</span>
         </Link>

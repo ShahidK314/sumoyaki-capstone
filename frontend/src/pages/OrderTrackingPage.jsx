@@ -94,21 +94,36 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
   const { totalBoxes, totalPcs } = computeOrderTotals(trackedOrder?.items);
 
   return (
-    <div className="min-h-screen bg-[#FBF4EA] text-[#2B1A10] flex flex-col">
+    <div className="min-h-screen overflow-x-hidden bg-[#FBF4EA] text-[#2B1A10] flex flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#F9CB4B] focus:text-[#2B1A10] focus:font-bold focus:text-[13px] focus:shadow-md"
+      >
+        Lewati ke konten utama
+      </a>
+
       {/* Public Customer Header */}
       <header className="bg-[#AE3024] text-white border-b border-[#8F241A]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <Link to="/" aria-label="Beranda Sumoyaki" className="inline-flex items-center min-h-[44px] rounded-lg">
+          <Link
+            to="/"
+            aria-label="Beranda Sumoyaki"
+            className="inline-flex items-center min-h-[44px] rounded-xl focus-visible:outline-[#F9CB4B]"
+          >
             <LogoLockup />
           </Link>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8F241A] text-[#F9CB4B] text-[12px] font-bold">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8F241A] text-[#F9CB4B] text-[12px] font-bold shrink-0">
             <Icon name="search" size={14} />
             Mode Pelanggan
           </span>
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6 focus:outline-none"
+      >
         <div className="space-y-1.5">
           <h1 className="font-heading text-[26px] sm:text-[30px] font-bold text-[#2B1A10] tracking-tight">
             Lacak Status Pesanan Sumoyaki
@@ -121,7 +136,7 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
         {/* Verification Form */}
         <section
           aria-label="Verifikasi Pelacakan Pesanan"
-          className="bg-white rounded-2xl border border-[#E6D5C3] p-5 sm:p-6 shadow-sm space-y-5"
+          className="bg-white rounded-2xl border border-[#EADCCB] p-5 sm:p-6 shadow-xs space-y-5"
         >
           <form
             onSubmit={handleSubmit}
@@ -150,10 +165,10 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
                   placeholder="Contoh: SMY-20261206-K3M9QX"
                   aria-invalid={Boolean(fieldErrors.order_code)}
                   aria-describedby={fieldErrors.order_code ? 'tracking-order-code-error' : undefined}
-                  className={`w-full min-h-[46px] rounded-xl border bg-white px-3.5 text-[14px] font-mono text-[#2B1A10] placeholder:font-sans placeholder:text-[#9A8472] focus:outline-none focus:ring-2 ${
+                  className={`w-full min-h-[46px] rounded-xl border bg-white px-3.5 text-[14px] font-mono text-[#2B1A10] placeholder:font-sans placeholder:text-[#756050] focus-visible:outline-none focus-visible:ring-2 ${
                     fieldErrors.order_code
-                      ? 'border-[#B42318] focus:ring-[#B42318]/25 focus:border-[#B42318]'
-                      : 'border-[#D8C3AE] focus:ring-[#AE3024]/30 focus:border-[#AE3024]'
+                      ? 'border-[#B42318] focus-visible:ring-[#B42318]/25 focus-visible:border-[#B42318]'
+                      : 'border-[#EADCCB] focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]'
                   }`}
                 />
                 {fieldErrors.order_code && (
@@ -189,10 +204,10 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
                   aria-describedby={
                     fieldErrors.customer_whatsapp ? 'tracking-whatsapp-error' : undefined
                   }
-                  className={`w-full min-h-[46px] rounded-xl border bg-white px-3.5 text-[14px] text-[#2B1A10] placeholder:text-[#9A8472] focus:outline-none focus:ring-2 ${
+                  className={`w-full min-h-[46px] rounded-xl border bg-white px-3.5 text-[14px] text-[#2B1A10] placeholder:text-[#756050] focus-visible:outline-none focus-visible:ring-2 ${
                     fieldErrors.customer_whatsapp
-                      ? 'border-[#B42318] focus:ring-[#B42318]/25 focus:border-[#B42318]'
-                      : 'border-[#D8C3AE] focus:ring-[#AE3024]/30 focus:border-[#AE3024]'
+                      ? 'border-[#B42318] focus-visible:ring-[#B42318]/25 focus-visible:border-[#B42318]'
+                      : 'border-[#EADCCB] focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]'
                   }`}
                 />
                 {fieldErrors.customer_whatsapp && (
@@ -240,17 +255,17 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
           <section
             aria-label="Detail Pesanan Terverifikasi"
             data-testid="tracking-order-result"
-            className="bg-white rounded-2xl border border-[#E6D5C3] p-5 sm:p-6 shadow-sm space-y-5"
+            className="bg-white rounded-2xl border border-[#EADCCB] p-5 sm:p-6 shadow-xs space-y-5"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EFE3D5]">
-              <div>
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-[#EADCCB]">
+              <div className="min-w-0">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
                   Kode Pesanan
                 </p>
-                <h2 className="font-heading text-[22px] font-bold text-[#2B1A10] tracking-wide">
+                <h2 className="font-heading text-[22px] font-bold text-[#2B1A10] tracking-wide break-all sm:break-normal">
                   {trackedOrder.order_code}
                 </h2>
-                <p className="text-[13px] text-[#6F5A4A] mt-0.5">
+                <p className="text-[13px] text-[#6F5A4A] mt-0.5 break-words">
                   Pemesan: <strong className="text-[#2B1A10]">{trackedOrder.customer_name}</strong>
                 </p>
               </div>
@@ -269,6 +284,7 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
                       <span
                         className="h-2 w-2 rounded-full"
                         style={{ backgroundColor: statusMeta.dotColor }}
+                        aria-hidden="true"
                       />
                       {statusMeta.label}
                     </span>
@@ -302,11 +318,11 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
                 </p>
               </div>
 
-              <div className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5">
+              <div className="rounded-xl bg-[#FBF4EA] border border-[#EADCCB] p-3.5">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
                   Ringkasan Jumlah
                 </p>
-                <p className="mt-1 text-[14px] font-bold text-[#2B1A10]">
+                <p className="mt-1 text-[14px] font-bold text-[#2B1A10] tabular-nums">
                   {(trackedOrder.items || []).length} baris · {totalBoxes} box · {totalPcs} pcs
                 </p>
               </div>
@@ -349,6 +365,7 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
                           <span
                             className="h-2 w-2 rounded-full"
                             style={{ backgroundColor: toppingMeta.dotColor }}
+                            aria-hidden="true"
                           />
                           {toppingMeta.label}
                         </span>
@@ -455,6 +472,13 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
           </section>
         )}
       </main>
+
+      <footer className="border-t border-[#EADCCB] bg-[#FFF6EC]/80 py-4 px-4 sm:px-6">
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[12px] text-[#6F5A4A]">
+          <p>Sumoyaki · Pelacakan Pesanan Pelanggan (Baca-Saja)</p>
+          <p>Takoyaki 5 / 10 / 15 pcs · Okonomiyaki 1 pcs</p>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -153,7 +153,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
             {STATUS_DESCRIPTIONS[order.status] || STATUS_DESCRIPTIONS.DIPROSES}
           </p>
           {isTerminal && (
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#8C7B6C]">
+            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#5B4A3C]">
               <Icon name="lock" size={13} />
               <span>Status terminal · tidak dapat diubah</span>
             </p>
@@ -229,13 +229,13 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
                 : 'Alasan perubahan status (opsional, mis. sudah diambil pelanggan)'
             }
             aria-label="Alasan perubahan status"
-            className="flex-1 min-h-[42px] rounded-xl border border-[#EADCCB] bg-white px-3.5 text-[13px] text-[#2B1A10] placeholder:text-[#9A8573] disabled:bg-[#F3ECE3] disabled:text-[#8C7B6C]"
+            className="flex-1 min-h-[44px] rounded-xl border border-[#EADCCB] bg-white px-3.5 text-[13px] text-[#2B1A10] placeholder:text-[#756050] disabled:bg-[#F3ECE3] disabled:text-[#5B4A3C]"
           />
           <button
             type="button"
             onClick={handleMarkCompleted}
             disabled={isTerminal}
-            className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-xl bg-[#2F6B3F] hover:bg-[#245330] disabled:bg-[#E7DDD0] disabled:text-[#8C7B6C] disabled:cursor-not-allowed text-white text-[13px] font-bold transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#2F6B3F] hover:bg-[#245330] disabled:bg-[#E7DDD0] disabled:text-[#5B4A3C] disabled:cursor-not-allowed text-white text-[13px] font-bold transition-colors cursor-pointer shrink-0"
           >
             <Icon name="check" size={16} />
             <span>{isTerminal ? 'Status Terkunci' : 'Tandai Selesai'}</span>
@@ -248,7 +248,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
                 setConfirmCancelOpen(true);
                 setStatusFeedback(null);
               }}
-              className="inline-flex items-center justify-center gap-2 min-h-[42px] px-4 rounded-xl border border-[#F3B7B1] bg-[#FDE7E4] hover:bg-[#FAD4CF] text-[#B42318] text-[13px] font-bold transition-colors shrink-0"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-[#F3B7B1] bg-[#FDE7E4] hover:bg-[#FAD4CF] text-[#B42318] text-[13px] font-bold transition-colors cursor-pointer shrink-0"
             >
               <Icon name="x" size={16} />
               <span>Batalkan Pesanan</span>
@@ -273,14 +273,14 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
               <button
                 type="button"
                 onClick={handleConfirmCancel}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-[#B42318] hover:bg-[#911B12] text-white text-[12px] font-bold transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-[#B42318] hover:bg-[#911B12] text-white text-[12px] font-bold transition-colors cursor-pointer"
               >
                 <span>Ya, Batalkan Pesanan</span>
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmCancelOpen(false)}
-                className="inline-flex items-center justify-center min-h-[38px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10] text-[12px] font-bold transition-colors"
+                className="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10] text-[12px] font-bold transition-colors cursor-pointer"
               >
                 <span>Kembali</span>
               </button>
@@ -319,7 +319,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
             type="button"
             onClick={() => handlePaymentChange('BELUM_DIBAYAR')}
             aria-pressed={order.payment_status === 'BELUM_DIBAYAR'}
-            className={`inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl border text-[13px] font-bold transition-colors ${
+            className={`inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border text-[13px] font-bold transition-colors cursor-pointer ${
               order.payment_status === 'BELUM_DIBAYAR'
                 ? 'border-[#B42318] bg-[#FDE7E4] text-[#B42318]'
                 : 'border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10]'
@@ -332,7 +332,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
             type="button"
             onClick={() => handlePaymentChange('LUNAS')}
             aria-pressed={order.payment_status === 'LUNAS'}
-            className={`inline-flex items-center gap-2 min-h-[42px] px-4 rounded-xl border text-[13px] font-bold transition-colors ${
+            className={`inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border text-[13px] font-bold transition-colors cursor-pointer ${
               order.payment_status === 'LUNAS'
                 ? 'border-[#2F6B3F] bg-[#E3F2E1] text-[#2F6B3F]'
                 : 'border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10]'

@@ -44,9 +44,9 @@ export default function OrderSummaryBar({ orders = [] }) {
           <div
             key={st.value}
             data-testid={`summary-card-${st.value}`}
-            className="rounded-2xl border border-[#EADCCB] bg-white p-3 sm:p-4 space-y-1.5"
+            className="min-w-0 rounded-2xl border border-[#EADCCB] bg-white p-3 sm:p-4 space-y-1.5"
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span
                 style={{ backgroundColor: st.dotColor }}
                 className="h-2.5 w-2.5 rounded-full shrink-0"
@@ -56,7 +56,7 @@ export default function OrderSummaryBar({ orders = [] }) {
                 {st.label}
               </span>
             </div>
-            <p className="font-heading text-[24px] sm:text-[28px] font-semibold text-[#2B1A10] leading-none">
+            <p className="font-heading text-[24px] sm:text-[28px] font-semibold text-[#2B1A10] leading-none tabular-nums">
               {summary[st.value]}
             </p>
           </div>
@@ -85,7 +85,7 @@ export default function OrderSummaryBar({ orders = [] }) {
           </span>
         </div>
 
-        <span className="font-semibold text-[#6F5A4A]" data-testid="summary-active-volume">
+        <span className="font-semibold text-[#6F5A4A] tabular-nums" data-testid="summary-active-volume">
           Pesanan aktif: <strong className="text-[#2B1A10]">{summary.activeBoxes} box</strong> ·{' '}
           <strong className="text-[#2B1A10]">{summary.activePcs} pcs</strong>
         </span>
