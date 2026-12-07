@@ -60,7 +60,7 @@ export default function LandingPage() {
               <span>Masuk sebagai Pelanggan</span>
             </Link>
             <Link
-              to="/admin/orders"
+              to="/login"
               className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3.5 rounded-xl bg-white border border-[#EADCCB] text-[#2B1A10] font-bold text-[15px] hover:bg-[#FFF6EC] active:scale-[0.99] transition-all"
             >
               <Icon name="lock" size={18} />
