@@ -212,6 +212,7 @@ def extract_order_with_gemini(
 
     model_name = settings.gemini_model
     prompt_version = req.prompt_version or settings.prompt_version
+    safe_request_id = re.sub(r"[^a-zA-Z0-9._-]", "", req.request_id or "")[:64] or "-"
     start_time = time.perf_counter()
 
     active_client = client or build_gemini_client(settings)
@@ -254,7 +255,7 @@ def extract_order_with_gemini(
     except (json.JSONDecodeError, ValidationError) as parse_err:
         logger.warning(
             "ai_extraction_schema_error request_id=%s model=%s err=%s",
-            req.request_id or "-",
+            safe_request_id,
             model_name,
             type(parse_err).__name__,
         )
@@ -267,7 +268,7 @@ def extract_order_with_gemini(
         mapped = _map_provider_exception(exc)
         logger.warning(
             "ai_extraction_failed request_id=%s model=%s code=%s",
-            req.request_id or "-",
+            safe_request_id,
             model_name,
             mapped.code,
         )
@@ -276,7 +277,7 @@ def extract_order_with_gemini(
     latency_ms = int((time.perf_counter() - start_time) * 1000)
     logger.info(
         "ai_extraction_success request_id=%s model=%s latency_ms=%d items=%d",
-        req.request_id or "-",
+        safe_request_id,
         model_name,
         latency_ms,
         len(extraction.items),

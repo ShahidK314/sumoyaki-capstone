@@ -11,6 +11,11 @@ const PRISMA_ERROR_MAP = {
     code: 'NOT_FOUND',
     message: 'Data yang diminta tidak ditemukan.',
   },
+  P2023: {
+    statusCode: 404,
+    code: 'NOT_FOUND',
+    message: 'Data yang diminta tidak ditemukan.',
+  },
   P1001: {
     statusCode: 503,
     code: 'SERVICE_UNAVAILABLE',
@@ -72,7 +77,7 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   if (Array.isArray(err?.details) && err.details.length > 0) {
-    body.error.details = err.details;
+    body.error.details = redactPii(err.details);
   }
 
   return res.status(statusCode).json(body);

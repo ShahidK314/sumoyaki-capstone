@@ -20,10 +20,12 @@ describe('Express server skeleton and middleware', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-frame-options']).toBe('DENY');
     expect(res.headers['referrer-policy']).toBe('no-referrer');
+    expect(res.headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=()');
+    expect(res.headers['cache-control']).toBe('no-store');
     expect(res.headers['x-request-id']).toBeTruthy();
   });
 
-  it('allows configured CORS origin with credentials and handles OPTIONS preflight', async () => {
+  it('allows configured CORS origin with credentials and rejects disallowed origins with 403', async () => {
     const res = await request(app)
       .options('/api/v1/auth/login')
       .set('Origin', 'https://sumoyaki.netlify.app');
@@ -31,6 +33,24 @@ describe('Express server skeleton and middleware', () => {
     expect(res.status).toBe(204);
     expect(res.headers['access-control-allow-origin']).toBe('https://sumoyaki.netlify.app');
     expect(res.headers['access-control-allow-credentials']).toBe('true');
+
+    const denied = await request(app)
+      .post('/api/v1/auth/logout')
+      .set('Origin', 'https://evil.example');
+
+    expect(denied.status).toBe(403);
+    expect(denied.body.error.code).toBe('CORS_ORIGIN_DENIED');
+  });
+
+  it('replaces unsafe X-Request-Id characters with a generated UUID', async () => {
+    const res = await request(app)
+      .get('/api/v1/health')
+      .set('X-Request-Id', 'bad id with spaces;drop');
+
+    expect(res.status).toBe(200);
+    expect(res.headers['x-request-id']).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    );
   });
 
   it('returns 404 JSON NOT_FOUND for unknown routes', async () => {

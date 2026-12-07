@@ -80,5 +80,30 @@ describe('Centralized errorHandler & AppError', () => {
     const r3 = await request(p1001App).get('/test-error');
     expect(r3.status).toBe(503);
     expect(r3.body.error.code).toBe('SERVICE_UNAVAILABLE');
+
+    const p2023App = createTestErrorApp(() => {
+      const err = new Error('Invalid UUID');
+      err.code = 'P2023';
+      throw err;
+    });
+    const r4 = await request(p2023App).get('/test-error');
+    expect(r4.status).toBe(404);
+    expect(r4.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it('redacts PII inside error details array', async () => {
+    const app = createTestErrorApp(() => {
+      throw new AppError({
+        statusCode: 422,
+        code: 'VALIDATION_ERROR',
+        message: 'Data tidak valid.',
+        details: [{ field: 'customer_whatsapp', message: 'Nomor 081234567890 tidak valid' }],
+      });
+    });
+
+    const res = await request(app).get('/test-error');
+    expect(res.status).toBe(422);
+    expect(JSON.stringify(res.body)).not.toContain('081234567890');
+    expect(res.body.error.details[0].message).toContain('[REDACTED_PHONE]');
   });
 });

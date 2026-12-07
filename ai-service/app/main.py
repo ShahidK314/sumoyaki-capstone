@@ -1,4 +1,5 @@
 import hmac
+import logging
 from fastapi import Depends, FastAPI, HTTPException, Request, Security, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -76,6 +77,24 @@ async def ai_service_exception_handler(_request: Request, exc: AiServiceError) -
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": {"code": exc.code, "message": exc.message}},
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    # Log hanya tipe error tanpa raw_text, kredensial, atau detail PII (DP-09).
+    logging.getLogger("sumoyaki.ai_service").error(
+        "ai_service_unhandled_error type=%s",
+        type(exc).__name__,
+    )
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "error": {
+                "code": "INTERNAL_ERROR",
+                "message": "Terjadi kesalahan internal pada layanan AI.",
+            }
+        },
     )
 
 
@@ -222,7 +241,7 @@ def create_extraction(payload: ExtractionRequest) -> ExtractionResponse:
     """Extract structured order draft from WhatsApp chat text via Gemini API (GEN-01)."""
     if not payload.raw_text.strip():
         raise AiServiceError(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            422,
             "GEN_VALIDATION_ERROR",
             "Teks percakapan WhatsApp tidak boleh kosong.",
         )

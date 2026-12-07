@@ -61,7 +61,11 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const redirectTarget = location.state?.from || '/admin/dashboard';
+  const rawFrom = location.state?.from;
+  const redirectTarget =
+    typeof rawFrom === 'string' && rawFrom.startsWith('/admin') && !rawFrom.startsWith('//')
+      ? rawFrom
+      : '/admin/dashboard';
 
   const handleSubmit = async (e) => {
     e.preventDefault();

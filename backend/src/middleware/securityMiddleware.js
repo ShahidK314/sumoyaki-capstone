@@ -4,12 +4,16 @@ export function securityHeadersMiddleware(_req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cache-Control', 'no-store');
   next();
 }
 
+const SAFE_REQUEST_ID_PATTERN = /^[a-zA-Z0-9._-]{1,64}$/;
+
 export function requestIdMiddleware(req, res, next) {
   const incoming = typeof req.headers['x-request-id'] === 'string' ? req.headers['x-request-id'].trim() : '';
-  const requestId = incoming && incoming.length <= 64 ? incoming : crypto.randomUUID();
+  const requestId = SAFE_REQUEST_ID_PATTERN.test(incoming) ? incoming : crypto.randomUUID();
   req.requestId = requestId;
   res.setHeader('X-Request-Id', requestId);
   next();
@@ -23,7 +27,15 @@ export function createCorsMiddleware({ allowedOrigin = process.env.CORS_ORIGIN |
 
   return (req, res, next) => {
     const requestOrigin = req.headers.origin;
-    if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+    if (requestOrigin) {
+      if (!allowedOrigins.includes(requestOrigin)) {
+        return res.status(403).json({
+          error: {
+            code: 'CORS_ORIGIN_DENIED',
+            message: 'Origin permintaan tidak diizinkan.',
+          },
+        });
+      }
       res.setHeader('Access-Control-Allow-Origin', requestOrigin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');

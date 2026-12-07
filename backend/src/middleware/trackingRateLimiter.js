@@ -25,7 +25,17 @@ export function createTrackingRateLimiter({ envConfig = null, nowFn = () => Date
     return entry;
   }
 
+  function sweepExpired(store, now) {
+    if (store.size <= 1000) return;
+    for (const [k, entry] of store.entries()) {
+      if (now >= entry.resetAt) {
+        store.delete(k);
+      }
+    }
+  }
+
   function increment(store, key, now) {
+    sweepExpired(store, now);
     const existing = pruneAndGet(store, key, now);
     if (existing) {
       existing.count += 1;

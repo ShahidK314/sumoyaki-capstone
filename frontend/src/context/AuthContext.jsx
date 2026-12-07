@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { getCurrentAdmin, logoutAdmin } from '../api/authApi';
 import { setUnauthorizedHandler } from '../api/apiClient';
+import { clearPersistedQuickInput } from '../utils/mockAiExtractService';
 
 const AuthContext = createContext({
   admin: null,
@@ -63,6 +64,7 @@ export function AuthProvider({
     } catch {
       // Tetap bersihkan state sesi di memori agar area Admin terkunci di sisi klien.
     } finally {
+      clearPersistedQuickInput();
       setAdmin(null);
       setStatus('unauthenticated');
     }
@@ -72,6 +74,7 @@ export function AuthProvider({
     if (!enforceAuth) return undefined;
 
     setUnauthorizedHandler(() => {
+      clearPersistedQuickInput();
       setAdmin(null);
       setStatus('unauthenticated');
     });

@@ -96,6 +96,32 @@ describe('Admin Server-Side Session Auth (API-01..03, Q-07)', () => {
     });
     expect(blockedRes.status).toBe(429);
     expect(blockedRes.body.error.code).toBe('RATE_LIMITED');
+    expect(blockedRes.headers['retry-after']).toBeDefined();
+  });
+
+  it('membatasi percobaan login lintas email dari satu IP untuk mencegah password spraying', async () => {
+    const app = setupApp();
+
+    for (let i = 0; i < 20; i += 1) {
+      const badRes = await request(app)
+        .post('/api/v1/auth/login')
+        .set('X-Forwarded-For', '198.51.100.77')
+        .send({
+          email: `user${i}@sumoyaki.id`,
+          password: 'salahpassword',
+        });
+      expect(badRes.status).toBe(401);
+    }
+
+    const blockedIpRes = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Forwarded-For', '198.51.100.77')
+      .send({
+        email: 'admin@sumoyaki.id',
+        password: 'rahasia123',
+      });
+    expect(blockedIpRes.status).toBe(429);
+    expect(blockedIpRes.body.error.code).toBe('RATE_LIMITED');
   });
 
   it('menolak akses endpoint Admin tanpa sesi (401) dan menghapus sesi saat logout sehingga cookie lama tidak berlaku', async () => {

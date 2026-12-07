@@ -9,8 +9,16 @@ export function createInMemorySessionStore({ ttlHours = 12, nowFn = () => Date.n
       if (!admin || !admin.id) {
         throw new Error('Data admin tidak valid untuk pembuatan sesi.');
       }
+      const now = nowFn();
+      if (sessions.size > 100) {
+        for (const [sid, entry] of sessions.entries()) {
+          if (new Date(entry.expiresAt).getTime() <= now) {
+            sessions.delete(sid);
+          }
+        }
+      }
       const sessionId = crypto.randomBytes(32).toString('hex');
-      const expiresAt = new Date(nowFn() + ttlMs).toISOString();
+      const expiresAt = new Date(now + ttlMs).toISOString();
       sessions.set(sessionId, {
         admin: {
           id: admin.id,

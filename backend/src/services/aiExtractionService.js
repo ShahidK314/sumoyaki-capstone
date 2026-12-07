@@ -328,13 +328,17 @@ export async function confirmAiDraft(db, draftId, { body = {}, adminId = null } 
     fulfillment_date:
       body.fulfillment_date !== undefined ? body.fulfillment_date : baseData.fulfillment_date,
     notes: body.notes !== undefined ? body.notes : baseData.notes || '',
-    items: (Array.isArray(body.items) ? body.items : baseData.items || []).map((item) => ({
-      product_type: item.product_type,
-      box_quantity: item.box_quantity,
-      pieces_per_box: item.pieces_per_box,
-      topping_option: item.topping_option,
-      ...(item.notes ? { notes: item.notes } : {}),
-    })),
+    items: (Array.isArray(body.items) ? body.items : baseData.items || []).map((item) =>
+      item && typeof item === 'object'
+        ? {
+            product_type: item.product_type,
+            box_quantity: item.box_quantity,
+            pieces_per_box: item.pieces_per_box,
+            topping_option: item.topping_option,
+            ...(item.notes ? { notes: item.notes } : {}),
+          }
+        : item
+    ),
   };
 
   const { error, value: validatedPayload } = createOrderBodySchema.validate(candidatePayload, {

@@ -1,4 +1,4 @@
-import { loadEnv, getSafeConfigSummary } from './config/env.js';
+import { loadEnv, getSafeConfigSummary, redactSecrets } from './config/env.js';
 import { getPrismaClient, disconnectPrisma } from './db/prisma.js';
 import { createApp } from './app.js';
 import { createInMemorySessionStore } from './services/sessionStore.js';
@@ -18,7 +18,7 @@ async function shutdown(signal) {
     try {
       await disconnectPrisma();
     } catch (err) {
-      console.error('Error disconnecting Prisma:', err?.message || err);
+      console.error('Error disconnecting Prisma:', redactSecrets(err?.message || 'Unknown error'));
     }
     process.exit(0);
   });
