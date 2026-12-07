@@ -31,9 +31,16 @@ describe('Konfigurasi Deployment Frontend ke Netlify (LOG-15)', () => {
 
     expect(content).toContain('VITE_API_BASE_URL=');
     expect(content).toContain('VITE_API_TIMEOUT_MS=');
-    expect(content).not.toContain('GEMINI_API_KEY');
-    expect(content).not.toContain('DATABASE_URL');
-    expect(content).not.toContain('SESSION_SECRET');
-    expect(content).not.toContain('AI_INTERNAL_SHARED_SECRET');
+
+    const keys = content
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#'))
+      .map((line) => line.split('=')[0]);
+
+    expect(keys.length).toBeGreaterThanOrEqual(2);
+    for (const key of keys) {
+      expect(key.startsWith('VITE_')).toBe(true);
+    }
   });
 });
