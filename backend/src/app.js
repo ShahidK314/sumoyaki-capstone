@@ -40,7 +40,7 @@ export function createApp({
     res.status(200).json({ data: { status: 'ok' } });
   });
 
-  app.use('/api/v1/auth', createAuthRouter({ requireAdmin }));
+  app.use('/api/v1/auth', createAuthRouter({ db, sessionStore, requireAdmin, envConfig }));
   app.use('/api/v1/orders', createOrdersRouter({ db, requireAdmin }));
   app.use('/api/v1/dashboard', createDashboardRouter({ db, requireAdmin }));
   app.use('/api/v1/analytics', createAnalyticsRouter({ db, requireAdmin }));
