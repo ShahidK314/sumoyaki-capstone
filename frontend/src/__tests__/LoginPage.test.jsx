@@ -94,4 +94,17 @@ describe('Halaman Login Admin dengan Validasi', () => {
       password: 'rahasia123',
     });
   });
+
+  it('menyediakan tautan Masuk sebagai Pelanggan menuju /lacak tanpa menduplikasi form pelacakan', () => {
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    const customerLink = screen.getByRole('link', { name: /Masuk sebagai Pelanggan/i });
+    expect(customerLink).toHaveAttribute('href', '/lacak');
+    expect(screen.queryByLabelText(/Kode Pesanan/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Nomor WhatsApp/i)).not.toBeInTheDocument();
+  });
 });
