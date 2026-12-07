@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { resolveAuthGuard } from '../middleware/authMiddleware.js';
 import {
   createOrderBodySchema,
   listOrdersQuerySchema,
@@ -20,21 +21,7 @@ import {
 
 export function createOrdersRouter({ db, requireAdmin }) {
   const router = Router();
-
-  const authGuard =
-    typeof requireAdmin === 'function'
-      ? requireAdmin
-      : (req, res, next) => {
-          if (!req.admin || !req.admin.id) {
-            return res.status(401).json({
-              error: {
-                code: 'UNAUTHENTICATED',
-                message: 'Sesi Admin tidak ditemukan atau telah berakhir.',
-              },
-            });
-          }
-          return next();
-        };
+  const authGuard = resolveAuthGuard(requireAdmin);
 
   // API-05 — GET /api/v1/orders (list orders with search, filters, sorting, and pagination)
   router.get('/', authGuard, validateRequest({ query: listOrdersQuerySchema }), async (req, res, next) => {

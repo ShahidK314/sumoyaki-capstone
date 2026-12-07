@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { resolveAuthGuard } from '../middleware/authMiddleware.js';
 import { validateRequest } from '../validators/orderValidator.js';
 import { analyticsFilterQuerySchema } from '../validators/analyticsValidator.js';
 import {
@@ -7,22 +8,6 @@ import {
   getToppingAnalytics,
   getTrendAnalytics,
 } from '../services/analyticsService.js';
-
-function resolveAuthGuard(requireAdmin) {
-  return typeof requireAdmin === 'function'
-    ? requireAdmin
-    : (req, res, next) => {
-        if (!req.admin || !req.admin.id) {
-          return res.status(401).json({
-            error: {
-              code: 'UNAUTHENTICATED',
-              message: 'Sesi Admin tidak ditemukan atau telah berakhir.',
-            },
-          });
-        }
-        return next();
-      };
-}
 
 export function createDashboardRouter({ db, requireAdmin }) {
   const router = Router();

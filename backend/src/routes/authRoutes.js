@@ -3,6 +3,7 @@ import {
   DEFAULT_SESSION_COOKIE_NAME,
   parseCookies,
   requireAdmin as defaultRequireAdmin,
+  resolveAuthGuard,
 } from '../middleware/authMiddleware.js';
 import { createLoginRateLimiter } from '../middleware/loginRateLimiter.js';
 import { validateRequest } from '../validators/orderValidator.js';
@@ -36,7 +37,7 @@ export function createAuthRouter({
   nowFn = undefined,
 } = {}) {
   const router = Router();
-  const authGuard = typeof requireAdmin === 'function' ? requireAdmin : defaultRequireAdmin;
+  const authGuard = resolveAuthGuard(requireAdmin);
   const loginRateLimiter = createLoginRateLimiter({ nowFn });
   const ttlHours = envConfig?.session?.ttlHours ?? 12;
   const cookieSecure = Boolean(envConfig?.session?.cookieSecure);

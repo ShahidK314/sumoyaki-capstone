@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { resolveAuthGuard } from '../middleware/authMiddleware.js';
 import { validateRequest } from '../validators/orderValidator.js';
 import {
   extractionRequestBodySchema,
@@ -18,21 +19,7 @@ export function createAiRouter({
   fetchImpl = globalThis.fetch,
 } = {}) {
   const router = Router();
-
-  const authGuard =
-    typeof requireAdmin === 'function'
-      ? requireAdmin
-      : (req, res, next) => {
-          if (!req.admin || !req.admin.id) {
-            return res.status(401).json({
-              error: {
-                code: 'UNAUTHENTICATED',
-                message: 'Sesi Admin tidak ditemukan atau telah berakhir.',
-              },
-            });
-          }
-          return next();
-        };
+  const authGuard = resolveAuthGuard(requireAdmin);
 
   // GET /api/v1/ai/status — check AI service availability for UI & manual fallback
   router.get('/status', authGuard, async (_req, res, next) => {
