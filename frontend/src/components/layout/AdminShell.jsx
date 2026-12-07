@@ -3,10 +3,11 @@ import { NavLink } from 'react-router-dom';
 import { Icon, LogoLockup } from '../icons/SumoyakiIcons';
 
 const NAV_ITEMS = [
-  { to: '/admin/orders/new', label: 'Catat Pesanan', icon: 'edit', available: true },
-  { to: '/admin/orders', label: 'Daftar Pesanan', icon: 'orders', available: true },
-  { to: '/admin/dashboard', label: 'Dashboard', icon: 'dash', available: true },
-  { to: '/admin/ai-extract', label: 'Input Cepat Chat AI', icon: 'spark', available: true },
+  { to: '/admin/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'dash', available: true },
+  { to: '/admin/orders/new', label: 'Catat Pesanan', shortLabel: 'Catat', icon: 'edit', available: true },
+  { to: '/admin/orders', label: 'Daftar Pesanan', shortLabel: 'Pesanan', icon: 'orders', available: true, end: true },
+  { to: '/admin/ai-extract', label: 'Input Cepat Chat AI', shortLabel: 'Input AI', icon: 'spark', available: true },
+  { to: '/admin/analytics', label: 'Analisis', shortLabel: 'Analisis', icon: 'trend', available: true },
 ];
 
 export default function AdminShell({ title, subtitle, children }) {
@@ -110,55 +111,23 @@ export default function AdminShell({ title, subtitle, children }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Bawah Mobile"
-        className="xl:hidden fixed bottom-0 inset-x-0 h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-2 flex items-center justify-around z-20"
+        className="xl:hidden fixed bottom-0 inset-x-0 h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-1.5 flex items-center justify-around z-20"
       >
-        <NavLink
-          to="/admin/orders/new"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 rounded-xl ${
-              isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
-            }`
-          }
-        >
-          <span className="inline-flex h-7 w-12 items-center justify-center rounded-full bg-[#8F241A] border border-[#F9CB4B]">
-            <Icon name="edit" size={18} />
-          </span>
-          <span className="text-[11px]">Catat Pesanan</span>
-        </NavLink>
-        <NavLink
-          to="/admin/orders"
-          end
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 rounded-xl ${
-              isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
-            }`
-          }
-        >
-          <Icon name="orders" size={18} />
-          <span className="text-[11px]">Pesanan</span>
-        </NavLink>
-        <NavLink
-          to="/admin/ai-extract"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 rounded-xl ${
-              isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
-            }`
-          }
-        >
-          <Icon name="spark" size={18} />
-          <span className="text-[11px]">Input AI</span>
-        </NavLink>
-        <NavLink
-          to="/admin/dashboard"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center gap-1 min-h-[48px] px-3 rounded-xl ${
-              isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
-            }`
-          }
-        >
-          <Icon name="dash" size={18} />
-          <span className="text-[11px]">Dashboard</span>
-        </NavLink>
+        {NAV_ITEMS.map((item) => (
+          <NavLink
+            key={`mobile-${item.to}`}
+            to={item.to}
+            end={Boolean(item.end)}
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center gap-1 min-h-[48px] px-2 rounded-xl transition-colors ${
+                isActive ? 'text-[#F9CB4B] font-bold bg-[#8F241A]/70' : 'text-[#FFE9D9] font-semibold'
+              }`
+            }
+          >
+            <Icon name={item.icon} size={18} />
+            <span className="text-[11px] leading-none">{item.shortLabel || item.label}</span>
+          </NavLink>
+        ))}
       </nav>
     </div>
   );

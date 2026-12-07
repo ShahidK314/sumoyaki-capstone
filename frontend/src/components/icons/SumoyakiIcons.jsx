@@ -23,6 +23,8 @@ const ICON_PATHS = {
   trend: 'M 4 16 L 9 11 L 13 14 L 20 6 M 15 6 L 20 6 L 20 11',
   wa: 'M 20.5 12 A 8.5 8.5 0 1 1 3.5 12 A 8.5 8.5 0 1 1 20.5 12 Z M 9 9 C 9 13 11 15 15 15',
   receipt: 'M 6 3 L 18 3 L 18 21 L 15 19 L 12 21 L 9 19 L 6 21 Z M 9 8 L 15 8 M 9 12 L 15 12',
+  home: 'M 3 10.5 L 12 3 L 21 10.5 V 20 H 15 V 14 H 9 V 20 H 3 Z',
+  logout: 'M 9 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 H 9 M 16 17 L 21 12 L 16 7 M 21 12 H 9',
 };
 
 export function Icon({ name, size = 20, className = '', strokeWidth = 1.9 }) {
