@@ -16,7 +16,7 @@ Aplikasi web pencatatan, pengelolaan, pelacakan, dan analisis pesanan untuk UMKM
 - `backend/` — Node.js + Express.js + Joi + Prisma ORM 7.x (`@prisma/adapter-pg` + `pg`) ([Panduan Deployment Render](backend/DEPLOYMENT.md) & [Panduan Supabase + Backup Manual](backend/SUPABASE_SETUP.md))
 - `ai-service/` — Python + FastAPI + Google Gemini Developer API ([Dokumentasi API Internal](ai-service/INTERNAL_API.md), [Panduan Deployment Render](ai-service/DEPLOYMENT.md), & [Laporan Evaluasi Model](ai-service/EVALUATION_REPORT.md))
 - `data-science/` — Python + Pandas + NumPy (akses database baca-saja & evaluasi split 70:15:15)
-- `docs/` — PRD Baseline (`docs/PRD.md`), spesifikasi fitur (`docs/features/*.md`), dan catatan cold start (`docs/RENDER_COLD_START.md`)
+- `docs/` — PRD Baseline (`docs/PRD.md`), spesifikasi fitur (`docs/features/*.md`), peta arsitektur & graf dependensi (`docs/architecture/ARCHITECTURE.md`), dan catatan cold start (`docs/RENDER_COLD_START.md`)
 - `design/` — Token dan rancangan UI FigCraft (`design/sumoyaki-ui.figcraft`)
 
 ## Pengelolaan Rahasia & Konfigurasi Environment
