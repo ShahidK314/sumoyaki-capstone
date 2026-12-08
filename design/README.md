@@ -1,33 +1,32 @@
-# Desain UI Sumoyaki (FigCraft)
+# Desain UI Sumoyaki (FigCraft — Selaras 1:1 dengan Frontend)
 
-File utama: `sumoyaki-ui.figcraft` (6 halaman, 16 variabel warna di koleksi "Sumoyaki Tokens").
+File utama: `sumoyaki-ui.figcraft` (6 halaman, 17 variabel warna di koleksi "Sumoyaki Tokens").
 
 | Halaman FigCraft | Isi |
 |---|---|
-| 01 Design System | Palet, tipografi, komponen, aturan PRD, responsif, catatan Recharts |
-| 02 Admin - Pesanan | `/admin/orders`: desktop 1440, mobile 390, bottom sheet detail |
-| 03 Admin - Dashboard | `/admin/dashboard`: desktop 1440, mobile 390 |
-| 04 Tambah Pesanan | Drawer: tab Input Manual, tab Input Cepat Chat AI (uncertain_fields) |
-| 05 Landing dan Login Admin | Landing (desktop/mobile), Login Admin (normal, error, mobile) |
-| 06 Customer Viewer | Verifikasi (normal, 401, 429), hasil baca-saja (desktop/mobile) |
+| 01 Design System | Palet token warna, tipografi Poppins + Nunito Sans, komponen inti, aturan PRD, responsif, catatan Recharts |
+| 02 Admin - Pesanan (admin/orders) | `/admin/orders` (desktop 1440 & mobile 390) + `/admin/orders/:orderCode` (detail & kontrol status terpisah) |
+| 03 Admin - Dashboard (admin/dashboard) | `/admin/dashboard`: desktop 1440 & mobile 390 (Rekap Permintaan, Status Pembayaran, Kecil/Sedang/Besar, Okonomiyaki, Tren Mingguan) |
+| 04 Catat Pesanan & Input Chat AI | `/admin/orders/new` (formulir multi-item + live preview) & `/admin/ai-extract` (tempel chat + draf ekstraksi AI & checklist `uncertain_fields`) |
+| 05 Landing dan Login Admin | `/` Landing (desktop/mobile) & `/login` Login Admin split-card (normal, error 401, mobile) |
+| 06 Customer Viewer (pelanggan) | `/lacak` Verifikasi (normal, gagal 401, rate limit 429) & hasil detail baca-saja (desktop/mobile) |
 
 ## Dibaca lewat figcraft-cli
 
 ```powershell
 figcraft-cli info design\sumoyaki-ui.figcraft
-figcraft-cli export design\sumoyaki-ui.figcraft --page "02 Admin - Pesanan (admin/orders)" --out design\preview\orders
+figcraft-cli export design\sumoyaki-ui.figcraft --page "02 Admin - Pesanan (admin/orders)" --out design\preview\02_Admin___Pesanan__admin_orders_
 ```
 
-`preview/` berisi PNG hasil ekspor setiap frame.
+`preview/` berisi PNG hasil ekspor setiap artboard halaman.
 
 ## Membangun ulang
 
-Sumber desain berupa skrip Node (tanpa dependensi):
+Sumber desain berupa skrip Node (tanpa dependensi eksternal):
 
 ```powershell
 node design\build.mjs
-figcraft-cli run design\sumoyaki-ui.script.json --out design\sumoyaki-ui.figcraft
-node design\dev.mjs design/sumoyaki-ui.script.json design/sumoyaki-ui.figcraft   # run + ekspor PNG ke design/preview
+node design\dev.mjs design/sumoyaki-ui.script.json design/sumoyaki-ui.figcraft
 ```
 
 Data pada desain fiktif. Tidak ada harga atau nominal uang di layar mana pun.

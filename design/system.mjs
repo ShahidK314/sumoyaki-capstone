@@ -1,23 +1,23 @@
-import { C, FH, FB, F, T, I, R, E, spacer, badge, STATUS, PAY, TOP, topChip, button, field, logoLockup, productGlyph, SHADOW } from './lib.mjs';
+import { C, FH, FB, F, T, I, R, E, spacer, badge, STATUS, PAY, TOP, topChip, button, field, logoLockup, productGlyph } from './lib.mjs';
 
 export const TOKENS = [
-  ['brand/red', '#AE3024', 'Sidebar, navbar, tombol utama (poster)', 'brand-red'],
-  ['brand/red-dark', '#8F241A', 'State aktif / hover di permukaan merah', 'brand-red-dark'],
-  ['brand/yellow', '#F9CB4B', 'Teks dan ikon di atas permukaan merah', 'brand-yellow'],
-  ['brand/tint', C.tint, 'Latar item aktif, ikon container', 'brand-100'],
-  ['surface/bg', C.bg, 'Latar halaman', 'cream-50'],
-  ['surface/card', C.surface, 'Kartu, panel, input', 'white'],
-  ['surface/alt', C.alt, 'Latar sekunder (item, widget)', 'cream-100'],
-  ['line/default', C.line, 'Border dan pemisah', 'line'],
-  ['text/ink', C.ink, 'Teks utama', 'ink'],
-  ['text/muted', C.muted, 'Teks sekunder (kontras 5.8:1)', 'ink-muted'],
+  ['brand/red', '#AE3024', 'Sidebar, header, tombol utama, kartu pembayaran', 'brand-red'],
+  ['brand/red-dark', '#8F241A', 'State aktif / hover di atas permukaan merah', 'brand-red-dark'],
+  ['brand/yellow', '#F9CB4B', 'Teks dan aksen di atas permukaan merah', 'brand-yellow'],
+  ['brand/tint', C.tint, 'Latar radio aktif, ikon container', 'brand-100'],
+  ['surface/bg', C.bg, 'Latar dasar halaman', 'cream-50'],
+  ['surface/card', C.surface, 'Kartu utama, panel, input', 'white'],
+  ['surface/alt', C.alt, 'Latar sekunder (baris item, footer publik)', 'cream-100'],
+  ['line/default', C.line, 'Border kartu dan pemisah', 'line'],
+  ['text/ink', C.ink, 'Teks utama (kontras > 13:1)', 'ink'],
+  ['text/muted', C.muted, 'Teks sekunder (kontras 5.8:1 WCAG AA)', 'ink-muted'],
   ['status/diproses', C.mustardText, 'Teks badge Diproses (bg #FFF1CC)', 'amber'],
-  ['status/selesai', C.green, 'Selesai, Lunas, aksi Selesai (bg #E3F2E1)', 'nori-700'],
+  ['status/selesai', C.green, 'Selesai, Lunas, aksi Tandai Selesai (bg #E3F2E1)', 'nori-700'],
   ['status/dibatalkan', C.grayText, 'Teks badge Dibatalkan (bg #EFE8DF)', 'stone-700'],
-  ['danger/red', C.red, 'Belum Dibayar, aksi Batalkan (bg #FDE7E4)', 'danger'],
-  ['topping/octopus', '#1E3A8A', 'Titik topping Octopus (bg #E8EEF7)', 'navy-900'],
-  ['topping/keju', C.mustard, 'Titik topping Keju (bg #FFF1CC)', 'mustard-400'],
-  ['topping/campur', C.primary, 'Titik topping Campur (bg #FFE9D9)', 'brand-red'],
+  ['danger/red', C.red, 'Belum Dibayar, validasi error, aksi Batalkan (bg #FDE7E4)', 'danger'],
+  ['topping/octopus', '#1E3A8A', 'Badge & titik topping Octopus (bg #E8EEF7)', 'navy-900'],
+  ['topping/keju', C.mustard, 'Badge & titik topping Keju (bg #FFF1CC)', 'mustard-400'],
+  ['topping/campur', C.primary, 'Badge & titik topping Campur (bg #FFE9D9)', 'brand-red'],
 ];
 
 export function systemPage(x, y) {
@@ -36,13 +36,13 @@ export function systemPage(x, y) {
   return F('Design System / Tokens and Handoff', { dir: 'v', gap: 36, w: W, pad: 64, bg: C.bg, x, y }, [
     F('hero', { dir: 'v', gap: 10 }, [
       logoLockup(44, 26),
-      T('Sumoyaki Web App · Desain UI MVP (PRD Baseline v19)', { s: 36, w: 600, f: FH }),
-      T('Dibuat dengan FigCraft untuk review PIC Frontend (Azim). Stack target: React + Vite + Tailwind CSS + Recharts. Semua data contoh fiktif.', { s: 16, c: C.muted, width: 900, lh: '150%' }),
+      T('Sumoyaki Web App · Desain UI MVP Final (Selaras 1:1 dengan Frontend)', { s: 34, w: 600, f: FH }),
+      T('Sistem desain kuliner/POS modern Sumoyaki (Takoyaki & Okonomiyaki). Stack: React 19 + Vite + Tailwind CSS v4 + Recharts. Seluruh data contoh fiktif dan bebas nominal harga.', { s: 16, c: C.muted, width: 960, lh: '150%' }),
     ]),
     F('s-colors', { dir: 'v', gap: 16 }, [h2('Palet warna hangat'), ...rows]),
     F('s-type', { dir: 'v', gap: 6, w: 1312 }, [
       h2('Tipografi'),
-      type('Display / H1', 'Poppins 600 · 30–56 px · lh 112%', 'Pesanan Sumoyaki tercatat rapi', { s: 30, w: 600, f: FH }),
+      type('Display / H1', 'Poppins 600 · 32–50 px · lh 112%', 'Pesanan Sumoyaki tercatat rapi', { s: 30, w: 600, f: FH }),
       type('Heading / H2', 'Poppins 600 · 16–24 px', 'Daftar Pesanan · Rekap Permintaan', { s: 20, w: 600, f: FH }),
       type('Body', 'Nunito Sans 400/600 · 14 px · lh 140%', 'Takoyaki · 10 pcs × 2 box · Octopus', { s: 14 }),
       type('Label / Meta', 'Nunito Sans 700 · 12 px · uppercase tracking 6%', 'ITEM PESANAN · 3 BOX · 21 PCS', { s: 12, w: 700, c: C.muted, ls: '6%' }),
@@ -55,44 +55,52 @@ export function systemPage(x, y) {
         topChip('OCTOPUS'), topChip('KEJU'), topChip('CAMPUR'),
       ]),
       F('row-b', { dir: 'h', gap: 12, cx: 'center', wrap: true, w: 1312 }, [
-        button('+ Tambah Pesanan', { kind: 'primary', h: 44 }), button('Selesai', { kind: 'green', icon: 'check', h: 40 }), button('Batalkan', { kind: 'danger', icon: 'x', h: 40 }),
-        button('Edit', { kind: 'secondary', icon: 'edit', h: 40 }), button('Reset', { kind: 'ghost', h: 40 }), button('Status final', { kind: 'disabled', h: 40 }),
+        button('Tambah Pesanan', { kind: 'primary', icon: 'plus', h: 44 }),
+        button('Tandai Selesai', { kind: 'green', icon: 'check', h: 44 }),
+        button('Batalkan Pesanan', { kind: 'danger', icon: 'x', h: 44 }),
+        button('Lihat Detail', { kind: 'soft', h: 44 }),
+        button('Reset', { kind: 'ghost', h: 44 }),
+        button('Status Terkunci', { kind: 'disabled', icon: 'lock', h: 44 }),
         productGlyph('TAKOYAKI', 44), productGlyph('OKONOMIYAKI', 44),
       ]),
-      F('row-c', { dir: 'h', gap: 16, w: 1312 }, [field('Input normal', 'Rina Maharani', { w: 300, fw: false }), field('Input ragu (uncertain_fields)', 'Sabtu (6 Des 2026?)', { w: 300, fw: false, warn: true, hint: 'Periksa sebelum menyimpan' }), field('Input error', 'SMY-20261206-K3M9QZ', { w: 300, fw: false, err: true })]),
+      F('row-c', { dir: 'h', gap: 16, w: 1312 }, [
+        field('Input normal', 'Rina Maharani', { icon: 'user', w: 320, fw: false }),
+        field('Input ragu (uncertain_fields)', '2026-12-08', { icon: 'cal', w: 320, fw: false, warn: true, hint: 'Periksa jadwal sebelum menyimpan' }),
+        field('Input error', 'SMY-20261206-TIDAKADA', { icon: 'receipt', w: 320, fw: false, err: true, hint: 'Kode pesanan atau nomor WhatsApp tidak cocok.' }),
+      ]),
     ]),
     F('s-rules', { dir: 'v', gap: 12, w: 1312 }, [
-      h2('Aturan PRD yang dipatuhi desain'),
+      h2('Aturan PRD yang dipatuhi desain & kode web'),
       F('rules', { dir: 'h', gap: 12, fw: true }, [
         F('c1', { dir: 'v', gap: 12, fw: true }, [
-          note('Tanpa harga atau nominal uang', 'Tidak ada kolom harga, total biaya, atau metrik pendapatan. Dashboard hanya menghitung pesanan, box, dan pcs.'),
-          note('Aksi status', 'Selesai dan Batalkan hanya tampil pada status Diproses. Selesai dan Dibatalkan bersifat final. Tidak ada tombol hapus.'),
-          note('Topping', 'Satu pilihan per item: Octopus, Keju, atau Campur. Campur adalah satu kategori utuh. Hanya tiga pilihan ini.'),
+          note('Tanpa harga atau nominal uang', 'Tidak ada kolom harga, total biaya, atau metrik pendapatan. Aplikasi hanya menghitung pesanan, box, dan pcs.'),
+          note('Aksi status terpisah', 'Tandai Selesai dan Batalkan Pesanan hanya aktif pada status Diproses. Selesai dan Dibatalkan bersifat terminal.'),
+          note('Topping', 'Satu pilihan per baris item: Octopus (#1E3A8A / #E8EEF7), Keju, atau Campur. Tanpa Polos dan tanpa Sosis.'),
         ]),
         F('c2', { dir: 'v', gap: 12, fw: true }, [
-          note('Ukuran box', 'Takoyaki: 5, 10, atau 15 pcs. Okonomiyaki: 1 pcs. Total pcs = jumlah box × isi per box, otomatis dan tidak bisa diedit.'),
-          note('Jadwal', 'fulfillment_date hanya tanggal. Jam dari chat ditandai di uncertain_fields dan tidak disimpan.'),
-          note('Pembayaran vs status', 'Status pembayaran (Belum Dibayar / Lunas) dikontrol terpisah. Pesanan Dibatalkan tidak masuk metrik permintaan, tetapi tetap dihitung di ringkasan pembayaran.'),
+          note('Ukuran box (BR-10)', 'Takoyaki: 5, 10, atau 15 pcs. Okonomiyaki: terkunci 1 pcs. Total pcs = jumlah box × isi per box.'),
+          note('Jadwal (Q-34)', 'fulfillment_date hanya menyimpan tanggal (DD/MM/YYYY WIB). Penyebutan jam dari chat ditandai di uncertain_fields.'),
+          note('Pembayaran vs metrik permintaan', 'Status pembayaran (Belum Dibayar / Lunas) dikontrol terpisah. Pesanan Dibatalkan dikecualikan dari metrik permintaan tetapi tetap dihitung pada Status Pembayaran.'),
         ]),
         F('c3', { dir: 'v', gap: 12, fw: true }, [
-          note('Customer Viewer', 'Baca-saja. Kegagalan verifikasi selalu pesan generik (401 TRACKING_VERIFICATION_FAILED); rate limit 429 punya pesan sendiri.'),
-          note('Kode pesanan', 'Format SMY-YYYYMMDD-XXXXXX. Kode historis SMY-001..SMY-354 tetap didukung.'),
-          note('Privasi', 'Nama, nomor WhatsApp, dan teks chat tidak dicatat di log atau pesan error.'),
+          note('Customer Viewer (/lacak)', 'Baca-saja. Kegagalan verifikasi selalu pesan generik (401 TRACKING_VERIFICATION_FAILED); rate limit 429 memiliki pesan ramah sendiri.'),
+          note('Kode pesanan (BR-03)', 'Format SMY-YYYYMMDD-XXXXXX dibuat otomatis saat pesanan disimpan. Kode tetap saat diedit.'),
+          note('Navigasi Admin (FR-26)', '5 menu konsisten di sidebar desktop & bottom nav mobile: Dashboard, Catat Pesanan, Daftar Pesanan, Input Cepat Chat AI, Analisis.'),
         ]),
       ]),
     ]),
     F('s-resp', { dir: 'v', gap: 12, w: 1312 }, [
-      h2('Responsif dan routing'),
+      h2('Responsif dan routing 1:1'),
       F('resp', { dir: 'h', gap: 12, fw: true }, [
-        note('Desktop ≥ 1280 px', '/admin/orders: sidebar 232 px + grid 2 kolom + panel detail 392 px. /admin/dashboard: bento grid 3 baris, filter di atas.'),
-        note('Tablet 768–1279 px', 'Sidebar menjadi ikon. Panel detail menjadi drawer kanan. Grid kartu 2 kolom, bento 1–2 kolom.'),
-        note('Mobile < 768 px', 'Bottom navigation (Dashboard, Pesanan, Input Chat AI). Detail pesanan menjadi bottom sheet. Kartu 1 kolom, filter bertumpuk.'),
-        note('Rute', '/ (landing) · /admin/login · /admin/orders · /admin/dashboard · /pelanggan (Customer Viewer). Tambah Pesanan = drawer di /admin/orders.'),
+        note('Desktop ≥ 1280 px', 'Sidebar merah 248 px + header merah 76 px (profil Admin + Keluar Akun). Konten max-w-6xl terpusat.'),
+        note('Tablet 768–1279 px', 'Topbar ringkas + bottom navigation 5 menu. Grid kartu pesanan & dashboard 2 kolom tanpa overflow horizontal.'),
+        note('Mobile 390 px', 'Topbar ringkas + bottom navigation 5 menu (pill aktif kuning). Semua kontrol memiliki tinggi sentuh ≥ 44 px.'),
+        note('Rute Web', '/ · /login · /lacak · /admin/dashboard · /admin/orders · /admin/orders/new · /admin/orders/:orderCode · /admin/ai-extract · /admin/analytics'),
       ]),
     ]),
     F('s-chart', { dir: 'v', gap: 8, w: 1312 }, [
       h2('Catatan Recharts'),
-      T('Grafik Tren Mingguan: AreaChart, garis #AE3024 3 px, area #AE3024 pada opacity 12%, grid putus-putus #F1E6D7, tooltip bg #2B1A10. Batang progres rekap memakai div Tailwind, bukan Recharts.', { s: 14, c: C.muted, width: 1100, lh: '150%' }),
+      T('Grafik Tren Permintaan Mingguan: AreaChart 2 kolom di bawah kartu Kecil & Sedang, garis #AE3024 3 px, area #AE3024 opacity 12%, grid putus-putus #F1E6D7, tooltip gelap #2B1A10.', { s: 14, c: C.muted, width: 1150, lh: '150%' }),
     ]),
   ]);
 }

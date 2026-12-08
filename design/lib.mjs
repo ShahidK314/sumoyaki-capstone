@@ -1,8 +1,8 @@
-// Sumoyaki design DSL: tiny helpers that emit FigCraft `node.create` trees.
+// Sumoyaki design DSL: tiny helpers that emit FigCraft `node.create` trees (1:1 synced with React frontend).
 export const C = {
-  bg: '#FBF4EA', surface: '#FFFFFF', alt: '#FFF6EC', line: '#EADCCB',
-  ink: '#2B1A10', muted: '#6F5A4A', hint: '#85705F',
-  primary: '#AE3024', primaryDark: '#8F241A', brand: '#AE3024', brandDark: '#8F241A', gold: '#F9CB4B', goldDim: '#F9CB4BD9', tint: '#FFE9D9',
+  bg: '#FBF4EA', surface: '#FFFFFF', alt: '#FFF6EC', line: '#EADCCB', lineStrong: '#D8C5B0',
+  ink: '#2B1A10', muted: '#6F5A4A', hint: '#756050',
+  primary: '#AE3024', primaryDark: '#8F241A', brand: '#AE3024', brandDark: '#8F241A', gold: '#F9CB4B', goldDim: '#FFE9D9', tint: '#FFE9D9',
   mustard: '#F4B63F', mustardTint: '#FFF1CC', mustardText: '#7A4E00',
   green: '#2F6B3F', greenTint: '#E3F2E1',
   red: '#B42318', redTint: '#FDE7E4', redLine: '#E7B4AE',
@@ -63,8 +63,8 @@ export const E = (name, x, y, w, h, fill, extra = {}) =>
   ({ type: 'ellipse', name, x, y, width: w, height: h, props: { fill, ...extra } });
 export const spacer = () => F('spacer', { fw: true, h: 1 });
 
-export const SHADOW = [{ type: 'dropShadow', color: '#2B1A1014', offset: [0, 2], radius: 10 }];
-export const SHADOW_LG = [{ type: 'dropShadow', color: '#2B1A1033', offset: [-8, 0], radius: 32 }];
+export const SHADOW = [{ type: 'dropShadow', color: '#2B1A1014', offset: [0, 2], radius: 8 }];
+export const SHADOW_LG = [{ type: 'dropShadow', color: '#2B1A102E', offset: [0, 8], radius: 24 }];
 
 // ---------- icons (24px grid, absolute path commands only so they can be scaled) ----------
 const circ = (cx, cy, r) => {
@@ -98,10 +98,12 @@ const ICONS = {
   trend: 'M 4 16 L 9 11 L 13 14 L 20 6 M 15 6 L 20 6 L 20 11',
   wa: circ(12, 12, 8.5) + 'M 9 9 C 9 13 11 15 15 15',
   receipt: 'M 6 3 L 18 3 L 18 21 L 15 19 L 12 21 L 9 19 L 6 21 Z M 9 8 L 15 8 M 9 12 L 15 12',
+  home: 'M 3 10.5 L 12 3 L 21 10.5 L 21 20 L 15 20 L 15 14 L 9 14 L 9 20 L 3 20 Z',
+  logout: 'M 9 21 L 4 21 L 4 3 L 9 3 M 16 17 L 21 12 L 16 7 M 21 12 L 9 12',
 };
 export function I(kind, size = 20, color = C.ink, sw = 1.8) {
   const k = size / 24;
-  const path = ICONS[kind].replace(/-?\d*\.?\d+/g, (n) => String(+(n * k).toFixed(2)));
+  const path = (ICONS[kind] || ICONS.info).replace(/-?\d*\.?\d+/g, (n) => String(+(n * k).toFixed(2)));
   return {
     type: 'frame', name: `icon/${kind}`, width: size, height: size,
     props: { fill: 'none', sizingH: 'fixed', sizingV: 'fixed' },
@@ -138,7 +140,7 @@ export function productGlyph(product, size = 40) {
     : [E('pancake', 5 * k, 11 * k, 30 * k, 19 * k, '#E6A951', { stroke: '#8A4B12', strokeWeight: 1.5 }),
        { type: 'vector', name: 'sauce', path: `M ${11 * k} ${22 * k} L ${17 * k} ${17 * k} L ${23 * k} ${23 * k} L ${29 * k} ${18 * k}`, x: 0, y: 0,
          props: { fill: 'none', stroke: '#6B3410', strokeWeight: 2, strokeCap: 'round', strokeJoin: 'round' } }];
-  return F(`glyph/${product}`, { w: size, h: size, bg: C.alt, r: size * 0.3, stroke: C.line }, kids);
+  return F(`glyph/${product}`, { w: size, h: size, bg: C.alt, r: 12, stroke: C.line }, kids);
 }
 
 // ---------- badges & chips ----------
@@ -153,7 +155,7 @@ export const PAY = {
 };
 export function badge(kind, st, s = 12) {
   return F(`badge/${kind}/${st.label}`, { dir: 'h', gap: 6, cx: 'center', pad: [4, 10, 4, 10], bg: st.bg, r: 999 }, [
-    E('dot', 0, 0, 6, 6, st.dot, {}),
+    E('dot', 0, 0, 8, 8, st.dot, {}),
     T(st.label, { s, w: 700, c: st.fg }),
   ]);
 }
@@ -164,79 +166,155 @@ export const TOP = {
 };
 export function topChip(key, s = 12) {
   const t = TOP[key];
-  return F(`topping/${t.label}`, { dir: 'h', gap: 6, cx: 'center', pad: [3, 10, 3, 10], bg: t.bg, r: 999 }, [
-    E('dot', 0, 0, 6, 6, t.dot), T(t.label, { s, w: 700, c: t.fg }),
+  return F(`topping/${t.label}`, { dir: 'h', gap: 6, cx: 'center', pad: [4, 10, 4, 10], bg: t.bg, r: 999 }, [
+    E('dot', 0, 0, 8, 8, t.dot), T(t.label, { s, w: 700, c: t.fg }),
   ]);
 }
 
 // ---------- buttons & fields ----------
 export function button(label, o = {}) {
-  const { kind = 'primary', h = 40, icon, fw, s = 14, w, name } = o;
+  const { kind = 'primary', h = 44, icon, fw, s = 14, w, name } = o;
   const k = {
     primary: { bg: C.primary, fg: C.white, stroke: null },
     green: { bg: C.green, fg: C.white, stroke: null },
     secondary: { bg: C.white, fg: C.ink, stroke: C.line },
-    danger: { bg: C.white, fg: C.red, stroke: C.redLine },
-    ghost: { bg: null, fg: C.primaryDark, stroke: null },
-    disabled: { bg: C.grayTint, fg: C.hint, stroke: null },
+    soft: { bg: C.alt, fg: C.ink, stroke: C.line },
+    danger: { bg: C.redTint, fg: C.red, stroke: C.redLine },
+    ghost: { bg: C.white, fg: C.primaryDark, stroke: C.line },
+    disabled: { bg: C.grayTint, fg: C.grayText, stroke: C.line },
   }[kind];
   const kids = [];
-  if (icon) kids.push(I(icon, 18, k.fg, 2));
+  if (icon) kids.push(I(icon, 17, k.fg, 2));
   kids.push(T(label, { s, w: 700, c: k.fg }));
-  return F(name ?? `button/${label}`, { dir: 'h', gap: 8, mx: 'center', cx: 'center', h, w, fw, pad: [0, 16, 0, 16], bg: k.bg, r: 10, stroke: k.stroke }, kids);
+  return F(name ?? `button/${label}`, { dir: 'h', gap: 8, mx: 'center', cx: 'center', h, w, fw, pad: [0, 16, 0, 16], bg: k.bg, r: 12, stroke: k.stroke }, kids);
 }
 export function field(label, value, o = {}) {
-  const { icon, right, placeholder, fw = true, w, h = 44, hint, warn, name, err } = o;
+  const { icon, right, rightText, placeholder, fw = true, w, h = 46, hint, warn, name, err } = o;
   const inner = [];
-  if (icon) inner.push(I(icon, 18, C.muted, 1.8));
+  if (icon) inner.push(I(icon, 18, err ? C.red : warn ? C.mustardText : C.muted, 1.8));
   inner.push(T(value, { s: 14, c: placeholder ? C.hint : C.ink, fill: true }));
-  if (right) inner.push(I(right, 18, C.muted, 1.8));
+  if (rightText) {
+    inner.push(F('action-right', { dir: 'h', gap: 4, cx: 'center', pad: [4, 8, 4, 8], r: 8 }, [
+      ...(right ? [I(right, 15, C.muted, 1.8)] : []),
+      T(rightText, { s: 12, w: 700, c: C.muted }),
+    ]));
+  } else if (right) {
+    inner.push(I(right, 18, C.muted, 1.8));
+  }
   const box = F(`input/${name ?? label ?? value}`, {
-    dir: 'h', gap: 10, cx: 'center', h, fw, w, pad: [0, 14, 0, 14], bg: warn ? '#FFF8E1' : C.white, r: 10,
+    dir: 'h', gap: 10, cx: 'center', h, fw, w, pad: [0, 14, 0, 14], bg: warn ? '#FFF8E1' : C.white, r: 12,
     stroke: err ? C.red : warn ? C.mustard : C.line, sw: warn || err ? 1.5 : 1,
   }, inner);
   const kids = [];
   if (label) kids.push(T(label, { s: 13, w: 700, c: C.ink }));
   kids.push(box);
-  if (hint) kids.push(T(hint, { s: 12, c: warn ? C.mustardText : C.muted, fill: true }));
+  if (hint) kids.push(T(hint, { s: 12, c: err ? C.red : warn ? C.mustardText : C.muted, fill: true }));
   return F(`field/${name ?? label ?? value}`, { dir: 'v', gap: 6, fw, w }, kids);
 }
 export const avatar = (txt, s = 36) =>
   F('avatar', { dir: 'h', w: s, h: s, mx: 'center', cx: 'center', bg: C.tint, r: s / 2, stroke: '#F4C9AD' }, [T(txt, { s: s * 0.36, w: 700, c: C.primaryDark })]);
-export const card = (name, o, kids) => F(name, { bg: C.white, r: 16, stroke: C.line, ...o }, kids);
+export const card = (name, o, kids) => F(name, { bg: C.white, r: 16, stroke: C.line, fx: SHADOW, ...o }, kids);
 
-// ---------- page chrome ----------
+// ---------- page chrome (1:1 with AdminShell & PublicShell) ----------
 export function sidebar(active, h) {
   const item = (key, label, icon) => {
     const on = key === active;
-    return F(`nav/${label}`, { dir: 'h', gap: 12, cx: 'center', fw: true, h: 44, pad: [0, 12, 0, 12], bg: on ? C.brandDark : null, r: 12, stroke: on ? C.gold : null }, [
-      I(icon, 20, C.gold, on ? 2.1 : 1.8), T(label, { s: 14, w: on ? 700 : 600, c: C.gold }),
+    return F(`nav/${label}`, { dir: 'h', gap: 12, cx: 'center', fw: true, h: 44, pad: [0, 14, 0, 14], bg: on ? C.brandDark : null, r: 12, stroke: on ? C.gold : null }, [
+      I(icon, 20, on ? C.gold : C.goldDim, on ? 2.1 : 1.8), T(label, { s: 14, w: on ? 700 : 600, c: on ? C.gold : C.goldDim }),
     ]);
   };
-  return F('sidebar', { dir: 'v', w: 232, h, gap: 8, pad: 20, bg: C.brand, strokeSides: [false, true, false, false], stroke: C.brandDark }, [
-    F('brand', { dir: 'h', cx: 'center', pad: [0, 0, 20, 0] }, [logoLockup(36, 19, C.gold)]),
+  return F('sidebar', { dir: 'v', w: 248, h, gap: 6, pad: 20, bg: C.brand, strokeSides: [false, true, false, false], stroke: C.brandDark }, [
+    F('brand', { dir: 'h', cx: 'center', pad: [0, 0, 18, 0] }, [logoLockup(38, 20, C.gold)]),
     item('dash', 'Dashboard', 'dash'),
-    item('orders', 'Pesanan', 'orders'),
+    item('new', 'Catat Pesanan', 'edit'),
+    item('orders', 'Daftar Pesanan', 'orders'),
+    item('ai', 'Input Cepat Chat AI', 'spark'),
+    item('analytics', 'Analisis', 'trend'),
     F('spacer', { fw: true, fh: true }),
-    F('widget/Input Cepat Chat AI', { dir: 'v', gap: 10, fw: true, pad: 16, bg: C.brandDark, r: 16, stroke: C.gold }, [
-      F('widget-icon', { dir: 'h', w: 36, h: 36, mx: 'center', cx: 'center', bg: C.brand, r: 12, stroke: C.gold }, [I('spark', 20, C.gold, 1.8)]),
-      T('Input Cepat Chat AI', { s: 14, w: 700, f: FH, fill: true, c: C.gold }),
-      T('Tempel chat pelanggan, AI mengisi draf pesanan untuk Anda periksa.', { s: 12, c: C.gold, fill: true }),
-      F('button/Buka Input Cepat', { dir: 'h', gap: 8, mx: 'center', cx: 'center', h: 36, fw: true, pad: [0, 16, 0, 16], r: 10, stroke: C.gold }, [I('chat', 18, C.gold, 2), T('Buka Input Cepat', { s: 13, w: 700, c: C.gold })]),
+    F('widget/Aturan Operasional', { dir: 'v', gap: 8, fw: true, pad: 16, bg: C.brandDark, r: 16, stroke: C.gold }, [
+      F('widget-icon', { dir: 'h', w: 36, h: 36, mx: 'center', cx: 'center', bg: C.brand, r: 12, stroke: C.gold }, [I('receipt', 18, C.gold, 1.9)]),
+      T('Aturan Operasional', { s: 14, w: 600, f: FH, fill: true, c: C.gold }),
+      T('Takoyaki tersedia 5, 10, atau 15 pcs per box. Okonomiyaki selalu 1 pcs per box. Tanpa nominal harga.', { s: 12, c: C.goldDim, fill: true, lh: '150%' }),
     ]),
   ]);
 }
-// shared red top bar (desktop header, mobile topbar)
+
 export const RED_BAR = (bottom = true) => ({ bg: C.brand, strokeSides: bottom ? [false, false, true, false] : [true, false, false, false], stroke: C.brandDark });
-export const goldAvatar = (txt, s = 34) =>
-  F('avatar', { dir: 'h', w: s, h: s, mx: 'center', cx: 'center', bg: C.brandDark, r: s / 2, stroke: C.gold }, [T(txt, { s: s * 0.36, w: 700, c: C.gold })]);
-export const redSearch = (placeholder, w, fw) =>
-  F('search', { dir: 'h', gap: 10, cx: 'center', w, fw, h: 44, pad: [0, 14, 0, 14], bg: C.brandDark, r: 10, stroke: C.gold }, [
-    I('search', 18, C.gold, 2), T(placeholder, { s: 14, c: C.goldDim, fill: true }),
+
+export const goldAvatar = (txt, s = 32) =>
+  F('avatar', { dir: 'h', w: s, h: s, mx: 'center', cx: 'center', bg: C.brand, r: s / 2, stroke: C.gold }, [T(txt, { s: Math.round(s * 0.36), w: 700, c: C.gold })]);
+
+export function adminHeaderDesktop(title, subtitle) {
+  return F('header', { dir: 'h', gap: 16, cx: 'center', fw: true, h: 76, pad: [0, 28, 0, 28], ...RED_BAR() }, [
+    F('title', { dir: 'v', gap: 2 }, [
+      T(title, { s: 20, w: 600, f: FH, c: C.gold }),
+      ...(subtitle ? [T(subtitle, { s: 13, c: C.goldDim })] : []),
+    ]),
+    spacer(),
+    F('profile-group', { dir: 'h', gap: 12, cx: 'center' }, [
+      F('profile/Admin', { dir: 'h', gap: 10, cx: 'center', pad: [6, 14, 6, 6], bg: C.brandDark, r: 999, stroke: C.gold }, [
+        goldAvatar('AD', 32),
+        F('who', { dir: 'v' }, [T('Admin Sumoyaki', { s: 13, w: 700, c: C.gold }), T('Pemilik Usaha', { s: 11, c: C.goldDim })]),
+      ]),
+      F('button/Keluar Akun', { dir: 'h', gap: 8, cx: 'center', h: 44, pad: [0, 16, 0, 16], bg: C.brandDark, r: 12, stroke: C.gold }, [
+        I('logout', 16, C.gold, 2), T('Keluar Akun', { s: 13, w: 700, c: C.gold }),
+      ]),
+    ]),
   ]);
-export const profileChip = (compact = false) =>
-  F('profile/Admin', { dir: 'h', gap: 10, cx: 'center', pad: [6, 12, 6, 6], bg: C.brandDark, r: 999, stroke: C.gold }, [
-    goldAvatar('AD', 32),
-    ...(compact ? [] : [F('who', { dir: 'v' }, [T('Admin Sumoyaki', { s: 13, w: 700, c: C.gold }), T('Administrator', { s: 11, c: C.goldDim })])]),
-    I('chev', 16, C.gold, 2),
+}
+
+export function adminTopbarMobile() {
+  return F('topbar', { dir: 'h', cx: 'center', fw: true, h: 64, pad: [0, 16, 0, 16], ...RED_BAR() }, [
+    logoLockup(32, 18, C.gold),
+    spacer(),
+    F('actions', { dir: 'h', gap: 8, cx: 'center' }, [
+      F('admin-pill', { dir: 'h', gap: 6, cx: 'center', pad: [4, 10, 4, 6], bg: C.brandDark, r: 999, stroke: C.gold }, [
+        goldAvatar('AD', 24),
+      ]),
+      F('button/Keluar', { dir: 'h', gap: 6, cx: 'center', h: 44, pad: [0, 12, 0, 12], bg: C.brandDark, r: 12, stroke: C.gold }, [
+        I('logout', 15, C.gold, 2), T('Keluar', { s: 12, w: 700, c: C.gold }),
+      ]),
+    ]),
   ]);
+}
+
+export function adminBottomNav(active) {
+  const it = (k, label, icon) => {
+    const on = k === active;
+    return F(`tab/${label}`, { dir: 'v', gap: 4, fw: true, cx: 'center', mx: 'center', fh: true }, [
+      F('pill', { dir: 'h', w: 44, h: 24, mx: 'center', cx: 'center', r: 999, bg: on ? C.brandDark : null, stroke: on ? C.gold : null }, [
+        I(icon, 18, on ? C.gold : C.goldDim, on ? 2.1 : 1.8),
+      ]),
+      T(label, { s: 11, w: on ? 700 : 600, c: on ? C.gold : C.goldDim }),
+    ]);
+  };
+  return F('bottom-nav', { dir: 'h', fw: true, h: 70, ...RED_BAR(false), pad: [0, 6, 0, 6] }, [
+    it('dash', 'Dashboard', 'dash'),
+    it('new', 'Catat', 'edit'),
+    it('orders', 'Pesanan', 'orders'),
+    it('ai', 'Input AI', 'spark'),
+    it('analytics', 'Analisis', 'trend'),
+  ]);
+}
+
+export function publicHeader(w, pad, rightNode) {
+  return F('header', { dir: 'h', cx: 'center', fw: true, h: w >= 768 ? 76 : 64, pad: [0, pad, 0, pad], ...RED_BAR() }, [
+    logoLockup(w >= 768 ? 38 : 34, w >= 768 ? 21 : 19, C.gold),
+    spacer(),
+    ...(rightNode ? [rightNode] : []),
+  ]);
+}
+
+export function publicFooter(w, pad, note = 'Sumoyaki · Pencatatan & Pelacakan Pesanan Takoyaki dan Okonomiyaki') {
+  if (w < 768) {
+    return F('footer', { dir: 'v', gap: 4, cx: 'center', fw: true, pad: [14, pad, 14, pad], bg: C.alt, strokeSides: [true, false, false, false], stroke: C.line }, [
+      T(note, { s: 11, w: 600, c: C.muted, align: 'center', width: w - 2 * pad }),
+      T('Takoyaki 5 / 10 / 15 pcs · Okonomiyaki 1 pcs', { s: 11, w: 600, c: C.muted }),
+    ]);
+  }
+  return F('footer', { dir: 'h', cx: 'center', fw: true, h: 52, pad: [0, pad, 0, pad], bg: C.alt, strokeSides: [true, false, false, false], stroke: C.line }, [
+    T(note, { s: 12, w: 600, c: C.muted }),
+    spacer(),
+    T('Takoyaki 5 / 10 / 15 pcs · Okonomiyaki 1 pcs', { s: 12, w: 600, c: C.muted }),
+  ]);
+}
