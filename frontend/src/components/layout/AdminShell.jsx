@@ -39,11 +39,11 @@ export default function AdminShell({ title, subtitle, children }) {
       {/* Desktop Sidebar */}
       <aside
         aria-label="Navigasi Admin"
-        className="hidden xl:flex xl:w-[244px] xl:shrink-0 flex-col justify-between bg-[#AE3024] border-r border-[#8F241A] p-5"
+        className="hidden xl:flex xl:w-[248px] xl:shrink-0 flex-col justify-between bg-[#AE3024] border-r border-[#8F241A] p-5"
       >
         <div className="space-y-6">
-          <div className="pb-2">
-            <LogoLockup size={36} textClass="text-[#F9CB4B] text-[20px]" />
+          <div className="pb-1">
+            <LogoLockup size={38} textClass="text-[#F9CB4B] text-[20px]" />
           </div>
 
           <nav className="space-y-1.5">
@@ -54,10 +54,10 @@ export default function AdminShell({ title, subtitle, children }) {
                   to={item.to}
                   end={item.to === '/admin/orders'}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-[14px] transition-colors focus-visible:outline-[#F9CB4B] ${
+                    `flex items-center gap-3 min-h-[44px] px-3.5 rounded-xl text-[14px] transition-colors focus-visible:outline-[#F9CB4B] ${
                       isActive
                         ? 'bg-[#8F241A] text-[#F9CB4B] font-bold border border-[#F9CB4B]'
-                        : 'text-[#F9CB4B] font-semibold hover:bg-[#8F241A]/70'
+                        : 'text-[#FFE9D9] font-semibold hover:bg-[#8F241A]/75 hover:text-[#F9CB4B]'
                     }`
                   }
                 >
@@ -68,7 +68,7 @@ export default function AdminShell({ title, subtitle, children }) {
                 <div
                   key={item.to}
                   aria-disabled="true"
-                  className="flex items-center justify-between gap-2 min-h-[44px] px-3 rounded-xl text-[13px] text-[#F9CB4B]/70 cursor-not-allowed"
+                  className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl text-[13px] text-[#F9CB4B]/70 cursor-not-allowed"
                 >
                   <span className="inline-flex items-center gap-3">
                     <Icon name={item.icon} size={19} />
@@ -83,7 +83,7 @@ export default function AdminShell({ title, subtitle, children }) {
           </nav>
         </div>
 
-        <div className="rounded-2xl bg-[#8F241A] border border-[#F9CB4B]/70 p-4 space-y-2 text-[#F9CB4B]">
+        <div className="rounded-2xl bg-[#8F241A] border border-[#F9CB4B]/75 p-4 space-y-2 text-[#F9CB4B]">
           <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#AE3024] border border-[#F9CB4B]">
             <Icon name="receipt" size={18} />
           </div>
@@ -95,15 +95,17 @@ export default function AdminShell({ title, subtitle, children }) {
       </aside>
 
       {/* Mobile Topbar */}
-      <header className="xl:hidden flex items-center justify-between gap-2 h-16 px-3 sm:px-4 bg-[#AE3024] border-b border-[#8F241A]">
+      <header className="xl:hidden flex items-center justify-between gap-2 h-16 px-4 bg-[#AE3024] border-b border-[#8F241A]">
         <div className="min-w-0 shrink-0">
           <LogoLockup size={32} textClass="text-[#F9CB4B] text-[18px]" />
         </div>
         <div className="flex items-center gap-2 min-w-0">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#8F241A] border border-[#F9CB4B] px-2.5 py-1 text-[#F9CB4B] min-w-0">
-            <span className="text-[12px] font-bold shrink-0">AD</span>
-            <span className="text-[12px] font-semibold truncate max-w-[96px] sm:max-w-[160px]">
-              {admin?.name || 'Admin'}
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#8F241A] border border-[#F9CB4B]/80 pl-1.5 pr-2.5 py-1 text-[#F9CB4B] min-w-0">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#AE3024] border border-[#F9CB4B] text-[10px] font-bold shrink-0">
+              AD
+            </span>
+            <span className="hidden sm:inline text-[12px] font-semibold truncate max-w-[140px]">
+              {admin?.name || 'Admin Sumoyaki'}
             </span>
           </div>
           <button
@@ -111,7 +113,7 @@ export default function AdminShell({ title, subtitle, children }) {
             onClick={handleLogout}
             disabled={isLoggingOut}
             aria-label="Keluar Akun"
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[12px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer shrink-0 focus-visible:outline-[#F9CB4B]"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[12px] font-bold hover:bg-[#7A1E15] disabled:opacity-60 transition-colors cursor-pointer shrink-0 focus-visible:outline-[#F9CB4B]"
           >
             <Icon name="logout" size={15} />
             <span>{isLoggingOut ? 'Keluar...' : 'Keluar'}</span>
@@ -155,8 +157,8 @@ export default function AdminShell({ title, subtitle, children }) {
           className="flex-1 p-4 sm:p-6 xl:p-7 max-w-6xl w-full mx-auto focus:outline-none"
         >
           <div className="xl:hidden mb-4">
-            <h1 className="font-heading text-[22px] font-semibold text-[#2B1A10]">{title}</h1>
-            {subtitle && <p className="text-[13px] text-[#6F5A4A]">{subtitle}</p>}
+            <h1 className="font-heading text-[22px] font-semibold text-[#2B1A10] leading-tight">{title}</h1>
+            {subtitle && <p className="text-[13px] text-[#6F5A4A] mt-0.5">{subtitle}</p>}
           </div>
           {children}
         </main>
@@ -165,7 +167,7 @@ export default function AdminShell({ title, subtitle, children }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Bawah Mobile"
-        className="xl:hidden fixed bottom-0 inset-x-0 min-h-[68px] bg-[#AE3024] border-t border-[#8F241A] px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-0.5 z-20"
+        className="xl:hidden fixed bottom-0 inset-x-0 min-h-[70px] bg-[#AE3024] border-t border-[#8F241A] px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1 z-20"
       >
         {NAV_ITEMS.map((item) => (
           <NavLink
@@ -173,15 +175,25 @@ export default function AdminShell({ title, subtitle, children }) {
             to={item.to}
             end={Boolean(item.end)}
             className={({ isActive }) =>
-              `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 min-h-[48px] px-1 rounded-xl transition-colors focus-visible:outline-[#F9CB4B] ${
-                isActive ? 'text-[#F9CB4B] font-bold bg-[#8F241A]/70' : 'text-[#FFE9D9] font-semibold'
+              `flex-1 min-w-0 flex flex-col items-center justify-center gap-1 min-h-[50px] px-1 rounded-xl transition-colors focus-visible:outline-[#F9CB4B] ${
+                isActive ? 'text-[#F9CB4B] font-bold' : 'text-[#FFE9D9] font-semibold'
               }`
             }
           >
-            <Icon name={item.icon} size={18} />
-            <span className="text-[11px] leading-none truncate max-w-full">
-              {item.shortLabel || item.label}
-            </span>
+            {({ isActive }) => (
+              <>
+                <span
+                  className={`inline-flex items-center justify-center w-11 h-6 rounded-full transition-colors ${
+                    isActive ? 'bg-[#8F241A] border border-[#F9CB4B]' : ''
+                  }`}
+                >
+                  <Icon name={item.icon} size={18} strokeWidth={isActive ? 2.1 : 1.8} />
+                </span>
+                <span className="text-[11px] leading-none truncate max-w-full">
+                  {item.shortLabel || item.label}
+                </span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

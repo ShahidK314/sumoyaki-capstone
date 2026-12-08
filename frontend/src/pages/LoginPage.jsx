@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PublicShell from '../components/layout/PublicShell';
-import { Icon } from '../components/icons/SumoyakiIcons';
+import {
+  Icon,
+  SeigaihaPattern,
+  SumoyakiFoodIllustration,
+} from '../components/icons/SumoyakiIcons';
 import { loginAdmin } from '../api/authApi';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -105,143 +109,202 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
           <span>Beranda</span>
         </Link>
       }
-      mainClassName="flex-1 max-w-xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex items-center justify-center"
+      mainClassName="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 flex items-center justify-center"
     >
-      <section
-        aria-labelledby="login-admin-heading"
-        className="w-full rounded-2xl bg-white border border-[#EADCCB] p-6 sm:p-8 shadow-sm space-y-6"
-      >
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[12px] font-bold">
-            <Icon name="lock" size={14} />
-            <span>Area Pemilik Usaha</span>
-          </span>
-          <h1
-            id="login-admin-heading"
-            className="font-heading text-[24px] sm:text-[28px] font-semibold text-[#2B1A10]"
-          >
-            Login Admin Sumoyaki
-          </h1>
-          <p className="text-[14px] text-[#6F5A4A] leading-relaxed">
-            Masuk dengan akun Admin untuk mengelola pesanan, input cepat chat AI, dan dashboard analisis.
-          </p>
-        </div>
-
-        {!submitError && location.state?.from && (
-          <div
-            role="status"
-            className="rounded-xl bg-[#FFF6EC] border border-[#EADCCB] px-4 py-3 text-[13px] text-[#6F5A4A] flex items-start gap-2.5"
-          >
-            <Icon name="lock" size={18} className="shrink-0 mt-0.5 text-[#8F241A]" />
-            <span>Silakan login sebagai Admin untuk mengakses halaman tersebut.</span>
-          </div>
-        )}
-
-        {submitError && (
-          <div
-            role="alert"
-            className="rounded-xl bg-[#FDE7E4] border border-[#E7B4AE] px-4 py-3 text-[13px] text-[#B42318] flex items-start gap-2.5"
-          >
-            <Icon name="alert" size={18} className="shrink-0 mt-0.5" />
-            <span>{submitError}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          <div className="space-y-1.5">
-            <label htmlFor="admin-email" className="block text-[13px] font-bold text-[#2B1A10]">
-              Email Admin
-            </label>
-            <input
-              id="admin-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (fieldErrors.email) {
-                  setFieldErrors((prev) => ({ ...prev, email: '' }));
-                }
-              }}
-              placeholder="admin@sumoyaki.id"
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? 'admin-email-error' : undefined}
-              className={`w-full min-h-[46px] px-3.5 py-2.5 rounded-xl border bg-[#FFFDF9] text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
-                fieldErrors.email ? 'border-[#B42318]' : 'border-[#EADCCB] focus:border-[#AE3024]'
-              }`}
-            />
-            {fieldErrors.email && (
-              <p id="admin-email-error" role="alert" className="text-[12px] font-semibold text-[#B42318]">
-                {fieldErrors.email}
-              </p>
-            )}
+      <div className="w-full grid grid-cols-1 lg:grid-cols-12 rounded-[24px] bg-white border border-[#EADCCB] shadow-md overflow-hidden">
+        {/* Left Culinary Brand Panel (Desktop) */}
+        <div className="hidden lg:flex lg:col-span-5 relative flex-col justify-between bg-[#AE3024] text-white p-8 overflow-hidden border-r border-[#8F241A]">
+          <div className="absolute inset-0 opacity-95">
+            <SeigaihaPattern id="login-brand-seigaiha" />
           </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="admin-password" className="block text-[13px] font-bold text-[#2B1A10]">
-              Kata Sandi
-            </label>
-            <div className="relative flex items-center">
-              <input
-                id="admin-password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (fieldErrors.password) {
-                    setFieldErrors((prev) => ({ ...prev, password: '' }));
-                  }
-                }}
-                placeholder="Masukkan kata sandi"
-                aria-invalid={Boolean(fieldErrors.password)}
-                aria-describedby={fieldErrors.password ? 'admin-password-error' : undefined}
-                className={`w-full min-h-[46px] pl-3.5 pr-20 py-2.5 rounded-xl border bg-[#FFFDF9] text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
-                  fieldErrors.password ? 'border-[#B42318]' : 'border-[#EADCCB] focus:border-[#AE3024]'
-                }`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                aria-pressed={showPassword}
-                className="absolute right-1.5 min-h-[40px] px-3 rounded-lg text-[12px] font-bold text-[#6F5A4A] hover:bg-[#EFE8DF] transition-colors cursor-pointer"
-              >
-                {showPassword ? 'Tutup' : 'Lihat'}
-              </button>
+          <div className="relative z-10 flex flex-col items-center pt-4">
+            <div className="relative flex items-center justify-center">
+              <div className="w-52 h-52 rounded-full bg-[#8F241A] border-[3px] border-[#F9CB4B] flex items-center justify-center">
+                <div className="w-44 h-44 rounded-full bg-[#F9CB4B]/15 border border-[#F9CB4B]/45" />
+              </div>
+              <SumoyakiFoodIllustration className="absolute w-[256px] max-w-none drop-shadow-sm" />
             </div>
-            {fieldErrors.password && (
-              <p id="admin-password-error" role="alert" className="text-[12px] font-semibold text-[#B42318]">
-                {fieldErrors.password}
-              </p>
-            )}
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#AE3024] text-white font-bold text-[15px] hover:bg-[#8F241A] disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
-          >
-            <Icon name="lock" size={18} />
-            <span>{isSubmitting ? 'Memverifikasi...' : 'Masuk ke Area Admin'}</span>
-          </button>
-        </form>
-
-        <div className="pt-4 border-t border-[#EADCCB] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="text-[13px] text-[#6F5A4A]">
-            Bukan Admin? Cek status pesanan Anda tanpa akun.
-          </p>
-          <Link
-            to="/lacak"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#FFF6EC] border border-[#EADCCB] text-[#2B1A10] text-[13px] font-bold hover:bg-[#FFE9D9] hover:border-[#D9C6B0] transition-colors shrink-0"
-          >
-            <Icon name="user" size={16} />
-            <span>Masuk sebagai Pelanggan</span>
-          </Link>
+          <div className="relative z-10 space-y-3 pt-6">
+            <div className="flex flex-wrap gap-1.5">
+              {['Ekstraksi Chat AI', 'Kontrol Status', 'Rekap Permintaan'].map((pill) => (
+                <span
+                  key={pill}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[11px] font-bold"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F9CB4B]" aria-hidden="true" />
+                  {pill}
+                </span>
+              ))}
+            </div>
+            <h2 className="font-heading text-[24px] font-semibold leading-snug text-white">
+              Kelola pesanan tanpa tercecer di chat.
+            </h2>
+            <p className="text-[13px] text-[#FFE9D9] leading-relaxed">
+              Masuk untuk mencatat pesanan, memantau status pengerjaan, dan melihat rekap permintaan Takoyaki serta Okonomiyaki.
+            </p>
+          </div>
         </div>
-      </section>
+
+        {/* Right Login Form Panel */}
+        <section
+          aria-labelledby="login-admin-heading"
+          className="lg:col-span-7 p-6 sm:p-8 lg:p-10 space-y-6 flex flex-col justify-center"
+        >
+          <div className="space-y-1.5">
+            <p className="text-[12px] font-bold uppercase tracking-[0.07em] text-[#8F241A]">
+              Area Pemilik Usaha
+            </p>
+            <h1
+              id="login-admin-heading"
+              className="font-heading text-[24px] sm:text-[28px] font-semibold text-[#2B1A10]"
+            >
+              Login Admin Sumoyaki
+            </h1>
+            <p className="text-[14px] text-[#6F5A4A] leading-relaxed">
+              Masuk dengan akun Admin untuk mengelola pesanan, input cepat chat AI, dan dashboard analisis.
+            </p>
+          </div>
+
+          {!submitError && location.state?.from && (
+            <div
+              role="status"
+              className="rounded-xl bg-[#FFF6EC] border border-[#EADCCB] px-4 py-3 text-[13px] text-[#6F5A4A] flex items-start gap-2.5"
+            >
+              <Icon name="lock" size={18} className="shrink-0 mt-0.5 text-[#8F241A]" />
+              <span>Silakan login sebagai Admin untuk mengakses halaman tersebut.</span>
+            </div>
+          )}
+
+          {submitError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-[#FDE7E4] border border-[#E7B4AE] px-4 py-3 text-[13px] font-semibold text-[#B42318] flex items-start gap-2.5"
+            >
+              <Icon name="alert" size={18} className="shrink-0 mt-0.5" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="admin-email" className="block text-[13px] font-bold text-[#2B1A10]">
+                Email Admin
+              </label>
+              <div className="relative flex items-center">
+                <span
+                  className={`pointer-events-none absolute left-3.5 ${
+                    fieldErrors.email ? 'text-[#B42318]' : 'text-[#6F5A4A]'
+                  }`}
+                >
+                  <Icon name="user" size={18} />
+                </span>
+                <input
+                  id="admin-email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email) {
+                      setFieldErrors((prev) => ({ ...prev, email: '' }));
+                    }
+                  }}
+                  placeholder="admin@sumoyaki.id"
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'admin-email-error' : undefined}
+                  className={`w-full min-h-[46px] pl-10 pr-3.5 py-2.5 rounded-xl border bg-white text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
+                    fieldErrors.email
+                      ? 'border-[1.5px] border-[#B42318]'
+                      : 'border-[#EADCCB] focus:border-[#AE3024]'
+                  }`}
+                />
+              </div>
+              {fieldErrors.email && (
+                <p id="admin-email-error" role="alert" className="text-[12px] font-semibold text-[#B42318]">
+                  {fieldErrors.email}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="admin-password" className="block text-[13px] font-bold text-[#2B1A10]">
+                Kata Sandi
+              </label>
+              <div className="relative flex items-center">
+                <span
+                  className={`pointer-events-none absolute left-3.5 ${
+                    fieldErrors.password ? 'text-[#B42318]' : 'text-[#6F5A4A]'
+                  }`}
+                >
+                  <Icon name="lock" size={18} />
+                </span>
+                <input
+                  id="admin-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((prev) => ({ ...prev, password: '' }));
+                    }
+                  }}
+                  placeholder="Masukkan kata sandi"
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'admin-password-error' : undefined}
+                  className={`w-full min-h-[46px] pl-10 pr-24 py-2.5 rounded-xl border bg-white text-[14px] text-[#2B1A10] placeholder:text-[#756050] transition-colors ${
+                    fieldErrors.password
+                      ? 'border-[1.5px] border-[#B42318]'
+                      : 'border-[#EADCCB] focus:border-[#AE3024]'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  aria-pressed={showPassword}
+                  className="absolute right-1.5 inline-flex items-center gap-1 min-h-[38px] px-2.5 rounded-lg text-[12px] font-bold text-[#6F5A4A] hover:bg-[#EFE8DF] hover:text-[#2B1A10] transition-colors cursor-pointer"
+                >
+                  <Icon name="eye" size={15} />
+                  <span>{showPassword ? 'Tutup' : 'Lihat'}</span>
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <p id="admin-password-error" role="alert" className="text-[12px] font-semibold text-[#B42318]">
+                  {fieldErrors.password}
+                </p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full min-h-[48px] px-5 py-3 rounded-xl bg-[#AE3024] text-white font-bold text-[15px] hover:bg-[#8F241A] disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shadow-2xs"
+            >
+              <Icon name="lock" size={18} />
+              <span>{isSubmitting ? 'Memverifikasi...' : 'Masuk ke Area Admin'}</span>
+            </button>
+          </form>
+
+          <div className="pt-4 border-t border-[#EADCCB] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-[13px] text-[#6F5A4A]">
+              Bukan Admin? Cek status pesanan Anda tanpa akun.
+            </p>
+            <Link
+              to="/lacak"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-[#FFF6EC] border border-[#EADCCB] text-[#2B1A10] text-[13px] font-bold hover:bg-[#FFE9D9] hover:border-[#D8C5B0] transition-colors shrink-0"
+            >
+              <Icon name="user" size={16} />
+              <span>Masuk sebagai Pelanggan</span>
+            </Link>
+          </div>
+        </section>
+      </div>
     </PublicShell>
   );
 }

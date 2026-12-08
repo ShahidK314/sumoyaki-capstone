@@ -30,7 +30,7 @@ export default function WeeklyTrendCard({ data = [], className = '' }) {
   return (
     <article
       aria-label="Grafik Tren Permintaan Mingguan"
-      className={`rounded-2xl bg-white border border-[#EADCCB] p-6 space-y-4 ${className}`}
+      className={`rounded-2xl bg-white border border-[#EADCCB] shadow-2xs p-5 sm:p-6 space-y-4 ${className}`}
     >
       <CardHeader
         title="Tren Permintaan Mingguan"
@@ -39,12 +39,13 @@ export default function WeeklyTrendCard({ data = [], className = '' }) {
       />
 
       {hasData ? (
-        <div className="h-[220px] w-full min-w-0">
+        <div className="h-[224px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={safeData} margin={{ top: 10, right: 12, left: -16, bottom: 0 }}>
+            <AreaChart data={safeData} margin={{ top: 12, right: 20, left: -12, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 4" stroke="#F1E6D7" vertical={false} />
               <XAxis
                 dataKey="week_label"
+                padding={{ left: 8, right: 10 }}
                 tick={{ fill: '#6F5A4A', fontSize: 11 }}
                 axisLine={{ stroke: '#EADCCB' }}
                 tickLine={false}
@@ -72,7 +73,7 @@ export default function WeeklyTrendCard({ data = [], className = '' }) {
       ) : (
         <div
           role="status"
-          className="h-[220px] rounded-xl border border-dashed border-[#EADCCB] bg-[#FBF4EA] flex flex-col items-center justify-center text-center px-4"
+          className="h-[224px] rounded-xl border border-dashed border-[#EADCCB] bg-[#FBF4EA] flex flex-col items-center justify-center text-center px-4"
         >
           <p className="text-[14px] font-semibold text-[#2B1A10]">
             Belum ada tren permintaan mingguan pada periode ini

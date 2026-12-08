@@ -18,13 +18,13 @@ export default function PublicShell({
       </a>
 
       <header className="bg-[#AE3024] text-white border-b border-[#8F241A]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-[76px] flex items-center justify-between gap-3">
           <Link
             to="/"
             aria-label="Beranda Sumoyaki"
             className="inline-flex items-center min-h-[44px] rounded-xl focus-visible:outline-[#F9CB4B]"
           >
-            <LogoLockup size={36} />
+            <LogoLockup size={38} textClass="text-[#F9CB4B] text-[20px] sm:text-[21px]" />
           </Link>
           {headerAction}
         </div>
@@ -34,8 +34,8 @@ export default function PublicShell({
         {children}
       </main>
 
-      <footer className="border-t border-[#EADCCB] bg-[#FFF6EC]/80 py-4 px-4 sm:px-6 lg:px-10">
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[12px] text-[#6F5A4A]">
+      <footer className="border-t border-[#EADCCB] bg-[#FFF6EC] py-4 px-4 sm:px-6 lg:px-10">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[12px] font-semibold text-[#6F5A4A]">
           <p>{footerNote}</p>
           <p className="text-[#6F5A4A]">Takoyaki 5 / 10 / 15 pcs · Okonomiyaki 1 pcs</p>
         </div>

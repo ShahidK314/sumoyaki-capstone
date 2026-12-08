@@ -94,7 +94,7 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama pelanggan atau kode pesanan"
               aria-label="Cari nama pelanggan atau kode pesanan"
-              className="w-full min-h-[44px] rounded-xl border border-[#EADCCB] bg-white pl-10 pr-11 text-[14px] text-[#2B1A10] placeholder:text-[#756050] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
+              className="w-full min-h-[44px] rounded-xl border border-[#EADCCB] bg-white shadow-2xs pl-10 pr-11 text-[14px] text-[#2B1A10] placeholder:text-[#756050] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
             />
             {hasSearch && (
               <button
@@ -110,7 +110,7 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
 
           <Link
             to="/admin/orders/new"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold shadow-2xs transition-colors shrink-0"
           >
             <Icon name="plus" size={18} />
             <span>Tambah Pesanan</span>
@@ -185,7 +185,7 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
               <button
                 type="button"
                 onClick={handleResetAll}
-                className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[#2B1A10] text-[14px] font-bold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 min-h-[44px] px-5 rounded-xl border border-[#EADCCB] bg-[#FFF6EC] hover:bg-[#FFE9D9] text-[#2B1A10] text-[14px] font-bold transition-colors cursor-pointer"
               >
                 Reset Pencarian & Filter
               </button>

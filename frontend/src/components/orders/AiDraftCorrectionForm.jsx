@@ -129,7 +129,7 @@ export default function AiDraftCorrectionForm({
           {items.map((item, idx) => (
             <div
               key={item.localId}
-              className="rounded-xl border border-[#E6D5C3] bg-[#FBF4EA]/50 p-4 space-y-4"
+              className="rounded-xl border border-[#EADCCB] bg-[#FFF6EC] p-4 space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-bold text-[#2B1A10]">Item #{idx + 1}</span>
@@ -190,7 +190,7 @@ export default function AiDraftCorrectionForm({
         <button
           type="button"
           onClick={onCancel}
-          className="min-h-[46px] px-4 rounded-xl border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[#2B1A10] font-semibold text-[13px] cursor-pointer"
+          className="min-h-[46px] px-4 rounded-xl border border-[#EADCCB] bg-[#FFF6EC] hover:bg-[#FFE9D9] text-[#2B1A10] font-bold text-[13px] cursor-pointer"
         >
           Batal
         </button>

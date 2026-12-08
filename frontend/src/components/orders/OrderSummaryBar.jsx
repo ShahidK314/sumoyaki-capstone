@@ -44,7 +44,7 @@ export default function OrderSummaryBar({ orders = [] }) {
           <div
             key={st.value}
             data-testid={`summary-card-${st.value}`}
-            className="min-w-0 rounded-2xl border border-[#EADCCB] bg-white p-3 sm:p-4 space-y-1.5"
+            className="min-w-0 rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-3.5 sm:p-4 space-y-1.5"
           >
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <span
@@ -63,8 +63,8 @@ export default function OrderSummaryBar({ orders = [] }) {
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] px-3.5 py-2.5 text-[12px] sm:text-[13px]">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#EADCCB] bg-[#FFF6EC] px-3.5 py-2.5 text-[12px] sm:text-[13px]">
+        <div className="flex flex-wrap items-center gap-3.5">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#2B1A10]">
             <span
               style={{ backgroundColor: PAYMENT_STATUS.BELUM_DIBAYAR.dotColor }}
@@ -72,7 +72,7 @@ export default function OrderSummaryBar({ orders = [] }) {
               aria-hidden="true"
             />
             <span>Belum Dibayar:</span>
-            <strong data-testid="summary-unpaid-count">{summary.BELUM_DIBAYAR}</strong>
+            <strong data-testid="summary-unpaid-count" className="tabular-nums">{summary.BELUM_DIBAYAR}</strong>
           </span>
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#2B1A10]">
             <span
@@ -81,7 +81,7 @@ export default function OrderSummaryBar({ orders = [] }) {
               aria-hidden="true"
             />
             <span>Lunas:</span>
-            <strong data-testid="summary-paid-count">{summary.LUNAS}</strong>
+            <strong data-testid="summary-paid-count" className="tabular-nums">{summary.LUNAS}</strong>
           </span>
         </div>
 

@@ -32,7 +32,7 @@ export function MetricProgressBar({
           />
           {badgeBg ? (
             <span
-              className="inline-flex items-center rounded-md px-2 py-0.5 text-[12px] font-bold"
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold"
               style={{ backgroundColor: badgeBg, color: badgeText || color }}
             >
               {label}
@@ -65,7 +65,7 @@ export function MetricProgressBar({
 
 export function CardHeader({ title, subtitle, icon, onDark = false }) {
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-3">
       <span
         className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
           onDark ? 'bg-white/20 text-white' : 'bg-[#FFE9D9] text-[#AE3024]'
@@ -115,7 +115,7 @@ export default function ProductPortionCard({
   return (
     <article
       aria-label={`Kartu ${title}`}
-      className={`rounded-2xl bg-white border border-[#EADCCB] p-6 space-y-3.5 ${className}`}
+      className={`rounded-2xl bg-white border border-[#EADCCB] shadow-2xs p-5 sm:p-6 space-y-3.5 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
@@ -124,7 +124,7 @@ export default function ProductPortionCard({
             {piecesPerBox} pcs / box
           </span>
         </div>
-        <span className="text-[12px] text-[#6F5A4A] shrink-0">{categoryLabel}</span>
+        <span className="text-[12px] font-semibold text-[#6F5A4A] shrink-0">{categoryLabel}</span>
       </div>
 
       <div className="flex items-baseline gap-2">

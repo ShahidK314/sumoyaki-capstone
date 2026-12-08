@@ -39,7 +39,7 @@ export function DemandRecapCard({ totalOrders, byStatus = {}, products = [], top
   return (
     <article
       aria-label="Kartu Rekap Permintaan"
-      className="rounded-2xl bg-white border border-[#EADCCB] p-6 space-y-5 xl:col-span-2 md:col-span-2"
+      className="rounded-2xl bg-white border border-[#EADCCB] shadow-2xs p-5 sm:p-6 space-y-5 xl:col-span-2 md:col-span-2"
     >
       <CardHeader
         title="Rekap Permintaan"
@@ -51,7 +51,7 @@ export function DemandRecapCard({ totalOrders, byStatus = {}, products = [], top
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-3.5">
-          <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#6F5A4A]">Produk</h3>
+          <h3 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]">Produk</h3>
           <MetricProgressBar
             label="Takoyaki"
             value={tako}
@@ -69,7 +69,7 @@ export function DemandRecapCard({ totalOrders, byStatus = {}, products = [], top
         </div>
 
         <div className="space-y-3.5">
-          <h3 className="text-[12px] font-bold uppercase tracking-wider text-[#6F5A4A]">Topping</h3>
+          <h3 className="text-[12px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]">Topping</h3>
           {toppingList.map((item) => (
             <MetricProgressBar
               key={item.key}
@@ -87,12 +87,6 @@ export function DemandRecapCard({ totalOrders, byStatus = {}, products = [], top
     </article>
   );
 }
-
-// PaymentStatusCard is imported and re-exported from ./PaymentStatusCard.jsx
-
-// ProductPortionCard and OkonomiyakiCard are imported and re-exported from ./ProductPortionCard.jsx and ./OkonomiyakiCard.jsx
-
-// WeeklyTrendCard is imported and re-exported from ./WeeklyTrendCard.jsx
 
 export function DashboardSkeleton() {
   return (

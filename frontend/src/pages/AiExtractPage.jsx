@@ -262,12 +262,12 @@ export default function AiExtractPage({
                 Tempel Chat Pelanggan
               </h2>
               <p className="text-[12px] text-[#6F5A4A]">
-                Mode data tiruan aktif sebelum layanan AI backend terhubung.
+                Tempel teks chat WhatsApp lalu jalankan ekstraksi AI untuk membuat draf pesanan.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[11px] font-bold">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[11px] font-bold shrink-0">
               <Icon name="spark" size={13} />
-              Mock AI
+              <span>AI Draf</span>
             </span>
           </div>
 
@@ -353,7 +353,7 @@ export default function AiExtractPage({
                     raw_text: rawText,
                   },
                 }}
-                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-4 rounded-xl border border-[#D8C3AE] bg-[#FBF4EA] hover:bg-[#F3E6D8] text-[#2B1A10] font-semibold text-[13px] transition-colors"
+                className="inline-flex items-center justify-center gap-2 min-h-[46px] px-4 rounded-xl border border-[#EADCCB] bg-[#FFF6EC] hover:bg-[#FFE9D9] hover:border-[#D8C5B0] text-[#2B1A10] font-bold text-[13px] transition-colors"
               >
                 <Icon name="edit" size={16} />
                 Input Manual
@@ -420,7 +420,7 @@ export default function AiExtractPage({
           {rawText.trim() && (
             <div
               data-testid="preserved-raw-chat"
-              className="rounded-xl bg-[#FBF4EA] border border-[#E6D5C3] p-3.5 space-y-1"
+              className="rounded-xl bg-[#FFF6EC] border border-[#EADCCB] p-3.5 space-y-1"
             >
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
                 Teks Chat Asli Tersimpan

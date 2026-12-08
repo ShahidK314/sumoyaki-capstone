@@ -165,7 +165,7 @@ export default function AiDraftResultPanel({
           className={`min-w-0 rounded-xl border p-3.5 ${
             uncertainFields.includes('customer_name')
               ? 'bg-[#FFF8E1] border-[#F4B63F]'
-              : 'bg-[#FBF4EA] border-[#EADCCB]'
+              : 'bg-[#FFF6EC] border-[#EADCCB]'
           }`}
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
@@ -182,7 +182,7 @@ export default function AiDraftResultPanel({
           className={`min-w-0 rounded-xl border p-3.5 ${
             uncertainFields.includes('customer_whatsapp')
               ? 'bg-[#FFF8E1] border-[#F4B63F]'
-              : 'bg-[#FBF4EA] border-[#EADCCB]'
+              : 'bg-[#FFF6EC] border-[#EADCCB]'
           }`}
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
@@ -200,7 +200,7 @@ export default function AiDraftResultPanel({
           className={`min-w-0 rounded-xl border p-3.5 ${
             uncertainFields.includes('fulfillment_date')
               ? 'bg-[#FFF8E1] border-[#F4B63F]'
-              : 'bg-[#FBF4EA] border-[#EADCCB]'
+              : 'bg-[#FFF6EC] border-[#EADCCB]'
           }`}
         >
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
@@ -266,7 +266,7 @@ export default function AiDraftResultPanel({
                   className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 ${
                     isItemUncertain
                       ? 'bg-[#FFF8E1] border-[#F4B63F]'
-                      : 'bg-white border-[#E6D5C3]'
+                      : 'bg-white border-[#EADCCB]'
                   }`}
                 >
                   <div className="flex items-center gap-3">

@@ -1,13 +1,18 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import PublicShell from '../components/layout/PublicShell';
-import { Icon, ProductGlyph } from '../components/icons/SumoyakiIcons';
+import {
+  Icon,
+  ProductGlyph,
+  SeigaihaPattern,
+  SumoyakiFoodIllustration,
+} from '../components/icons/SumoyakiIcons';
 
 const FEATURE_ITEMS = [
   {
     icon: 'spark',
     title: 'Input Cepat Chat AI',
-    desc: 'Ekstrak pesanan dari chat WhatsApp secara terstruktur.',
+    desc: 'Ekstrak percakapan pesanan WhatsApp menjadi draf terstruktur.',
   },
   {
     icon: 'dash',
@@ -35,59 +40,65 @@ export default function LandingPage() {
         </Link>
       }
       footerNote="Aplikasi pencatatan pesanan UMKM Sumoyaki"
-      mainClassName="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-10"
+      mainClassName="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-11 space-y-10"
     >
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         <div className="lg:col-span-7 space-y-5">
-          <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#FFE9D9] text-[#8F241A] text-[12px] sm:text-[13px] font-bold">
-            Takoyaki &amp; Okonomiyaki
-          </span>
+          <p className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.08em] text-[#8F241A]">
+            Takoyaki &amp; Okonomiyaki · Sistem Pesanan UMKM
+          </p>
 
-          <h1 className="font-heading text-[32px] sm:text-[44px] lg:text-[48px] font-semibold leading-[1.12] tracking-tight text-[#2B1A10]">
+          <h1 className="font-heading text-[32px] sm:text-[44px] lg:text-[50px] font-semibold leading-[1.12] tracking-tight text-[#2B1A10]">
             Pesanan Sumoyaki tercatat rapi, dari chat sampai selesai.
           </h1>
 
-          <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#6F5A4A] max-w-2xl">
-            Admin mencatat produk, topping, dan jadwal pesanan di satu tempat. Pelanggan cukup memasukkan kode pesanan dan nomor WhatsApp untuk melihat statusnya tanpa perlu akun.
+          <p className="text-[15px] sm:text-[17px] leading-relaxed text-[#6F5A4A] max-w-xl">
+            Admin mencatat produk, ukuran box, topping, dan jadwal pesanan di satu tempat. Pelanggan cukup memasukkan kode pesanan dan nomor WhatsApp untuk melihat statusnya tanpa akun.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-            <Link
-              to="/lacak"
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3.5 rounded-xl bg-[#AE3024] text-white font-bold text-[15px] hover:bg-[#8F241A] active:scale-[0.99] transition-all shadow-sm"
-            >
-              <Icon name="user" size={18} />
-              <span>Masuk sebagai Pelanggan</span>
-            </Link>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1.5">
             <Link
               to="/login"
-              className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3.5 rounded-xl bg-white border border-[#EADCCB] text-[#2B1A10] font-bold text-[15px] hover:bg-[#FFF6EC] active:scale-[0.99] transition-all"
+              className="inline-flex items-center justify-center gap-2.5 min-h-[50px] px-6 py-3.5 rounded-xl bg-[#AE3024] text-white font-bold text-[15px] hover:bg-[#8F241A] active:translate-y-px transition-all shadow-sm"
             >
               <Icon name="lock" size={18} />
               <span>Login Admin</span>
+            </Link>
+            <Link
+              to="/lacak"
+              className="inline-flex items-center justify-center gap-2.5 min-h-[50px] px-6 py-3.5 rounded-xl bg-white border border-[#EADCCB] text-[#2B1A10] font-bold text-[15px] hover:bg-[#FFF6EC] hover:border-[#D8C5B0] active:translate-y-px transition-all shadow-2xs"
+            >
+              <Icon name="user" size={18} />
+              <span>Masuk sebagai Pelanggan</span>
             </Link>
           </div>
         </div>
 
         <div className="lg:col-span-5">
-          <div className="relative overflow-hidden rounded-[24px] bg-[#AE3024] border border-[#8F241A] p-6 sm:p-7 text-white shadow-sm">
-            <div className="flex flex-col items-center text-center space-y-4">
-              <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#F9CB4B] border-4 border-[#FFF3D6] flex items-center justify-center shadow-inner">
-                <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-[#FCE08B] flex items-center justify-center gap-2">
-                  <ProductGlyph productType="TAKOYAKI" size={52} />
-                  <ProductGlyph productType="OKONOMIYAKI" size={52} />
+          <div className="relative overflow-hidden rounded-[26px] bg-[#AE3024] border border-[#8F241A] p-5 sm:p-6 text-white shadow-md">
+            <div className="absolute inset-x-0 bottom-0 h-44 opacity-95">
+              <SeigaihaPattern id="landing-hero-seigaiha" />
+            </div>
+
+            <div className="relative z-10 flex flex-col items-center">
+              <div className="relative flex items-center justify-center w-full pt-1 pb-2">
+                <div className="w-52 h-52 sm:w-60 sm:h-60 rounded-full bg-[#F9CB4B] border-[3px] border-[#FFF3D6] flex items-center justify-center shadow-sm">
+                  <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-[#FCE08B]" />
                 </div>
+                <SumoyakiFoodIllustration className="absolute w-[270px] sm:w-[320px] max-w-none drop-shadow-sm" />
               </div>
 
-              <div className="w-full rounded-2xl bg-white text-[#2B1A10] border border-[#EADCCB] p-4 text-left space-y-3 shadow-md">
+              <div className="w-full rounded-2xl bg-white text-[#2B1A10] border border-[#EADCCB] p-4 text-left space-y-2.5 shadow-lg -mt-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold tracking-wide text-[#6F5A4A]">
-                    CONTOH PELACAKAN
+                  <span className="font-mono text-[11px] font-bold tracking-wide text-[#6F5A4A]">
+                    SMY-20261206-K3M9QX
                   </span>
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FFF1CC] text-[#7A4E00] text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF1CC] text-[#7A4E00] text-[11px] font-bold">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#F4B63F]" aria-hidden="true" />
                     Diproses
                   </span>
                 </div>
+
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <ProductGlyph productType="TAKOYAKI" size={32} />
@@ -97,10 +108,28 @@ export default function LandingPage() {
                     </div>
                   </div>
                   <span
-                    className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0"
                     style={{ color: '#1E3A8A', backgroundColor: '#E8EEF7' }}
                   >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#1E3A8A]" aria-hidden="true" />
                     Octopus
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1 border-t border-[#F3E8DA]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ProductGlyph productType="OKONOMIYAKI" size={32} />
+                    <div className="min-w-0">
+                      <p className="text-[13px] font-bold truncate">Okonomiyaki</p>
+                      <p className="text-[11px] text-[#6F5A4A]">1 pcs × 1 box · 1 pcs</p>
+                    </div>
+                  </div>
+                  <span
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0"
+                    style={{ color: '#7A4E00', backgroundColor: '#FFF1CC' }}
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#F4B63F]" aria-hidden="true" />
+                    Keju
                   </span>
                 </div>
               </div>
@@ -112,7 +141,7 @@ export default function LandingPage() {
       <section aria-label="Ringkasan fitur aplikasi" className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         {FEATURE_ITEMS.map((item) => {
           const cardBody = (
-            <div className="flex items-center gap-3.5 p-4 sm:p-5 rounded-2xl bg-white border border-[#EADCCB] h-full hover:border-[#D9C6B0] hover:-translate-y-0.5 transition-all">
+            <div className="flex items-center gap-3.5 p-4 sm:p-5 rounded-2xl bg-white border border-[#EADCCB] shadow-2xs h-full hover:border-[#D8C5B0] hover:-translate-y-0.5 transition-all">
               <span className="w-11 h-11 rounded-xl bg-[#FFE9D9] text-[#AE3024] inline-flex items-center justify-center shrink-0">
                 <Icon name={item.icon} size={22} />
               </span>
@@ -120,7 +149,7 @@ export default function LandingPage() {
                 <h2 className="font-heading text-[15px] font-semibold text-[#2B1A10]">
                   {item.title}
                 </h2>
-                <p className="text-[13px] text-[#6F5A4A] mt-0.5">{item.desc}</p>
+                <p className="text-[13px] text-[#6F5A4A] mt-0.5 leading-snug">{item.desc}</p>
               </div>
             </div>
           );

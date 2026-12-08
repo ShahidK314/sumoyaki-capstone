@@ -17,7 +17,7 @@ export default function PaymentStatusCard({ paymentSummary = {}, cancelledCount 
   return (
     <article
       aria-label="Kartu Status Pembayaran"
-      className="rounded-2xl bg-[#AE3024] text-white p-6 space-y-4 xl:col-span-1 md:col-span-2 flex flex-col justify-between"
+      className="rounded-2xl bg-[#AE3024] border border-[#8F241A] shadow-sm text-white p-5 sm:p-6 space-y-4 xl:col-span-1 md:col-span-2 flex flex-col justify-between"
     >
       <div className="space-y-4">
         <CardHeader
@@ -54,7 +54,7 @@ export default function PaymentStatusCard({ paymentSummary = {}, cancelledCount 
       </div>
 
       <div className="grid grid-cols-2 gap-3 pt-1">
-        <div className="rounded-xl bg-white/15 p-3.5 space-y-1">
+        <div className="rounded-xl bg-[#8F241A] border border-white/15 p-3.5 space-y-1">
           <p className="text-[13px] font-bold text-[#FFE9D9]">Lunas</p>
           <p className="font-heading text-[28px] font-semibold leading-tight text-white tabular-nums">
             {formatInt(lunas)}
@@ -62,7 +62,7 @@ export default function PaymentStatusCard({ paymentSummary = {}, cancelledCount 
           <p className="text-[12px] text-[#FFE9D9]">{lunasPct}% dari total</p>
         </div>
 
-        <div className="rounded-xl bg-white/15 p-3.5 space-y-1">
+        <div className="rounded-xl bg-[#8F241A] border border-white/15 p-3.5 space-y-1">
           <p className="text-[13px] font-bold text-[#FFE9D9]">Belum Dibayar</p>
           <p className="font-heading text-[28px] font-semibold leading-tight text-white tabular-nums">
             {formatInt(belum)}

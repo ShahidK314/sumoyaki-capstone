@@ -85,7 +85,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/admin/orders"
-            className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#2B1A10] transition-colors"
+            className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF6EC] shadow-2xs text-[13px] font-bold text-[#2B1A10] transition-colors"
           >
             <Icon name="chevL" size={16} />
             <span>Kembali ke Daftar Pesanan</span>
@@ -94,7 +94,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
           {isEditable ? (
             <Link
               to={`/admin/orders/${order.order_code}/edit`}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold transition-colors"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] shadow-2xs text-white text-[14px] font-bold transition-colors"
             >
               <Icon name="edit" size={17} />
               <span>Ubah Pesanan</span>
@@ -102,7 +102,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
           ) : (
             <span
               aria-disabled="true"
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[#EADCCB] bg-[#F3ECE3] text-[#5B4A3C] text-[14px] font-bold cursor-not-allowed"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border border-[#EADCCB] bg-[#EFE8DF] text-[#5B4A3C] text-[14px] font-bold cursor-not-allowed"
             >
               <Icon name="lock" size={16} />
               <span>Status Final · Tidak Dapat Diubah</span>
@@ -112,10 +112,10 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2 min-w-0 space-y-5">
-            <section className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4">
+            <section className="rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="text-[12px] font-bold tracking-wide text-[#6F5A4A] break-all sm:break-normal">
+                  <p className="font-mono text-[12px] font-bold tracking-wide text-[#6F5A4A] break-all sm:break-normal">
                     {order.order_code}
                   </p>
                   <h2 className="font-heading text-[24px] font-semibold text-[#2B1A10] leading-tight break-words">
@@ -159,7 +159,7 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
                       <div
                         key={item.id || `${order.order_code}-detail-item-${idx}`}
                         data-testid={`detail-item-${idx}`}
-                        className="rounded-xl border border-[#EADCCB] bg-[#FFF8F0] p-4 space-y-3"
+                        className="rounded-xl border border-[#EADCCB] bg-[#FFF6EC] p-4 space-y-3"
                       >
                         <div className="flex items-center gap-3">
                           <ProductGlyph productType={item.product_type} size={36} />
@@ -199,9 +199,9 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
           </div>
 
           <div className="space-y-5">
-            <section className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4">
+            <section className="rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-5 sm:p-6 space-y-4">
               <div className="flex items-center gap-3">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF6EC] border border-[#EADCCB] text-[#AE3024]">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFE9D9] text-[#AE3024]">
                   <Icon name="cal" size={20} />
                 </span>
                 <div>
@@ -213,8 +213,8 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
               </div>
 
               {order.notes && (
-                <div className="rounded-xl border border-[#EADCCB] bg-[#FFFDF9] p-3.5 space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
+                <div className="rounded-xl border border-[#EADCCB] bg-[#FFF6EC] p-3.5 space-y-1">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6F5A4A]">
                     Catatan Pesanan
                   </p>
                   <p className="text-[13px] text-[#2B1A10]">{order.notes}</p>

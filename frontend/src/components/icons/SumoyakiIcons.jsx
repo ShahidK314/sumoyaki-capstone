@@ -13,6 +13,7 @@ const ICON_PATHS = {
   x: 'M 6 6 L 18 18 M 18 6 L 6 18',
   spark: 'M 12 3 L 13.8 9 L 20 11 L 13.8 13 L 12 19 L 10.2 13 L 4 11 L 10.2 9 Z M 19 17 L 19 21 M 17 19 L 21 19',
   user: 'M 16 8 A 4 4 0 1 1 8 8 A 4 4 0 1 1 16 8 Z M 4.5 20 C 4.5 15 19.5 15 19.5 20',
+  eye: 'M 2.5 12 C 5 7 8.5 5.5 12 5.5 C 15.5 5.5 19 7 21.5 12 C 19 17 15.5 18.5 12 18.5 C 8.5 18.5 5 17 2.5 12 Z M 14.6 12 A 2.6 2.6 0 1 1 9.4 12 A 2.6 2.6 0 1 1 14.6 12 Z',
   alert: 'M 12 4 L 21 19.5 L 3 19.5 Z M 12 10 L 12 14 M 12 16.8 L 12 17.2',
   edit: 'M 4 20 L 8 19 L 19 8 L 16 5 L 5 16 Z',
   clock: 'M 20.5 12 A 8.5 8.5 0 1 1 3.5 12 A 8.5 8.5 0 1 1 20.5 12 Z M 12 7 L 12 12 L 15.5 14',
@@ -108,5 +109,139 @@ export function ProductGlyph({ productType = 'TAKOYAKI', size = 40 }) {
         )}
       </svg>
     </span>
+  );
+}
+
+export function SeigaihaPattern({ id = 'seigaiha-pattern', className = '' }) {
+  return (
+    <svg
+      className={`pointer-events-none select-none ${className}`}
+      width="100%"
+      height="100%"
+      aria-hidden="true"
+    >
+      <defs>
+        <pattern id={id} x="0" y="0" width="76" height="38" patternUnits="userSpaceOnUse">
+          <g fill="#AE3024" stroke="#8F241A" strokeWidth="1.4">
+            <circle cx="38" cy="38" r="38" />
+            <circle cx="38" cy="38" r="27.4" />
+            <circle cx="38" cy="38" r="16.7" />
+            <circle cx="0" cy="19" r="38" />
+            <circle cx="0" cy="19" r="27.4" />
+            <circle cx="0" cy="19" r="16.7" />
+            <circle cx="76" cy="19" r="38" />
+            <circle cx="76" cy="19" r="27.4" />
+            <circle cx="76" cy="19" r="16.7" />
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  );
+}
+
+function TakoBallSvg({ cx, cy, r }) {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={r} fill="#D98A2B" stroke="#6B3410" strokeWidth="2" />
+      <ellipse cx={cx} cy={cy - 0.31 * r} rx={0.72 * r} ry={0.55 * r} fill="#6B3410" fillOpacity="0.9" />
+      <ellipse cx={cx + 0.35 * r} cy={cy - 0.62 * r} rx={0.17 * r} ry={0.1 * r} fill="#FFFFFF" fillOpacity="0.35" />
+      <polyline
+        points={`${cx - 0.6 * r},${cy - 0.45 * r} ${cx - 0.3 * r},${cy - 0.12 * r} ${cx - 0.05 * r},${cy - 0.5 * r} ${cx + 0.25 * r},${cy - 0.15 * r} ${cx + 0.55 * r},${cy - 0.5 * r}`}
+        fill="none"
+        stroke="#FFF3D6"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <ellipse cx={cx - 0.5 * r + 2} cy={cy + 0.1 * r + 1.6} rx="2" ry="1.6" fill="#25402A" />
+      <ellipse cx={cx + 0.1 * r + 2} cy={cy + 0.2 * r + 1.6} rx="2" ry="1.6" fill="#25402A" />
+      <ellipse cx={cx - 0.15 * r + 1.75} cy={cy - 0.7 * r + 1.4} rx="1.75" ry="1.4" fill="#25402A" />
+      <ellipse cx={cx + 0.45 * r + 1.75} cy={cy + 1.4} rx="1.75" ry="1.4" fill="#25402A" />
+      <ellipse cx={cx - 0.1 * r + 1.5} cy={cy + 0.5 * r + 1.2} rx="1.5" ry="1.2" fill="#25402A" />
+      <polyline
+        points={`${cx + 0.2 * r},${cy + 0.45 * r} ${cx + 0.35 * r},${cy + 0.25 * r} ${cx + 0.5 * r},${cy + 0.42 * r}`}
+        fill="none"
+        stroke="#F0B07A"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
+export function SumoyakiFoodIllustration({ className = '' }) {
+  return (
+    <svg
+      viewBox="0 0 460 340"
+      fill="none"
+      className={`select-none ${className}`}
+      aria-hidden="true"
+    >
+      {/* Plate shadow + ceramic plate */}
+      <ellipse cx="168" cy="296" rx="150" ry="38" fill="#2B1A10" fillOpacity="0.2" />
+      <ellipse cx="160" cy="281" rx="150" ry="43" fill="#FFFFFF" stroke="#EADCCB" strokeWidth="2" />
+      <ellipse cx="160" cy="281" rx="126" ry="29" fill="#FBF4EA" />
+
+      {/* Okonomiyaki savory pancake */}
+      <ellipse cx="160" cy="260" rx="120" ry="48" fill="#B8721F" stroke="#6B3410" strokeWidth="2" />
+      <ellipse cx="160" cy="244" rx="120" ry="48" fill="#E6A951" stroke="#6B3410" strokeWidth="2" />
+      <ellipse cx="160" cy="243" rx="102" ry="37" fill="#7A3A12" />
+
+      {/* Mayo zigzags */}
+      <polyline
+        points="84,256 118,222 152,256 186,222 220,256 246,228"
+        fill="none"
+        stroke="#FFF3D6"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <polyline
+        points="92,238 126,208 160,238 194,208 228,238"
+        fill="none"
+        stroke="#FFF3D6"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Aonori & Katsuobushi */}
+      {[
+        [100, 232, 3.5],
+        [140, 244, 3],
+        [178, 226, 3.5],
+        [214, 240, 3],
+        [124, 218, 2.5],
+        [196, 252, 3],
+        [236, 226, 2.5],
+        [160, 258, 2.5],
+      ].map(([x, y, s], idx) => (
+        <ellipse key={idx} cx={x + s} cy={y + s * 0.8} rx={s} ry={s * 0.8} fill="#25402A" />
+      ))}
+      {[
+        [110, 250],
+        [170, 236],
+        [210, 222],
+        [150, 220],
+      ].map(([x, y], idx) => (
+        <polyline
+          key={idx}
+          points={`${x},${y} ${x + 8},${y - 8} ${x + 14},${y}`}
+          fill="none"
+          stroke="#F0B07A"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+
+      {/* Bamboo skewer & 3 Takoyaki balls */}
+      <line x1="250" y1="300" x2="440" y2="24" stroke="#D8B27A" strokeWidth="5" strokeLinecap="round" />
+      <TakoBallSvg cx={300} cy={228} r={40} />
+      <TakoBallSvg cx={352} cy={148} r={42} />
+      <TakoBallSvg cx={404} cy={70} r={40} />
+    </svg>
   );
 }

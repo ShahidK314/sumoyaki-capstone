@@ -3,14 +3,17 @@
 @theme {
   --color-brand-red: #AE3024;
   --color-brand-red-dark: #8F241A;
+  --color-brand-red-deeper: #7A1E15;
   --color-brand-yellow: #F9CB4B;
   --color-brand-100: #FFE9D9;
   --color-cream-50: #FBF4EA;
   --color-cream-100: #FFF6EC;
+  --color-surface-input: #FFFFFF;
   --color-line: #EADCCB;
+  --color-line-strong: #D8C5B0;
   --color-ink: #2B1A10;
   --color-ink-muted: #6F5A4A;
-  --color-ink-hint: #85705F;
+  --color-ink-hint: #756050;
   --color-amber-bg: #FFF1CC;
   --color-amber-text: #7A4E00;
   --color-mustard-400: #F4B63F;
@@ -26,21 +29,27 @@
 
   --font-heading: 'Poppins', system-ui, -apple-system, sans-serif;
   --font-sans: 'Nunito Sans', system-ui, -apple-system, sans-serif;
+
+  --shadow-card: 0 1px 3px rgba(43, 26, 16, 0.05), 0 1px 2px rgba(43, 26, 16, 0.03);
+  --shadow-elevated: 0 8px 24px -4px rgba(43, 26, 16, 0.12), 0 2px 6px -1px rgba(43, 26, 16, 0.06);
 }
 
 @layer base {
   html {
     scroll-padding-bottom: 5.5rem;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     font-family: var(--font-sans);
     background-color: var(--color-cream-50);
     color: var(--color-ink);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   h1, h2, h3, .font-heading {
     font-family: var(--font-heading);
+    letter-spacing: -0.015em;
   }
 
   button:focus-visible,
@@ -50,6 +59,22 @@
   textarea:focus-visible {
     outline: 2px solid var(--color-brand-red);
     outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .smy-card {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .smy-card-elevated {
+    background-color: #FFFFFF;
+    border: 1px solid var(--color-line);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-elevated);
   }
 }
 

@@ -160,15 +160,15 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/admin/orders/${existingOrder.order_code}`}
-          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[13px] font-bold text-[#2B1A10] transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF6EC] shadow-2xs text-[13px] font-bold text-[#2B1A10] transition-colors"
         >
           <Icon name="chevL" size={16} />
           <span>Kembali ke Detail Pesanan</span>
         </Link>
 
-        <span className="inline-flex items-center gap-2 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] px-3.5 py-2 text-[13px] font-bold text-[#2B1A10]">
+        <span className="inline-flex items-center gap-2 rounded-xl border border-[#EADCCB] bg-[#FFF6EC] px-3.5 py-2 text-[13px] font-bold text-[#2B1A10]">
           <span>Kode Tetap:</span>
-          <span>{existingOrder.order_code}</span>
+          <span className="font-mono">{existingOrder.order_code}</span>
         </span>
       </div>
 
@@ -216,7 +216,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         <form onSubmit={handleSubmit} noValidate className="lg:col-span-2 min-w-0 space-y-5">
-          <section className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4">
+          <section className="rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-5 sm:p-6 space-y-4">
             <div>
               <h2 className="font-heading text-[17px] font-semibold text-[#2B1A10]">
                 Identitas Pelanggan
@@ -254,7 +254,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
             />
           </section>
 
-          <section className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4">
+          <section className="rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-heading text-[17px] font-semibold text-[#2B1A10]">
@@ -269,7 +269,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
                 onClick={() =>
                   setItems((prev) => [...prev, createEmptyOrderItem(prev.length + 1)])
                 }
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl border border-[#EADCCB] bg-[#FFF6EC] hover:bg-[#FFE9D9] text-[13px] font-bold text-[#2B1A10] transition-colors cursor-pointer"
               >
                 <Icon name="plus" size={16} />
                 <span>Tambah Baris Item</span>
@@ -281,7 +281,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
                 <div
                   key={item.localId}
                   data-testid={`edit-item-row-${idx}`}
-                  className="rounded-2xl border border-[#EADCCB] bg-[#FFFDF9] p-4 space-y-4"
+                  className="rounded-2xl border border-[#EADCCB] bg-[#FFF6EC] p-4 sm:p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[13px] font-bold text-[#2B1A10]">Item {idx + 1}</span>
@@ -328,7 +328,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4">
+          <section className="rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-5 sm:p-6 space-y-4">
             <FulfillmentDateField
               fulfillmentDate={fulfillmentDate}
               orderNotes={orderNotes}
@@ -359,7 +359,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
           <div className="flex flex-wrap items-center justify-end gap-3">
             <Link
               to={`/admin/orders/${existingOrder.order_code}`}
-              className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[14px] font-bold text-[#2B1A10]"
+              className="inline-flex items-center justify-center min-h-[46px] px-5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF6EC] text-[14px] font-bold text-[#2B1A10]"
             >
               Batal
             </Link>

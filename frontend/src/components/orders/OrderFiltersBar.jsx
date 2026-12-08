@@ -17,7 +17,7 @@ export default function OrderFiltersBar({
   return (
     <section
       aria-label="Filter pesanan"
-      className="rounded-2xl border border-[#EADCCB] bg-white p-3.5 sm:p-4"
+      className="rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-4"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
         <label className="flex flex-col gap-1.5">
@@ -26,7 +26,7 @@ export default function OrderFiltersBar({
             aria-label="Filter status pesanan"
             value={statusFilter}
             onChange={(e) => onStatusChange(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-[#FFFDF9] px-3 text-[13px] font-semibold text-[#2B1A10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
+            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-white px-3 text-[13px] font-semibold text-[#2B1A10] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
           >
             <option value="ALL">Semua status</option>
             <option value={ORDER_STATUS.DIPROSES.value}>{ORDER_STATUS.DIPROSES.label}</option>
@@ -41,7 +41,7 @@ export default function OrderFiltersBar({
             aria-label="Filter status pembayaran"
             value={paymentFilter}
             onChange={(e) => onPaymentChange(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-[#FFFDF9] px-3 text-[13px] font-semibold text-[#2B1A10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
+            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-white px-3 text-[13px] font-semibold text-[#2B1A10] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
           >
             <option value="ALL">Semua pembayaran</option>
             <option value={PAYMENT_STATUS.BELUM_DIBAYAR.value}>
@@ -58,7 +58,7 @@ export default function OrderFiltersBar({
             aria-label="Filter dari tanggal pengantaran"
             value={dateFrom}
             onChange={(e) => onDateFromChange(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-[#FFFDF9] px-3 text-[13px] font-semibold text-[#2B1A10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
+            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-white px-3 text-[13px] font-semibold text-[#2B1A10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
           />
         </label>
 
@@ -69,7 +69,7 @@ export default function OrderFiltersBar({
             aria-label="Filter sampai tanggal pengantaran"
             value={dateTo}
             onChange={(e) => onDateToChange(e.target.value)}
-            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-[#FFFDF9] px-3 text-[13px] font-semibold text-[#2B1A10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
+            className="min-h-[44px] rounded-xl border border-[#EADCCB] bg-white px-3 text-[13px] font-semibold text-[#2B1A10] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
           />
         </label>
       </div>
@@ -79,7 +79,7 @@ export default function OrderFiltersBar({
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-[#EADCCB] bg-[#FFF8F0] hover:bg-[#FFF1E0] text-[13px] font-bold text-[#2B1A10] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-[#EADCCB] bg-[#FFF6EC] hover:bg-[#FFE9D9] hover:border-[#D8C5B0] text-[13px] font-bold text-[#8F241A] transition-colors cursor-pointer"
           >
             <Icon name="x" size={14} />
             <span>Reset Filter</span>

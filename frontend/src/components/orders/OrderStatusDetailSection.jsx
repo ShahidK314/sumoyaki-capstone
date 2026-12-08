@@ -113,11 +113,11 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
     <section
       aria-labelledby="status-detail-heading"
       data-testid="order-status-detail-section"
-      className="rounded-2xl border border-[#EADCCB] bg-white p-5 space-y-4"
+      className="rounded-2xl border border-[#EADCCB] bg-white shadow-2xs p-5 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF6EC] border border-[#EADCCB] text-[#AE3024]">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFE9D9] text-[#AE3024]">
             <Icon name="receipt" size={18} />
           </span>
           <div>
@@ -133,7 +133,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
           </div>
         </div>
 
-        <span className="inline-flex items-center rounded-full border border-[#EADCCB] bg-[#FFF8F0] px-2.5 py-1 text-[11px] font-bold text-[#6F5A4A]">
+        <span className="inline-flex items-center rounded-full border border-[#EADCCB] bg-[#FFF6EC] px-2.5 py-1 text-[11px] font-bold text-[#6F5A4A]">
           {sourceLabel}
         </span>
       </div>
@@ -141,7 +141,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div
           data-testid="status-summary-card"
-          className="rounded-xl border border-[#EADCCB] bg-[#FFF8F0] p-4 space-y-2"
+          className="rounded-xl border border-[#EADCCB] bg-[#FFF6EC] p-4 space-y-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
@@ -162,7 +162,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
 
         <div
           data-testid="payment-summary-card"
-          className="rounded-xl border border-[#EADCCB] bg-[#FFF8F0] p-4 space-y-2"
+          className="rounded-xl border border-[#EADCCB] bg-[#FFF6EC] p-4 space-y-2"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#6F5A4A]">
@@ -180,7 +180,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
 
       <div
         data-testid="status-transition-control"
-        className="rounded-xl border border-[#EADCCB] bg-[#FFFDF9] p-4 space-y-3"
+        className="rounded-xl border border-[#EADCCB] bg-[#FBF4EA]/70 p-4 space-y-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -291,7 +291,7 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
 
       <div
         data-testid="payment-status-control"
-        className="rounded-xl border border-[#EADCCB] bg-[#FFFDF9] p-4 space-y-3"
+        className="rounded-xl border border-[#EADCCB] bg-[#FBF4EA]/70 p-4 space-y-3"
       >
         <div>
           <p className="text-[13px] font-bold text-[#2B1A10]">Kontrol Status Pembayaran</p>
@@ -314,17 +314,18 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => handlePaymentChange('BELUM_DIBAYAR')}
             aria-pressed={order.payment_status === 'BELUM_DIBAYAR'}
-            className={`inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border text-[13px] font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border text-[13px] font-bold transition-colors cursor-pointer ${
               order.payment_status === 'BELUM_DIBAYAR'
                 ? 'border-[#B42318] bg-[#FDE7E4] text-[#B42318]'
-                : 'border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10]'
+                : 'border-[#EADCCB] bg-white hover:bg-[#FFF6EC] text-[#2B1A10]'
             }`}
           >
+            <span className="h-2 w-2 rounded-full bg-[#B42318]" aria-hidden="true" />
             <span>Tandai Belum Dibayar</span>
           </button>
 
@@ -332,12 +333,13 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
             type="button"
             onClick={() => handlePaymentChange('LUNAS')}
             aria-pressed={order.payment_status === 'LUNAS'}
-            className={`inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl border text-[13px] font-bold transition-colors cursor-pointer ${
+            className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border text-[13px] font-bold transition-colors cursor-pointer ${
               order.payment_status === 'LUNAS'
                 ? 'border-[#2F6B3F] bg-[#E3F2E1] text-[#2F6B3F]'
-                : 'border-[#EADCCB] bg-white hover:bg-[#FFF8F0] text-[#2B1A10]'
+                : 'border-[#EADCCB] bg-white hover:bg-[#FFF6EC] text-[#2B1A10]'
             }`}
           >
+            <span className="h-2 w-2 rounded-full bg-[#2F6B3F]" aria-hidden="true" />
             <span>Tandai Lunas</span>
           </button>
         </div>
