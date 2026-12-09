@@ -1,66 +1,164 @@
 # Aplikasi Pesanan Sumoyaki (A26-CS270)
 
-Aplikasi web pencatatan, pengelolaan, pelacakan, dan analisis pesanan untuk UMKM **Sumoyaki** (Takoyaki & Okonomiyaki).
+Aplikasi web responsif untuk memusatkan pencatatan, pengelolaan status, pelacakan pelanggan, ekstraksi chat WhatsApp berbasis Generative AI, dan analisis deskriptif pesanan untuk UMKM **Sumoyaki** (**Takoyaki** & **Okonomiyaki**).
 
-## Prasyarat
+---
 
-- **Node.js** `>= 20.x` dan **npm** (untuk `frontend/` dan `backend/`)
-- **Python** `>= 3.11` dan **pip** / virtualenv (untuk `ai-service/` dan `data-science/`)
-- **PostgreSQL** via **Supabase** (untuk database utama `backend/`)
-- **Google Gemini Developer API Key** (Google AI Studio, untuk `ai-service/`)
-- Akun **Netlify** (frontend) dan **Render** (backend Express + Internal AI Service FastAPI) untuk deployment
+## 1. Ringkasan Proyek
 
-## Struktur Direktori
+- **Masalah yang Diselesaikan:** Pesanan Sumoyaki sebelumnya tersebar di percakapan WhatsApp, Excel, dan catatan manual sehingga detail produk, ukuran box, pilihan topping (`OCTOPUS`, `KEJU`, `CAMPUR`), serta jadwal pengantaran rawan terlewat dan sulit direkap.
+- **Dua Peran Pengguna:**
+  - **Admin / Pemilik Usaha:** Login memakai server-side session (`HttpOnly` & `Secure` cookie) untuk mencatat pesanan manual, mengonfirmasi draf ekstraksi chat AI, mengelola status pesanan & pembayaran, dan memantau Dashboard Analisis.
+  - **Pelanggan (Customer Viewer):** Tanpa akun/registrasi; mengakses pelacakan baca-saja dengan memverifikasi **kode pesanan** dan **nomor WhatsApp**.
+- **Batasan Ruang Lingkup MVP:** Tidak ada fitur harga (`price_per_box`, `total_price`), tidak ada rincian komponen topping pada `CAMPUR` (dan tanpa pilihan `Polos`/`Sosis`), serta tidak ada payment gateway, chatbot, manajemen stok, forecasting, RAG, atau klasifikasi intent.
 
-- `frontend/` — React + Vite + Tailwind CSS + Axios + Recharts ([Panduan Deployment Netlify](frontend/DEPLOYMENT.md))
-- `backend/` — Node.js + Express.js + Joi + Prisma ORM 7.x (`@prisma/adapter-pg` + `pg`) ([Panduan Deployment Render](backend/DEPLOYMENT.md) & [Panduan Supabase + Backup Manual](backend/SUPABASE_SETUP.md))
-- `ai-service/` — Python + FastAPI + Google Gemini Developer API ([Dokumentasi API Internal](ai-service/INTERNAL_API.md), [Panduan Deployment Render](ai-service/DEPLOYMENT.md), & [Laporan Evaluasi Model](ai-service/EVALUATION_REPORT.md))
-- `data-science/` — Python + Pandas + NumPy (akses database baca-saja & evaluasi split 70:15:15)
-- `docs/` — PRD Baseline (`docs/PRD.md`), spesifikasi fitur (`docs/features/*.md`), peta arsitektur & graf dependensi (`docs/architecture/ARCHITECTURE.md`), dan catatan cold start (`docs/RENDER_COLD_START.md`)
-- `design/` — Token dan rancangan UI FigCraft (`design/sumoyaki-ui.figcraft`)
+---
 
-## Pengelolaan Rahasia & Konfigurasi Environment
+## 2. Arsitektur & Tech Stack
 
-1. **Jangan pernah commit file `.env`** ke repository. File `.gitignore` mengecualikan `.env` dan `.env.*` (kecuali `*.env.example`).
-2. Salin masing-masing `.env.example` menjadi `.env` di setiap layanan:
-   - `frontend/.env.example` → `frontend/.env`
-     - `VITE_API_BASE_URL=http://localhost:3000/api/v1` (atau URL Render di Netlify)
-     - `VITE_API_TIMEOUT_MS=90000`
-     - **Dilarang keras** menaruh `DATABASE_URL`, `SESSION_SECRET`, `INTERNAL_AI_SERVICE_SECRET`, atau `GEMINI_API_KEY` di frontend.
-   - `backend/.env.example` → `backend/.env`
-     - `DATABASE_URL` (connection string PostgreSQL Supabase dengan `?sslmode=require`)
-     - `SESSION_SECRET` (minimal 32 karakter acak untuk cookie sesi Admin `HttpOnly` & `Secure`)
-     - `CORS_ORIGIN` (`http://localhost:5173` saat lokal atau domain Netlify saat produksi)
-     - `INTERNAL_AI_SERVICE_URL` (`http://localhost:8000` saat lokal atau URL internal Render)
-     - `INTERNAL_AI_SERVICE_SECRET` (shared secret antarlayanan Express ↔ FastAPI)
-     - `AI_REQUEST_TIMEOUT_MS=75000`, `RAW_TEXT_RETENTION_DAYS=30`
-   - `ai-service/.env.example` → `ai-service/.env`
-     - `GEMINI_API_KEY` (dari Google AI Studio)
-     - `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
-     - `INTERNAL_AI_SERVICE_SECRET` (harus sama dengan milik `backend/`)
-     - `AI_REQUEST_TIMEOUT_SECONDS=60`
-3. **Privasi Log:** Jangan mencatat `customer_name`, `customer_whatsapp`, `raw_text`, password database, atau secret ke log aplikasi maupun pesan error.
+```text
+[Pelanggan / Admin Browser]
+          │ HTTPS + Axios (withCredentials: true)
+          ▼
+[Frontend: React 19 + Vite + Tailwind CSS + Recharts]  ──(Netlify)
+          │ REST API /api/v1/* (API-01..API-19)
+          ▼
+[Backend: Node.js + Express.js + Joi + Prisma ORM 7]   ──(Render)
+   ├──▶ PostgreSQL terkelola (Supabase, via @prisma/adapter-pg + pg)
+   └──▶ HTTP Internal (X-Internal-Secret, /internal/v1/*)
+           ▼
+        [Internal AI Service: Python + FastAPI]        ──(Render)
+           └──▶ Google Gemini Developer API (gemini-3.5-flash-lite)
 
-## Perintah Migrasi Prisma (Database Supabase)
+[Data Science: Python + Pandas + NumPy] ──(baca-saja PostgreSQL)──▶ [DATA_FINAL.xlsx / Cleaning & Analisis]
+```
 
-Jalankan dari direktori `backend/` setelah `DATABASE_URL` terisi:
+| Lapisan | Teknologi Utama | Keterangan |
+|---|---|---|
+| **Frontend** | React 19, Vite 6, Tailwind CSS 4, Axios, Recharts | SPA responsif, satu modul client terpusat (`frontend/src/api/apiClient.js`), tanpa kredensial AI/DB. |
+| **Backend Utama** | Node.js >= 20, Express.js, Joi, Prisma ORM 7.x (`@prisma/adapter-pg` + `pg`) | Satu-satunya jalur penulisan database (`orderService.createOrder`), server-side session, rate limiter. |
+| **Database** | PostgreSQL (Supabase) | Managed PostgreSQL; kredensial baca-saja terpisah untuk Data Science. |
+| **Internal AI Service** | Python >= 3.11, FastAPI, Google GenAI SDK (`google-genai`) | Layanan terpisah untuk kontrak internal `GEN-01..GEN-03`; tidak terhubung ke DB. |
+| **Data Science** | Python, Pandas, NumPy, OpenPyXL | Pipeline pembersihan & validasi `docs/DATA_FINAL.xlsx` (`SMY-001..SMY-948`). |
+| **Testing** | Vitest, React Testing Library, Supertest, Pytest, Playwright | Laporan pemetaan skenario `TS-01..TS-27` tersedia di [docs/TEST_REPORT.md](docs/TEST_REPORT.md). |
+
+---
+
+## 3. Struktur Folder
+
+```text
+sumoyaki-capstone/
+├── frontend/                  # Aplikasi React + Vite + Tailwind + Recharts (Netlify)
+│   ├── src/api/               # Klien Axios terpusat & helper API
+│   ├── src/pages/             # Halaman Publik (Landing, Login, Tracking) & Admin
+│   ├── src/__tests__/         # Unit & component tests (Vitest + RTL)
+│   ├── e2e/                   # Uji browser end-to-end (Playwright)
+│   └── DEPLOYMENT.md          # Panduan deploy Netlify
+├── backend/                   # REST API Express.js + Joi + Prisma ORM 7 (Render)
+│   ├── prisma/                # schema.prisma, migrations/, seed.js, sql/
+│   ├── scripts/               # export-openapi.mjs & measure-cold-start.mjs
+│   ├── src/                   # config, db, docs, middleware, routes, services, utils, validators
+│   ├── openapi.json           # Snapshot OpenAPI 3.0.3 API Utama (API-01..API-19)
+│   ├── DEPLOYMENT.md          # Panduan deploy Render
+│   └── SUPABASE_SETUP.md      # Setup Supabase & prosedur backup manual
+├── ai-service/                # Internal AI Service FastAPI + Gemini (Render terpisah)
+│   ├── app/                   # main.py, config.py, schemas.py, gemini_service.py, evaluasi & split
+│   ├── data/splits/           # Split 70:15:15 bebas leakage (development, validation, held_out_test)
+│   ├── openapi.json           # Snapshot OpenAPI layanan AI internal (GEN-01..GEN-03)
+│   ├── INTERNAL_API.md        # Kontrak API internal Express <-> FastAPI
+│   ├── EVALUATION_REPORT.md   # Protokol & laporan evaluasi model (Q-08, Q-18)
+│   └── DEPLOYMENT.md          # Panduan deploy Render ai-service
+├── data-science/              # Pipeline cleaning & validasi deskriptif Pandas/NumPy
+│   ├── src/                   # cleaning_pipeline.py
+│   ├── output/                # Hasil CSV & report JSON pembersihan
+│   └── tests/                 # Pytest cleaning pipeline
+├── design/                    # Desain UI FigCraft (design/sumoyaki-ui.figcraft)
+├── docs/                      # Dokumentasi proyek & deliverables
+│   ├── PRD.md                 # Project Requirements Document (Baseline)
+│   ├── DATA_FINAL.xlsx        # Dataset tunggal 997 baris / 948 kode pesanan (SMY-001..SMY-948)
+│   ├── DATA_DICTIONARY.md     # Kamus data & definisi metrik
+│   ├── TEST_REPORT.md         # Laporan pengujian aktual TS-01..TS-27 (DEL-09)
+│   ├── RENDER_COLD_START.md   # Catatan uji cold start Render
+│   ├── architecture/          # ARCHITECTURE.md & dependency graph
+│   └── features/              # Spesifikasi detail per fase (01..07)
+└── README.md                  # Dokumentasi utama proyek (DEL-10 & DEL-11)
+```
+
+---
+
+## 4. Variabel Environment Tiap Layanan
+
+**Jangan pernah commit file `.env`** atau menuliskan nilai rahasia asli ke repositori. Salin masing-masing `.env.example` menjadi `.env`:
+
+### A. `frontend/.env` (dari `frontend/.env.example`)
+| Variabel | Contoh / Default | Kegunaan |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:3000/api/v1` | Base URL backend Express API |
+| `VITE_API_TIMEOUT_MS` | `90000` | Batas timeout klien Axios (ms, usulan `Q-28`) |
+
+> **Catatan keamanan:** Dilarang menaruh `DATABASE_URL`, `SESSION_SECRET`, `INTERNAL_AI_SERVICE_SECRET`, atau `GEMINI_API_KEY` di `frontend/`.
+
+### B. `backend/.env` (dari `backend/.env.example`)
+| Variabel | Contoh / Default | Kegunaan |
+|---|---|---|
+| `NODE_ENV` | `development` | Mode runtime (`development \| test \| production`) |
+| `PORT` | `3000` | Port HTTP server Express.js |
+| `CORS_ORIGIN` | `http://localhost:5173` | Origin frontend yang diizinkan |
+| `DATABASE_URL` | `postgresql://postgres:...@db.<ref>.supabase.co:5432/postgres?sslmode=require` | Connection string PostgreSQL Supabase |
+| `SESSION_SECRET` | *(min. 32 karakter acak di produksi)* | Secret penandatanganan sesi Admin |
+| `SESSION_TTL_HOURS` | `12` | Masa berlaku sesi Admin (jam) |
+| `SESSION_COOKIE_SECURE` | `false` (`true` di `production`) | Flag cookie `Secure` (`HttpOnly` selalu aktif) |
+| `INTERNAL_AI_SERVICE_URL` | `http://localhost:8000` | URL internal layanan FastAPI |
+| `INTERNAL_AI_SERVICE_SECRET` | *(min. 16 karakter acak)* | Shared secret header `X-Internal-Secret` (`Q-29`) |
+| `AI_REQUEST_TIMEOUT_MS` | `75000` | Timeout pemanggilan Express ke FastAPI (`Q-28`) |
+| `RAW_TEXT_RETENTION_DAYS` | `30` | Masa retensi `raw_text` draft AI dalam hari (`Q-12`/`Q-22`) |
+| `TRACKING_RATE_LIMIT_MAX_PER_CODE` | `5` | Batas percobaan gagal pelacakan per kode pesanan (`Q-30`) |
+| `TRACKING_RATE_LIMIT_MAX_PER_IP` | `20` | Batas percobaan gagal pelacakan per IP (`Q-30`) |
+| `TRACKING_RATE_LIMIT_WINDOW_MINUTES` | `15` | Jendela waktu rate limiting pelacakan dalam menit (`Q-30`) |
+| `ADMIN_NAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` | *(opsional untuk seeding)* | Kredensial akun Admin awal saat menjalankan seed |
+
+### C. `ai-service/.env` (dari `ai-service/.env.example`)
+| Variabel | Contoh / Default | Kegunaan |
+|---|---|---|
+| `PORT` | `8000` | Port layanan FastAPI |
+| `GEMINI_API_KEY` | *(API key Google AI Studio)* | Kredensial Google Gemini Developer API (hanya sisi server) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model Gemini aktif (`Q-08`) |
+| `INTERNAL_AI_SERVICE_SECRET` | *(harus sama dengan `backend/`)* | Validasi header `X-Internal-Secret` (`Q-29`) |
+| `AI_REQUEST_TIMEOUT_SECONDS` | `60` | Batas waktu proses FastAPI (`Q-28`) |
+| `GEMINI_PROVIDER_TIMEOUT_SECONDS` | `45` | Timeout panggilan ke Gemini API (`Q-28`) |
+| `AI_PROMPT_VERSION` | `v1.0.0-mvp` | Versi prompt template aktif untuk audit (`GEN-03`) |
+| `AI_DATASET_SPLIT_RATIOS` | `70:15:15` | Proporsi split dataset GenAI (`Q-33`) |
+| `AI_DATASET_SPLIT_SEED` | `42` | Seed deterministik pemisahan dataset |
+
+### D. `data-science/.env` (dari `data-science/.env.example`)
+| Variabel | Contoh / Default | Kegunaan |
+|---|---|---|
+| `DATA_SCIENCE_DATABASE_URL` | `postgresql://sumoyaki_ds_readonly:...@.../postgres?sslmode=require` | Koneksi PostgreSQL khusus **baca-saja** (`backend/prisma/sql/data_science_readonly.sql`) |
+
+---
+
+## 5. Prasyarat, Migrasi & Seeding Database, serta Menjalankan Lokal
+
+### Prasyarat
+- **Node.js** `>= 20.x` dan **npm**
+- **Python** `>= 3.11` dan **pip** / virtualenv
+- **PostgreSQL** terkelola via **Supabase** & **Google Gemini Developer API Key**
+
+### Langkah Migrasi Prisma & Seeding (`docs/DATA_FINAL.xlsx`)
+Jalankan dari folder `backend/` setelah `DATABASE_URL` (dan `ADMIN_*` jika ingin menyemai akun Admin) terisi di `backend/.env`:
 
 ```powershell
 cd backend
 npm install
 npx prisma generate
 npx prisma migrate deploy
+npm run db:seed
 ```
 
-Untuk pengembangan skema lokal:
+Perintah `npm run db:seed` menjalankan `node prisma/seed.js` secara idempoten (upsert) terhadap 948 transaksi / 997 baris item dari `docs/DATA_FINAL.xlsx` (`SMY-001..SMY-948`).
 
-```powershell
-npx prisma migrate dev
-```
-
-## Cara Menjalankan Aplikasi Secara Lokal
-
-Jalankan tiga terminal terpisah untuk ketiga layanan:
+### Menjalankan Ketiga Layanan Secara Lokal
+Buka tiga terminal terpisah:
 
 1. **Internal AI Service (`ai-service/`, port `8000`):**
    ```powershell
@@ -84,41 +182,61 @@ Jalankan tiga terminal terpisah untuk ketiga layanan:
    npm run dev
    ```
 
-## Tautan Dokumentasi API (Terpisah)
+---
 
-Sesuai `FS-17` & `AI-18`, dokumentasi API dipisahkan menjadi dua portal Swagger/OpenAPI:
+## 6. Tautan Dokumentasi OpenAPI (Terpisah)
+
+Sesuai `FS-17`, `AI-18`, dan `INT-10`, sistem menyediakan **dua** dokumentasi Swagger/OpenAPI yang terpisah:
 
 1. **API Utama Express.js (`API-01..API-19`):**
-   - Swagger UI: `http://localhost:3000/api/v1/docs` (atau `<BACKEND_URL>/api/v1/docs`)
-   - OpenAPI JSON: `http://localhost:3000/api/v1/docs/openapi.json`
+   - Swagger UI (interaktif): `http://localhost:3000/api/v1/docs` (atau `<BACKEND_URL>/api/v1/docs`)
+   - OpenAPI 3.0.3 JSON (runtime): `http://localhost:3000/api/v1/docs/openapi.json`
+   - Snapshot statis OpenAPI: [backend/openapi.json](backend/openapi.json)
 2. **API Internal Layanan GenAI FastAPI (`GEN-01..GEN-03`):**
-   - Swagger UI: `http://localhost:8000/docs` (atau `<AI_SERVICE_URL>/docs`)
-   - OpenAPI JSON: `http://localhost:8000/openapi.json`
+   - Swagger UI (interaktif): `http://localhost:8000/docs` (atau `<AI_SERVICE_URL>/docs`)
+   - ReDoc: `http://localhost:8000/redoc`
+   - OpenAPI JSON (runtime): `http://localhost:8000/openapi.json`
+   - Snapshot statis OpenAPI: [ai-service/openapi.json](ai-service/openapi.json)
    - Kontrak tertulis: [ai-service/INTERNAL_API.md](ai-service/INTERNAL_API.md)
 
-## Langkah Uji Cepat
+---
+
+## 7. Panduan Penggunaan Singkat (`DEL-11`)
+
+### A. Panduan untuk Admin / Pemilik Usaha
+1. **Masuk ke Area Admin:** Buka Landing Page → pilih **Login Admin** (`/admin/login`) → masukkan email dan kata sandi Admin.
+2. **Catat Pesanan Manual (`/admin/orders/new`):** Isi nama pelanggan, nomor WhatsApp (`08...` atau `+628...`), tanggal pemenuhan, serta minimal 1 baris item (`TAKOYAKI` isi `5`/`10`/`15` pcs atau `OKONOMIYAKI` isi `1` pcs; topping `OCTOPUS`, `KEJU`, atau `CAMPUR`). Sistem otomatis menerbitkan kode unik `SMY-YYYYMMDD-XXXXXX`.
+3. **Input Cepat dari Chat AI (`/admin/ai-extract`):** Tempel teks chat WhatsApp → klik **Ekstrak** → periksa seluruh field yang ditandai ragu (`uncertain_fields`) → koreksi bila perlu → klik **Konfirmasi & Simpan Pesanan**. Jika layanan AI sedang gangguan/kuota habis, gunakan tombol fallback ke formulir manual tanpa kehilangan teks tempelan.
+4. **Kelola Daftar, Edit, Status Pesanan & Pembayaran (`/admin/orders` & `/admin/orders/:id`):**
+   - Cari berdasarkan nama pelanggan/kode pesanan atau filter berdasarkan status, status pembayaran, dan rentang tanggal.
+   - Ubah status pesanan (`DIPROSES → SELESAI` atau `DIPROSES → DIBATALKAN`). Pesanan berstatus `SELESAI` atau `DIBATALKAN` bersifat terminal, dan pesanan `DIBATALKAN` tidak dapat diedit detailnya (`409 ORDER_LOCKED`).
+   - Status pembayaran (`BELUM_DIBAYAR` ↔ `LUNAS`) berdiri sendiri dan tetap dapat diperbarui termasuk pada pesanan `DIBATALKAN`.
+5. **Pantau Dashboard Analisis (`/admin/dashboard`):** Gunakan filter **Bulan** dan **Tahun** (serta tombol **Reset**) untuk meninjau `Rekap Permintaan`, `Status Pembayaran`, porsi Takoyaki (`Kecil`, `Sedang`, `Besar`), kartu `Okonomiyaki`, dan grafik `Tren Permintaan Mingguan`.
+6. **Keluar Akun:** Klik **Keluar** di sidebar/header untuk menghapus sesi server.
+
+### B. Panduan untuk Pelanggan (Customer Viewer)
+1. Buka Landing Page → pilih **Masuk sebagai Pelanggan** (`/lacak` atau tautan pelacakan pada halaman login).
+2. Masukkan **Kode Pesanan** (contoh: `SMY-20261207-A1B2C3` atau `SMY-001`) dan **Nomor WhatsApp** yang terdaftar (`08...`, `+628...`, atau `628...`).
+3. Jika cocok, sistem menampilkan detail pesanan secara baca-saja (nama tersamarkan, daftar item & topping, tanggal pemenuhan, status pesanan, dan status pembayaran).
+4. Demi keamanan (`NFR-23`), percobaan gagal yang melebihi batas dalam satu jendela waktu akan ditolak sementara (`429`) dengan pesan generik tanpa membocorkan data pesanan.
+
+---
+
+## 8. Verifikasi Pengujian & Catatan Operasional
 
 ```powershell
-# 1. Uji & build Backend
-cd backend
-npm test
-npm run build
+# Backend (Vitest + Prisma check)
+cd backend; npm test; npm run build
 
-# 2. Uji & build Frontend
-cd ..\frontend
-npm test
-npm run build
+# Frontend (Vitest + Vite build)
+cd ..\frontend; npm test; npm run build
 
-# 3. Uji Internal AI Service
-cd ..\ai-service
-pytest
+# Internal AI Service (Pytest)
+cd ..\ai-service; .\.venv\Scripts\python.exe -m pytest
+
+# Data Science (Pytest)
+cd ..\data-science; py -3.13 -m pytest tests/test_cleaning_pipeline.py
 ```
 
-Setelah layanan berjalan lokal, verifikasi health endpoint:
-- Backend: `GET http://localhost:3000/api/v1/health` → `200 {"data":{"status":"ok"}}`
-- AI Service: `GET http://localhost:8000/internal/v1/health` → `200`
-
-## Batasan Paket Free & Prosedur Backup Manual
-
-- **Supabase Free Plan:** Kapasitas database maks **500 MB**, **5 GB** egress/bulan, hingga **2 proyek aktif**, dan proyek dapat **terjeda (paused)** setelah tidak aktif selama **7 hari**. Karena paket Free tidak menyediakan backup otomatis terjadwal, lakukan **backup manual rutin** menggunakan `pg_dump` sebelum perubahan skema atau demo (detail lengkap di [backend/SUPABASE_SETUP.md](backend/SUPABASE_SETUP.md)).
-- **Render Free Plan:** Kuota **750 instance hours/bulan**, layanan tidur setelah **~15 menit** tidak aktif dengan *cold start* **±1 menit**, serta **filesystem ephemeral** (dilarang menyimpan state/session file di disk lokal). Gunakan `npm run check:cold-start` di `backend/` sebelum demo (lihat [docs/RENDER_COLD_START.md](docs/RENDER_COLD_START.md)).
+- **Supabase Free Plan:** Kapasitas database maks **500 MB**, **5 GB** egress/bulan, proyek dapat **terjeda (paused)** setelah **7 hari** tidak aktif, dan tanpa backup otomatis. Lakukan **backup manual** `pg_dump` secara berkala (lihat [backend/SUPABASE_SETUP.md](backend/SUPABASE_SETUP.md)).
+- **Render Free Plan:** Layanan tidur setelah **~15 menit** tidak aktif (*cold start* **±1 menit**), kuota **750 instance hours/bulan**, dan filesystem **ephemeral**. Jalankan `npm run check:cold-start` di `backend/` sebelum demo (lihat [docs/RENDER_COLD_START.md](docs/RENDER_COLD_START.md)).
