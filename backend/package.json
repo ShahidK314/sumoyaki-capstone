@@ -9,9 +9,13 @@
     "test:watch": "vitest",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
+    "db:seed": "prisma db seed",
     "build": "prisma generate && npm run check",
     "check": "node -e \"import('./src/config/env.js').then(() => import('./src/db/prisma.js')).then(() => console.log('backend config & prisma ok'))\"",
     "check:cold-start": "node scripts/measure-cold-start.mjs"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -19,7 +23,8 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "joi": "^17.13.3",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "prisma": "^7.10.1",
