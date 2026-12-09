@@ -1,9 +1,9 @@
 """Dataset splitting utility for Sumoyaki GenAI evaluation (AI-16, AI-17, Q-33).
 
 IMPORTANT:
-- Single source of truth: docs/DATA_REVISI_2.0.xlsx (sheet: Data_Pesanan).
-- Split unit: `kode_pesanan` (354 unique codes across 371 rows), NOT individual rows,
-  so the 17 multi-row orders never leak across splits.
+- Single source of truth: docs/DATA_FINAL.xlsx (sheet: Data_Pesanan).
+- Split unit: `kode_pesanan` (948 unique codes across 997 rows), NOT individual rows,
+  so the 49 multi-row orders never leak across splits.
 - Split ratio 70:15:15 is USULAN (Q-33) and must be validated by the Data Science team,
   read from environment variable `AI_DATASET_SPLIT_RATIOS` (not hardcoded as final).
 """
@@ -73,7 +73,7 @@ def _col_letters_to_index(cell_ref: str) -> int:
 
 
 def read_data_revisi_xlsx(xlsx_path: pathlib.Path) -> list[dict[str, Any]]:
-    """Read Data_Pesanan rows from DATA_REVISI_2.0.xlsx without modifying the source file."""
+    """Read Data_Pesanan rows from DATA_FINAL.xlsx without modifying the source file."""
     with zipfile.ZipFile(xlsx_path, "r") as zf:
         shared_strings: list[str] = []
         if "xl/sharedStrings.xml" in zf.namelist():
@@ -180,7 +180,7 @@ def split_dataset_by_order_code(
     multi_row_total = sum(1 for rows in grouped.values() if len(rows) > 1)
 
     report = {
-        "source_dataset": "docs/DATA_REVISI_2.0.xlsx",
+        "source_dataset": "docs/DATA_FINAL.xlsx",
         "source_sheet": "Data_Pesanan",
         "split_key": "kode_pesanan",
         "ratio_configured": config.ratios_raw,
@@ -199,7 +199,7 @@ def split_dataset_by_order_code(
         },
         "protocol_notes": [
             "Rasio 70:15:15 adalah USULAN (Q-33) dan wajib divalidasi tim Data Science sebelum final.",
-            "Pemisahan dilakukan berbasis kode_pesanan agar 17 pesanan 2-baris tidak bocor antar-split.",
+            "Pemisahan dilakukan berbasis kode_pesanan agar 49 pesanan multi-baris tidak bocor antar-split.",
             "held_out_test tidak boleh dipakai untuk tuning prompt, pemilihan few-shot, atau eksperimen berulang (C-16, AI-16).",
         ],
     }
@@ -269,7 +269,7 @@ def write_split_outputs(
 
 if __name__ == "__main__":
     repo_root = pathlib.Path(__file__).resolve().parents[2]
-    src_xlsx = repo_root / "docs" / "DATA_REVISI_2.0.xlsx"
+    src_xlsx = repo_root / "docs" / "DATA_FINAL.xlsx"
     out_dir = repo_root / "ai-service" / "data" / "splits"
     result = write_split_outputs(src_xlsx, out_dir)
     print(json.dumps(result, indent=2, ensure_ascii=False))

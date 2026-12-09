@@ -116,10 +116,10 @@ def test_clean_orders_flags_polos_or_sosis_as_unknown():
     assert report["unknown_toppings"] == ["Polos"]
 
 
-def test_pipeline_on_data_revisi_2_0_if_present(tmp_path: Path):
-    source_xlsx = REPO_ROOT / "docs" / "DATA_REVISI_2.0.xlsx"
+def test_pipeline_on_data_final_if_present(tmp_path: Path):
+    source_xlsx = REPO_ROOT / "docs" / "DATA_FINAL.xlsx"
     if not source_xlsx.exists():
-        pytest.skip("docs/DATA_REVISI_2.0.xlsx tidak tersedia di workspace")
+        pytest.skip("docs/DATA_FINAL.xlsx tidak tersedia di workspace")
 
     out_csv = tmp_path / "cleaned_orders.csv"
     out_report = tmp_path / "cleaning_report.json"
@@ -132,9 +132,9 @@ def test_pipeline_on_data_revisi_2_0_if_present(tmp_path: Path):
 
     assert out_csv.exists()
     assert out_report.exists()
-    assert report["cleaned_rows"] == 371
+    assert report["cleaned_rows"] == 997
     assert report["unknown_products"] == []
     assert report["unknown_toppings"] == []
     assert report["qty_mismatch_rows"] == 0
-    assert report["product_counts"] == {"TAKOYAKI": 277, "OKONOMIYAKI": 94}
-    assert report["topping_counts"] == {"CAMPUR": 173, "KEJU": 132, "OCTOPUS": 66}
+    assert report["product_counts"] == {"TAKOYAKI": 788, "OKONOMIYAKI": 209}
+    assert report["topping_counts"] == {"CAMPUR": 498, "KEJU": 317, "OCTOPUS": 182}

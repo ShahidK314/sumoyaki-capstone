@@ -1,15 +1,15 @@
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import XLSX from 'xlsx';
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const CLEANED_CSV_PATH = path.resolve(__dirname, '../../../data-science/output/cleaned_orders.csv');
+const DATA_FINAL_XLSX_PATH = path.resolve(__dirname, '../../../docs/DATA_FINAL.xlsx');
 
 function mapStatus(raw) {
-  const s = raw.trim().toUpperCase();
+  const s = String(raw ?? '').trim().toUpperCase();
   if (s === 'DIPROSES') return 'DIPROSES';
   if (s === 'SELESAI') return 'SELESAI';
   if (s === 'DIBATALKAN') return 'DIBATALKAN';
@@ -17,38 +17,48 @@ function mapStatus(raw) {
 }
 
 function mapPaymentStatus(raw) {
-  const s = raw.trim().toUpperCase().replace(/\s+/g, '_');
+  const s = String(raw ?? '').trim().toUpperCase().replace(/\s+/g, '_');
   if (s === 'LUNAS') return 'LUNAS';
   if (s === 'BELUM_DIBAYAR') return 'BELUM_DIBAYAR';
   throw new Error(`Unknown payment status: ${raw}`);
 }
 
-function loadCleanedOrders() {
-  const raw = fs.readFileSync(CLEANED_CSV_PATH, 'utf8').trim();
-  const lines = raw.split(/\r?\n/);
-  const headers = lines[0].split(',');
+function mapProductType(raw) {
+  const s = String(raw ?? '').trim().toUpperCase();
+  if (s === 'TAKOYAKI' || s === 'OKONOMIYAKI') return s;
+  throw new Error(`Unknown product type: ${raw}`);
+}
+
+function mapToppingOption(raw) {
+  const s = String(raw ?? '').trim().toUpperCase();
+  if (s === 'OCTOPUS' || s === 'KEJU' || s === 'CAMPUR') return s;
+  throw new Error(`Unknown topping option: ${raw}`);
+}
+
+function loadFinalOrders() {
+  const wb = XLSX.readFile(DATA_FINAL_XLSX_PATH, { raw: false });
+  const ws = wb.Sheets.Data_Pesanan;
+  const rows = XLSX.utils.sheet_to_json(ws, { raw: false, defval: '' });
   const orderMap = new Map();
 
-  for (const line of lines.slice(1)) {
-    const cols = line.split(',');
-    const row = Object.fromEntries(headers.map((h, i) => [h, cols[i]]));
-    const code = row.kode_pesanan;
+  for (const row of rows) {
+    const code = String(row.kode_pesanan).trim();
     if (!orderMap.has(code)) {
       orderMap.set(code, {
         id: code,
         order_code: code,
         status: mapStatus(row.status_pesanan),
         payment_status: mapPaymentStatus(row.status_pembayaran),
-        fulfillment_date: new Date(`${row.tanggal_pengantaran_iso}T00:00:00.000Z`),
+        fulfillment_date: new Date(`${String(row.tanggal_pengantaran).trim()}T00:00:00.000Z`),
         items: [],
       });
     }
     orderMap.get(code).items.push({
-      product_type: row.product_type,
+      product_type: mapProductType(row.jenis_produk),
       pieces_per_box: Number(row.isi_per_box),
       box_quantity: Number(row.jumlah_box),
       qty_pcs: Number(row.qty_pcs),
-      topping_option: row.topping_option,
+      topping_option: mapToppingOption(row.topping),
     });
   }
 
@@ -148,16 +158,16 @@ function computeManualReference(orders, { month = null, year = null } = {}) {
   };
 }
 
-describe('Uji Silang Hasil Agregasi API-16..API-19 vs DATA_REVISI_2.0', () => {
-  const allOrders = loadCleanedOrders();
+describe('Uji Silang Hasil Agregasi API-16..API-19 vs DATA_FINAL', () => {
+  const allOrders = loadFinalOrders();
 
-  it('dataset DATA_REVISI_2.0 memiliki 354 pesanan unik dan 371 item', () => {
+  it('dataset DATA_FINAL memiliki 948 pesanan unik dan 997 item', () => {
     const totalItems = allOrders.reduce((sum, o) => sum + o.items.length, 0);
-    expect(allOrders.length).toBe(354);
-    expect(totalItems).toBe(371);
+    expect(allOrders.length).toBe(948);
+    expect(totalItems).toBe(997);
   });
 
-  it('hasil API-16..API-19 tanpa filter cocok 100% dengan hitungan manual DATA_REVISI_2.0', async () => {
+  it('hasil API-16..API-19 tanpa filter cocok 100% dengan hitungan manual DATA_FINAL', async () => {
     const app = makeAuthedApp(allOrders);
     const ref = computeManualReference(allOrders);
 

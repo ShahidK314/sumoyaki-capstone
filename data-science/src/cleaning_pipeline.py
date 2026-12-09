@@ -2,7 +2,7 @@
 
 Acuan:
 - DS-02, DS-03, DS-04, BR-09, Q-35
-- Dataset tunggal: docs/DATA_REVISI_2.0.xlsx (sheet Data_Pesanan)
+- Dataset tunggal: docs/DATA_FINAL.xlsx (sheet Data_Pesanan)
 - Campur dicatat sebagai satu kategori pilihan utuh (CAMPUR), tidak dipecah menjadi komponen.
 - Tidak ada pemetaan untuk Polos atau Sosis, dan tidak ada kolom nominal harga.
 """
@@ -175,7 +175,7 @@ def clean_orders_dataframe(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, An
 
 
 def run_cleaning_pipeline(
-    input_path: str | Path = Path("docs/DATA_REVISI_2.0.xlsx"),
+    input_path: str | Path = Path("docs/DATA_FINAL.xlsx"),
     output_csv_path: str | Path = Path("data-science/output/cleaned_orders.csv"),
     report_json_path: str | Path = Path("data-science/output/cleaning_report.json"),
     sheet_name: str = "Data_Pesanan",
@@ -210,7 +210,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--input",
-        default="docs/DATA_REVISI_2.0.xlsx",
+        default="docs/DATA_FINAL.xlsx",
         help="Path dataset sumber (tidak akan ditimpa).",
     )
     parser.add_argument(

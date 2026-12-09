@@ -14,16 +14,16 @@ from app.dataset_split import (
 
 AI_SERVICE_ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPO_ROOT = AI_SERVICE_ROOT.parent
-XLSX_PATH = REPO_ROOT / "docs" / "DATA_REVISI_2.0.xlsx"
+XLSX_PATH = REPO_ROOT / "docs" / "DATA_FINAL.xlsx"
 SPLITS_DIR = AI_SERVICE_ROOT / "data" / "splits"
 
 
 class TestDatasetSplit(unittest.TestCase):
-    def test_reads_exact_371_rows_and_354_unique_codes_from_data_revisi(self):
+    def test_reads_exact_997_rows_and_948_unique_codes_from_data_final(self):
         records = read_data_revisi_xlsx(XLSX_PATH)
-        self.assertEqual(len(records), 371)
+        self.assertEqual(len(records), 997)
         unique_codes = {row["kode_pesanan"] for row in records}
-        self.assertEqual(len(unique_codes), 354)
+        self.assertEqual(len(unique_codes), 948)
 
     def test_split_by_order_code_has_zero_leakage_and_is_reproducible(self):
         records = read_data_revisi_xlsx(XLSX_PATH)
@@ -35,7 +35,7 @@ class TestDatasetSplit(unittest.TestCase):
         self.assertTrue(report_a["leakage_check"]["leakage_free"])
         self.assertEqual(report_a["leakage_check"]["overlapping_codes_across_roles"], [])
         self.assertEqual(report_a["leakage_check"]["validation_vs_held_out_overlap"], [])
-        self.assertEqual(report_a["totals"]["multi_row_order_codes"], 17)
+        self.assertEqual(report_a["totals"]["multi_row_order_codes"], 49)
 
         dev_codes = {r["kode_pesanan"] for r in splits_a["development"]}
         val_codes = {r["kode_pesanan"] for r in splits_a["validation"]}
@@ -44,10 +44,10 @@ class TestDatasetSplit(unittest.TestCase):
         self.assertEqual(len(dev_codes & val_codes), 0)
         self.assertEqual(len(dev_codes & test_codes), 0)
         self.assertEqual(len(val_codes & test_codes), 0)
-        self.assertEqual(len(dev_codes) + len(val_codes) + len(test_codes), 354)
+        self.assertEqual(len(dev_codes) + len(val_codes) + len(test_codes), 948)
         self.assertEqual(
             len(splits_a["development"]) + len(splits_a["validation"]) + len(splits_a["held_out_test"]),
-            371,
+            997,
         )
 
     def test_split_ratios_and_seed_read_from_environment(self):
@@ -74,8 +74,8 @@ class TestDatasetSplit(unittest.TestCase):
 
         report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertTrue(report["leakage_check"]["leakage_free"])
-        self.assertEqual(report["totals"]["total_rows"], 371)
-        self.assertEqual(report["totals"]["total_unique_order_codes"], 354)
+        self.assertEqual(report["totals"]["total_rows"], 997)
+        self.assertEqual(report["totals"]["total_unique_order_codes"], 948)
         self.assertIn("USULAN (Q-33)", md_path.read_text(encoding="utf-8"))
 
 
