@@ -1,5 +1,6 @@
 import Joi from 'joi';
 import { normalizeWhatsappNumber, isValidIndonesianWhatsapp } from '../utils/whatsapp.js';
+import { redactPii } from '../utils/piiRedaction.js';
 
 export const PRODUCT_TYPES = ['TAKOYAKI', 'OKONOMIYAKI'];
 export const TOPPING_OPTIONS = ['OCTOPUS', 'KEJU', 'CAMPUR'];
@@ -234,7 +235,7 @@ export function formatJoiErrorDetails(joiError) {
     const fieldPath = Array.isArray(d.context?.path) ? d.context.path : d.path;
     return {
       field: formatPath(fieldPath),
-      message: d.message.replace(/"/g, ''),
+      message: redactPii(d.message.replace(/"/g, '')),
     };
   });
 }

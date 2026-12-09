@@ -152,4 +152,87 @@ describe('POST /api/v1/ai/drafts/:draftId/confirm', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('DRAFT_NOT_EDITABLE');
   });
+
+  it('prevents duplicate order creation under concurrent confirmation calls (AC-30 / TS-21)', async () => {
+    const db = makeConfirmDb({
+      id: 'draft-concurrent',
+      status: 'PENDING',
+      confirmed_order_id: null,
+      extracted_data: {
+        customer_name: 'Sari',
+        customer_whatsapp: '085300001107',
+        fulfillment_date: '2026-12-12',
+        notes: '',
+        items: [
+          {
+            product_type: 'OKONOMIYAKI',
+            box_quantity: 1,
+            pieces_per_box: 1,
+            topping_option: 'OCTOPUS',
+          },
+        ],
+      },
+      uncertain_fields: [],
+    });
+
+    const app = createApp({ db, attachSession: adminMiddleware });
+
+    const [resA, resB] = await Promise.all([
+      request(app).post('/api/v1/ai/extractions/draft-concurrent/confirm').send({}),
+      request(app).post('/api/v1/ai/extractions/draft-concurrent/confirm').send({}),
+    ]);
+
+    const statuses = [resA.status, resB.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 201]);
+    expect(resA.body.data.order.id).toBe(resB.body.data.order.id);
+    expect(db.orders).toHaveLength(1);
+  });
+
+  it('supports API-12 GET draft and API-15 PATCH discard while blocking discard on confirmed drafts', async () => {
+    const db = makeConfirmDb({
+      id: 'draft-lifecycle',
+      status: 'PENDING',
+      confirmed_order_id: null,
+      raw_text: 'Rahasia raw text chat',
+      extracted_data: {
+        customer_name: 'Budi',
+        customer_whatsapp: '+6281234567890',
+        fulfillment_date: '2026-12-12',
+        items: [
+          {
+            product_type: 'TAKOYAKI',
+            box_quantity: 1,
+            pieces_per_box: 5,
+            topping_option: 'KEJU',
+          },
+        ],
+      },
+      uncertain_fields: [],
+    });
+
+    const app = createApp({ db, attachSession: adminMiddleware });
+
+    const getRes = await request(app).get('/api/v1/ai/extractions/draft-lifecycle');
+    expect(getRes.status).toBe(200);
+    expect(getRes.body.data.draft_id).toBe('draft-lifecycle');
+    expect(getRes.body.data).not.toHaveProperty('raw_text');
+
+    const discardRes = await request(app).patch('/api/v1/ai/extractions/draft-lifecycle/discard').send({});
+    expect(discardRes.status).toBe(200);
+    expect(discardRes.body.data.status).toBe('DISCARDED');
+
+    // Confirmed draft cannot be discarded (409 DRAFT_ALREADY_CONFIRMED)
+    const dbConfirmed = makeConfirmDb({
+      id: 'draft-done',
+      status: 'CONFIRMED',
+      confirmed_order_id: 'order-1',
+      extracted_data: {},
+    });
+    const appConfirmed = createApp({ db: dbConfirmed, attachSession: adminMiddleware });
+    const badDiscard = await request(appConfirmed)
+      .patch('/api/v1/ai/extractions/draft-done/discard')
+      .send({});
+    expect(badDiscard.status).toBe(409);
+    expect(badDiscard.body.error.code).toBe('DRAFT_ALREADY_CONFIRMED');
+  });
 });

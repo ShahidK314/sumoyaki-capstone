@@ -38,9 +38,12 @@ export function buildDraftPersistenceData({
     throw new Error('Teks percakapan (raw_text) wajib diisi.');
   }
 
+  const createdAt = now instanceof Date ? now : new Date(now);
+
   return {
     raw_text: rawText,
-    raw_text_retention_until: computeRetentionUntil({ now, retentionDays }),
+    raw_text_retention_until: computeRetentionUntil({ now: createdAt, retentionDays }),
+    created_at: createdAt,
     extracted_data: extractedData ?? {},
     uncertain_fields: uncertainFields ?? [],
     model_info: modelInfo || null,
@@ -108,4 +111,48 @@ export async function markDraftDiscarded({ db, draftId, now = new Date() }) {
       discarded_at: now instanceof Date ? now : new Date(now),
     },
   });
+}
+
+const DEFAULT_RETENTION_SWEEP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Start periodic cleanup for expired raw_text values on ai_extraction_drafts (NFR-08, DP-09).
+ */
+export function startRetentionCleanupScheduler({
+  db,
+  intervalMs = DEFAULT_RETENTION_SWEEP_INTERVAL_MS,
+  logger = createSafeLogger(),
+  nowFn = () => new Date(),
+} = {}) {
+  if (!db?.aiExtractionDraft?.updateMany) {
+    return {
+      stop: () => {},
+      runNow: async () => ({ purgedCount: 0, cutoffIso: nowFn().toISOString() }),
+    };
+  }
+
+  const runNow = async () => {
+    try {
+      return await purgeExpiredRawText({ db, now: nowFn(), logger });
+    } catch (err) {
+      logger.warn('ai_draft_raw_text_retention_purge_failed', {
+        reason: err?.code || err?.name || 'UNKNOWN_ERROR',
+      });
+      return { purgedCount: 0, cutoffIso: nowFn().toISOString() };
+    }
+  };
+
+  void runNow();
+  const safeInterval = Math.max(60_000, Number(intervalMs) || DEFAULT_RETENTION_SWEEP_INTERVAL_MS);
+  const timer = setInterval(() => {
+    void runNow();
+  }, safeInterval);
+  if (typeof timer.unref === 'function') {
+    timer.unref();
+  }
+
+  return {
+    stop: () => clearInterval(timer),
+    runNow,
+  };
 }

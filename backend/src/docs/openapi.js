@@ -59,6 +59,7 @@ export function buildOpenApiSpec() {
               example: 10,
             },
             topping_option: { type: 'string', enum: ['OCTOPUS', 'KEJU', 'CAMPUR'] },
+            notes: { type: 'string', nullable: true },
           },
         },
         OrderCreateInput: {
@@ -69,8 +70,18 @@ export function buildOpenApiSpec() {
             customer_whatsapp: { type: 'string', example: '081234567890' },
             fulfillment_date: { type: 'string', format: 'date', example: '2026-12-07' },
             notes: { type: 'string', nullable: true, example: 'Sambal dipisah' },
-            payment_status: { type: 'string', enum: ['BELUM_DIBAYAR', 'LUNAS'], default: 'BELUM_DIBAYAR' },
             items: { type: 'array', minItems: 1, items: { $ref: '#/components/schemas/OrderItemInput' } },
+          },
+        },
+        AiExtractionRequest: {
+          type: 'object',
+          required: ['raw_text'],
+          properties: {
+            raw_text: { type: 'string', minLength: 1, maxLength: 2000, example: 'Kak pesan takoyaki 2 box isi 10 campur antar besok' },
+            privacy_mode: { type: 'string', enum: ['AS_IS', 'MASKED'], default: 'MASKED' },
+            prompt_version: { type: 'string' },
+            model_config_id: { type: 'string' },
+            locale: { type: 'string', default: 'id-ID' },
           },
         },
         TrackingRequest: {
@@ -163,8 +174,10 @@ export function buildOpenApiSpec() {
           },
           responses: {
             201: { description: 'Pesanan berhasil dibuat' },
-            400: { description: 'VALIDATION_ERROR' },
             401: { description: 'UNAUTHENTICATED' },
+            409: { description: 'ORDER_CODE_CONFLICT' },
+            422: { description: 'VALIDATION_ERROR' },
+            503: { description: 'SERVICE_UNAVAILABLE' },
           },
         },
       },
@@ -189,6 +202,8 @@ export function buildOpenApiSpec() {
             200: { description: 'Pesanan diperbarui' },
             401: { description: 'UNAUTHENTICATED' },
             404: { description: 'ORDER_NOT_FOUND' },
+            409: { description: 'ORDER_LOCKED — pesanan DIBATALKAN tidak dapat diubah' },
+            422: { description: 'VALIDATION_ERROR' },
           },
         },
       },
@@ -200,8 +215,10 @@ export function buildOpenApiSpec() {
           parameters: [{ name: 'orderId', in: 'path', required: true, schema: { type: 'string' } }],
           responses: {
             200: { description: 'Status diperbarui' },
-            400: { description: 'INVALID_STATUS_TRANSITION' },
             401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'ORDER_NOT_FOUND' },
+            409: { description: 'INVALID_STATUS_TRANSITION — SELESAI dan DIBATALKAN bersifat terminal' },
+            422: { description: 'VALIDATION_ERROR' },
           },
         },
       },
@@ -293,14 +310,37 @@ export function buildOpenApiSpec() {
           tags: ['AI Extraction'],
           summary: 'API-11 — Ekstrak draf pesanan dari teks chat',
           security: [{ cookieAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/AiExtractionRequest' },
+              },
+            },
+          },
           responses: {
             201: { description: 'Draf ekstraksi dibuat' },
             401: { description: 'UNAUTHENTICATED' },
+            422: { description: 'VALIDATION_ERROR' },
+            429: { description: 'QUOTA_EXCEEDED dengan flag fallback_to_manual' },
+            502: { description: 'PROVIDER_ERROR dengan flag fallback_to_manual' },
+            503: { description: 'AI_UNAVAILABLE dengan flag fallback_to_manual' },
             504: { description: 'AI_TIMEOUT dengan flag fallback_to_manual' },
           },
         },
       },
-      '/ai/drafts/{draftId}': {
+      '/ai/extractions/{draftId}': {
+        get: {
+          tags: ['AI Extraction'],
+          summary: 'API-12 — Ambil detail draf ekstraksi AI',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'draftId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            200: { description: 'Detail draf AI' },
+            401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+          },
+        },
         patch: {
           tags: ['AI Extraction'],
           summary: 'API-13 — Koreksi draf hasil ekstraksi AI',
@@ -309,10 +349,13 @@ export function buildOpenApiSpec() {
           responses: {
             200: { description: 'Draf diperbarui' },
             401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+            409: { description: 'DRAFT_NOT_EDITABLE' },
+            422: { description: 'VALIDATION_ERROR' },
           },
         },
       },
-      '/ai/drafts/{draftId}/confirm': {
+      '/ai/extractions/{draftId}/confirm': {
         post: {
           tags: ['AI Extraction'],
           summary: 'API-14 — Konfirmasi idempoten draf AI menjadi pesanan resmi',
@@ -322,6 +365,79 @@ export function buildOpenApiSpec() {
             201: { description: 'Pesanan baru dibuat dari draf' },
             200: { description: 'Idempotent replay — pesanan sudah dikonfirmasi sebelumnya' },
             401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+            409: { description: 'DRAFT_NOT_EDITABLE' },
+            422: { description: 'VALIDATION_ERROR' },
+          },
+        },
+      },
+      '/ai/extractions/{draftId}/discard': {
+        patch: {
+          tags: ['AI Extraction'],
+          summary: 'API-15 — Tandai draf ekstraksi AI dibuang (DISCARDED)',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'draftId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            200: { description: 'Draf ditandai dibuang' },
+            401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+            409: { description: 'DRAFT_ALREADY_CONFIRMED' },
+          },
+        },
+      },
+      '/ai/drafts/{draftId}': {
+        get: {
+          tags: ['AI Extraction'],
+          summary: 'API-12 (alias) — Ambil detail draf ekstraksi AI',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'draftId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            200: { description: 'Detail draf AI' },
+            401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+          },
+        },
+        patch: {
+          tags: ['AI Extraction'],
+          summary: 'API-13 (alias) — Koreksi draf hasil ekstraksi AI',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'draftId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            200: { description: 'Draf diperbarui' },
+            401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+            409: { description: 'DRAFT_NOT_EDITABLE' },
+            422: { description: 'VALIDATION_ERROR' },
+          },
+        },
+      },
+      '/ai/drafts/{draftId}/confirm': {
+        post: {
+          tags: ['AI Extraction'],
+          summary: 'API-14 (alias) — Konfirmasi idempoten draf AI menjadi pesanan resmi',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'draftId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            201: { description: 'Pesanan baru dibuat dari draf' },
+            200: { description: 'Idempotent replay — pesanan sudah dikonfirmasi sebelumnya' },
+            401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+            409: { description: 'DRAFT_NOT_EDITABLE' },
+            422: { description: 'VALIDATION_ERROR' },
+          },
+        },
+      },
+      '/ai/drafts/{draftId}/discard': {
+        patch: {
+          tags: ['AI Extraction'],
+          summary: 'API-15 (alias) — Tandai draf ekstraksi AI dibuang (DISCARDED)',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'draftId', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: {
+            200: { description: 'Draf ditandai dibuang' },
+            401: { description: 'UNAUTHENTICATED' },
+            404: { description: 'DRAFT_NOT_FOUND' },
+            409: { description: 'DRAFT_ALREADY_CONFIRMED' },
           },
         },
       },
@@ -339,8 +455,10 @@ export function buildOpenApiSpec() {
           },
           responses: {
             200: { description: 'Status pesanan (nama pelanggan disamarkan)' },
+            400: { description: 'BAD_REQUEST' },
             401: { description: 'TRACKING_VERIFICATION_FAILED' },
-            429: { description: 'RATE_LIMITED' },
+            422: { description: 'VALIDATION_ERROR' },
+            429: { description: 'TOO_MANY_ATTEMPTS' },
           },
         },
       },

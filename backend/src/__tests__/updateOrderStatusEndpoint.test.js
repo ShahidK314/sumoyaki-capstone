@@ -188,6 +188,15 @@ describe('API-08 — PATCH /api/v1/orders/:orderId/status', () => {
     expect(resSelesaiToProses.status).toBe(409);
     expect(resSelesaiToProses.body.error.code).toBe('INVALID_STATUS_TRANSITION');
 
+    const { db: dbDiproses, statusLogs: logsDiproses } = createMutableStatusDb([baseOrder]);
+    const appDiproses = makeAuthedApp(dbDiproses);
+    const resSameDiproses = await request(appDiproses)
+      .patch(`/api/v1/orders/${baseOrder.id}/status`)
+      .send({ status: 'DIPROSES' });
+    expect(resSameDiproses.status).toBe(409);
+    expect(resSameDiproses.body.error.code).toBe('INVALID_STATUS_TRANSITION');
+    expect(logsDiproses).toHaveLength(0);
+
     expect(statusLogs).toHaveLength(0);
   });
 });

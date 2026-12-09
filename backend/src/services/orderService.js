@@ -131,7 +131,7 @@ async function createOrderItems(tx, orderId, items = []) {
  */
 export async function createOrder(
   db,
-  { payload, source = 'MANUAL', adminId = null, maxCodeAttempts = 5 }
+  { payload, source = 'MANUAL', adminId = null, maxCodeAttempts = 5, onCreatedInTx = null }
 ) {
   if (!db || typeof db.$transaction !== 'function') {
     throw new ServiceUnavailableError();
@@ -176,7 +176,7 @@ export async function createOrder(
             },
           });
 
-          return {
+          const result = {
             id: order.id,
             order_code: order.order_code,
             status: order.status,
@@ -187,6 +187,12 @@ export async function createOrder(
             created_at: formatIsoTimestamp(order.created_at),
             items: createdItems.map(formatOrderItem),
           };
+
+          if (typeof onCreatedInTx === 'function') {
+            await onCreatedInTx(tx, result);
+          }
+
+          return result;
         }, TX_OPTIONS),
     })
   );
@@ -330,21 +336,21 @@ export async function updateOrder(db, orderId, payload = {}) {
 export async function updateOrderStatus(db, orderId, { status, notes = null, adminId = null } = {}) {
   assertOrderDb(db, { requireTransaction: true });
 
-  const existing = await runOrderDbOp(() => db.order.findUnique({ where: { id: orderId } }));
-  if (!existing) {
-    throw new OrderNotFoundError();
-  }
-
-  const previousStatus = existing.status;
-  const allowedNext = ALLOWED_STATUS_TRANSITIONS[previousStatus] || [];
-  if (!allowedNext.includes(status)) {
-    throw new InvalidStatusTransitionError(
-      `Transisi status dari ${previousStatus} ke ${status} tidak diizinkan.`
-    );
-  }
-
   return runOrderDbOp(async () => {
     const updated = await db.$transaction(async (tx) => {
+      const existing = await tx.order.findUnique({ where: { id: orderId } });
+      if (!existing) {
+        throw new OrderNotFoundError();
+      }
+
+      const previousStatus = existing.status;
+      const allowedNext = ALLOWED_STATUS_TRANSITIONS[previousStatus] || [];
+      if (!allowedNext.includes(status)) {
+        throw new InvalidStatusTransitionError(
+          `Transisi status dari ${previousStatus} ke ${status} tidak diizinkan.`
+        );
+      }
+
       const order = await tx.order.update({ where: { id: orderId }, data: { status } });
       await tx.orderStatusLog.create({
         data: {

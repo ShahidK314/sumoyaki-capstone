@@ -31,6 +31,24 @@ describe('Validasi Payload Pesanan Backend (Joi, BR-09, BR-10, Q-14, Q-34)', () 
     expect(result.valid).toBe(true);
     expect(result.value.customer_name).toBe('Ibu Rina');
     expect(result.value.customer_whatsapp).toBe('+6281200001201');
+
+    for (const variant of ['085300001107', '+6285300001107', '6285300001107']) {
+      const normalizedRes = validateCreateOrderPayload({
+        customer_name: 'Pelanggan Uji',
+        customer_whatsapp: variant,
+        fulfillment_date: '2026-12-06',
+        items: [
+          {
+            product_type: 'TAKOYAKI',
+            box_quantity: 1,
+            pieces_per_box: 5,
+            topping_option: 'KEJU',
+          },
+        ],
+      });
+      expect(normalizedRes.valid).toBe(true);
+      expect(normalizedRes.value.customer_whatsapp).toBe('+6285300001107');
+    }
   });
 
   it('menolak pieces_per_box yang tidak sesuai produk (BR-10)', () => {

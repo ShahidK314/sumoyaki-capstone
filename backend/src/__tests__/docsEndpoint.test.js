@@ -1,6 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
+import { buildOpenApiSpec } from '../docs/openapi.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const OPENAPI_SNAPSHOT_PATH = path.resolve(__dirname, '../../openapi.json');
 
 describe('Dokumentasi API utama Express.js (LOG-14 / FS-17)', () => {
   const app = createApp();
@@ -23,6 +30,9 @@ describe('Dokumentasi API utama Express.js (LOG-14 / FS-17)', () => {
     expect(res.body.paths).toHaveProperty('/analytics/products');
     expect(res.body.paths).toHaveProperty('/analytics/trends');
     expect(res.body.paths).toHaveProperty('/ai/extractions');
+    expect(res.body.paths).toHaveProperty('/ai/extractions/{draftId}');
+    expect(res.body.paths).toHaveProperty('/ai/extractions/{draftId}/confirm');
+    expect(res.body.paths).toHaveProperty('/ai/extractions/{draftId}/discard');
     expect(res.body.paths).toHaveProperty('/ai/drafts/{draftId}/confirm');
     expect(res.body.paths).toHaveProperty('/public/order-tracking');
 
@@ -30,6 +40,12 @@ describe('Dokumentasi API utama Express.js (LOG-14 / FS-17)', () => {
     expect(serialized).not.toContain('price_per_box');
     expect(serialized).not.toContain('total_price');
     expect(serialized).not.toContain('/internal/v1/');
+  });
+
+  it('file backend/openapi.json tersedia dan sinkron dengan buildOpenApiSpec()', () => {
+    expect(fs.existsSync(OPENAPI_SNAPSHOT_PATH)).toBe(true);
+    const snapshot = JSON.parse(fs.readFileSync(OPENAPI_SNAPSHOT_PATH, 'utf8'));
+    expect(snapshot).toEqual(buildOpenApiSpec());
   });
 
   it('GET /api/v1/docs mengembalikan halaman Swagger UI HTML yang memuat openapi.json', async () => {

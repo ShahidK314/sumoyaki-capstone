@@ -7,8 +7,9 @@ import {
 import { createSafeLogger } from '../utils/piiRedaction.js';
 import { validateAiServiceResponse } from '../validators/aiValidator.js';
 import { createOrderBodySchema } from '../validators/orderValidator.js';
-import { buildDraftPersistenceData, markDraftConfirmed } from './aiDraftRetentionService.js';
+import { buildDraftPersistenceData, markDraftConfirmed, markDraftDiscarded } from './aiDraftRetentionService.js';
 import { createOrder, getOrderById } from './orderService.js';
+import { redactPii } from '../utils/piiRedaction.js';
 
 export class AiDraftNotFoundError extends Error {
   constructor(message = 'Draft AI tidak ditemukan.') {
@@ -20,11 +21,43 @@ export class AiDraftNotFoundError extends Error {
 }
 
 export class AiDraftStateError extends Error {
-  constructor(message = 'Draft AI sudah dikonfirmasi atau dibuang dan tidak dapat diubah.') {
+  constructor(
+    message = 'Draft AI sudah dikonfirmasi atau dibuang dan tidak dapat diubah.',
+    code = 'DRAFT_NOT_EDITABLE'
+  ) {
     super(message);
     this.name = 'AiDraftStateError';
     this.statusCode = 409;
-    this.code = 'DRAFT_NOT_EDITABLE';
+    this.code = code;
+  }
+}
+
+class DraftAlreadyClaimedError extends Error {
+  constructor() {
+    super('Draft AI sudah diproses oleh permintaan lain.');
+    this.name = 'DraftAlreadyClaimedError';
+  }
+}
+
+const inFlightConfirmations = new Map();
+
+async function withDraftConfirmationLock(draftId, fn) {
+  const prev = inFlightConfirmations.get(draftId) || Promise.resolve();
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const chained = prev.then(() => gate);
+  inFlightConfirmations.set(draftId, chained);
+
+  await prev;
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (inFlightConfirmations.get(draftId) === chained) {
+      inFlightConfirmations.delete(draftId);
+    }
   }
 }
 
@@ -292,12 +325,11 @@ export async function updateAiDraft(db, draftId, body) {
 }
 
 /**
- * Confirm a PENDING AI draft into an Order using shared orderService.createOrder (API-14).
- * Idempotent: repeated confirmations on a CONFIRMED draft return the existing order without creating a duplicate.
+ * Fetch an AI extraction draft by ID without exposing raw_text (API-12).
  */
-export async function confirmAiDraft(db, draftId, { body = {}, adminId = null } = {}) {
+export async function getAiDraft(db, draftId) {
   if (!db?.aiExtractionDraft?.findUnique) {
-    throw new Error('Database client tidak mendukung konfirmasi aiExtractionDraft.');
+    throw new Error('Database client tidak mendukung pembacaan aiExtractionDraft.');
   }
 
   const draft = await db.aiExtractionDraft.findUnique({ where: { id: draftId } });
@@ -305,76 +337,216 @@ export async function confirmAiDraft(db, draftId, { body = {}, adminId = null } 
     throw new AiDraftNotFoundError();
   }
 
-  if (draft.status === 'DISCARDED') {
-    throw new AiDraftStateError('Draft AI sudah dibuang dan tidak dapat dikonfirmasi.');
+  let parsedModelInfo = null;
+  if (typeof draft.model_info === 'string' && draft.model_info.trim()) {
+    try {
+      parsedModelInfo = JSON.parse(draft.model_info);
+    } catch {
+      parsedModelInfo = draft.model_info;
+    }
+  } else if (draft.model_info && typeof draft.model_info === 'object') {
+    parsedModelInfo = draft.model_info;
   }
 
-  if (draft.status === 'CONFIRMED' && draft.confirmed_order_id) {
-    const existingOrder =
-      typeof getOrderById === 'function' ? await getOrderById(db, draft.confirmed_order_id) : null;
-    return {
-      draft_id: draft.id,
-      status: 'CONFIRMED',
-      idempotent: true,
-      order: existingOrder || { id: draft.confirmed_order_id },
-    };
-  }
-
-  const baseData = draft.extracted_data && typeof draft.extracted_data === 'object' ? draft.extracted_data : {};
-  const candidatePayload = {
-    customer_name: body.customer_name !== undefined ? body.customer_name : baseData.customer_name,
-    customer_whatsapp:
-      body.customer_whatsapp !== undefined ? body.customer_whatsapp : baseData.customer_whatsapp,
-    fulfillment_date:
-      body.fulfillment_date !== undefined ? body.fulfillment_date : baseData.fulfillment_date,
-    notes: body.notes !== undefined ? body.notes : baseData.notes || '',
-    items: (Array.isArray(body.items) ? body.items : baseData.items || []).map((item) =>
-      item && typeof item === 'object'
-        ? {
-            product_type: item.product_type,
-            box_quantity: item.box_quantity,
-            pieces_per_box: item.pieces_per_box,
-            topping_option: item.topping_option,
-            ...(item.notes ? { notes: item.notes } : {}),
-          }
-        : item
-    ),
-  };
-
-  const { error, value: validatedPayload } = createOrderBodySchema.validate(candidatePayload, {
-    abortEarly: false,
-    stripUnknown: false,
-  });
-
-  if (error) {
-    const err = new Error('Data wajib pada draft belum lengkap atau tidak valid.');
-    err.statusCode = 422;
-    err.code = 'VALIDATION_ERROR';
-    err.details = error.details.map((d) => ({
-      field: d.path.join('.'),
-      message: d.message,
-    }));
-    throw err;
-  }
-
-  const createdOrder = await createOrder(db, {
-    payload: validatedPayload,
-    source: 'AI',
-    adminId,
-  });
-
-  await markDraftConfirmed({
-    db,
-    draftId: draft.id,
-    orderId: createdOrder.id,
-  });
+  const meta = draft.extraction_meta && typeof draft.extraction_meta === 'object' ? draft.extraction_meta : {};
 
   return {
     draft_id: draft.id,
-    status: 'CONFIRMED',
-    idempotent: false,
-    order: createdOrder,
+    status: draft.status,
+    extraction: draft.extracted_data || {},
+    uncertain_fields: Array.isArray(draft.uncertain_fields) ? draft.uncertain_fields : [],
+    missing_fields: Array.isArray(meta.missing_fields) ? meta.missing_fields : [],
+    warnings: Array.isArray(meta.warnings) ? meta.warnings : [],
+    model_info: parsedModelInfo,
+    confirmed_order_id: draft.confirmed_order_id || null,
+    confirmed_at: draft.confirmed_at || null,
+    discarded_at: draft.discarded_at || null,
+    raw_text_retention_until: draft.raw_text_retention_until || null,
   };
+}
+
+/**
+ * Mark a PENDING AI draft as DISCARDED without creating any Order (API-15).
+ */
+export async function discardAiDraft(db, draftId) {
+  if (!db?.aiExtractionDraft?.findUnique) {
+    throw new Error('Database client tidak mendukung penolakan aiExtractionDraft.');
+  }
+
+  const draft = await db.aiExtractionDraft.findUnique({ where: { id: draftId } });
+  if (!draft) {
+    throw new AiDraftNotFoundError();
+  }
+
+  if (draft.status === 'CONFIRMED') {
+    throw new AiDraftStateError(
+      'Draft AI sudah dikonfirmasi menjadi pesanan dan tidak dapat dibuang.',
+      'DRAFT_ALREADY_CONFIRMED'
+    );
+  }
+
+  if (draft.status === 'DISCARDED') {
+    return {
+      draft_id: draft.id,
+      status: 'DISCARDED',
+      discarded_at: draft.discarded_at || null,
+    };
+  }
+
+  const updated = await markDraftDiscarded({ db, draftId: draft.id });
+  return {
+    draft_id: updated.id,
+    status: updated.status,
+    discarded_at: updated.discarded_at || null,
+  };
+}
+
+/**
+ * Confirm a PENDING AI draft into an Order using shared orderService.createOrder (API-14).
+ * Idempotent: repeated or concurrent confirmations on a CONFIRMED draft return the existing order without creating a duplicate.
+ */
+export async function confirmAiDraft(db, draftId, { body = {}, adminId = null } = {}) {
+  if (!db?.aiExtractionDraft?.findUnique) {
+    throw new Error('Database client tidak mendukung konfirmasi aiExtractionDraft.');
+  }
+
+  return withDraftConfirmationLock(draftId, async () => {
+    const draft = await db.aiExtractionDraft.findUnique({ where: { id: draftId } });
+    if (!draft) {
+      throw new AiDraftNotFoundError();
+    }
+
+    if (draft.status === 'DISCARDED') {
+      throw new AiDraftStateError('Draft AI sudah dibuang dan tidak dapat dikonfirmasi.');
+    }
+
+    if (draft.status === 'CONFIRMED' && draft.confirmed_order_id) {
+      const existingOrder =
+        typeof getOrderById === 'function' ? await getOrderById(db, draft.confirmed_order_id) : null;
+      return {
+        draft_id: draft.id,
+        status: 'CONFIRMED',
+        idempotent: true,
+        order: existingOrder || { id: draft.confirmed_order_id },
+      };
+    }
+
+    const baseData =
+      draft.extracted_data && typeof draft.extracted_data === 'object' ? draft.extracted_data : {};
+    const overrideSource =
+      body?.final_data && typeof body.final_data === 'object' && !Array.isArray(body.final_data)
+        ? body.final_data
+        : body;
+
+    const candidatePayload = {
+      customer_name:
+        overrideSource.customer_name !== undefined
+          ? overrideSource.customer_name
+          : baseData.customer_name,
+      customer_whatsapp:
+        overrideSource.customer_whatsapp !== undefined
+          ? overrideSource.customer_whatsapp
+          : baseData.customer_whatsapp,
+      fulfillment_date:
+        overrideSource.fulfillment_date !== undefined
+          ? overrideSource.fulfillment_date
+          : baseData.fulfillment_date,
+      notes: overrideSource.notes !== undefined ? overrideSource.notes : baseData.notes || '',
+      items: (
+        Array.isArray(overrideSource.items) ? overrideSource.items : baseData.items || []
+      ).map((item) =>
+        item && typeof item === 'object'
+          ? {
+              product_type: item.product_type,
+              box_quantity: item.box_quantity,
+              pieces_per_box: item.pieces_per_box,
+              topping_option: item.topping_option,
+              ...(item.notes ? { notes: item.notes } : {}),
+            }
+          : item
+      ),
+    };
+
+    const { error, value: validatedPayload } = createOrderBodySchema.validate(candidatePayload, {
+      abortEarly: false,
+      stripUnknown: false,
+    });
+
+    if (error) {
+      const err = new Error('Data wajib pada draft belum lengkap atau tidak valid.');
+      err.statusCode = 422;
+      err.code = 'VALIDATION_ERROR';
+      err.details = error.details.map((d) => ({
+        field: d.path.join('.'),
+        message: redactPii(d.message),
+      }));
+      throw err;
+    }
+
+    let claimedInTx = false;
+    try {
+      const createdOrder = await createOrder(db, {
+        payload: validatedPayload,
+        source: 'AI',
+        adminId,
+        onCreatedInTx: async (tx, order) => {
+          if (typeof tx?.aiExtractionDraft?.updateMany === 'function') {
+            const claim = await tx.aiExtractionDraft.updateMany({
+              where: {
+                id: draft.id,
+                status: 'PENDING',
+                confirmed_order_id: null,
+              },
+              data: {
+                status: 'CONFIRMED',
+                confirmed_at: new Date(),
+                confirmed_order_id: order.id,
+              },
+            });
+            if (Number(claim?.count || 0) !== 1) {
+              throw new DraftAlreadyClaimedError();
+            }
+            claimedInTx = true;
+          }
+        },
+      });
+
+      if (!claimedInTx) {
+        await markDraftConfirmed({
+          db,
+          draftId: draft.id,
+          orderId: createdOrder.id,
+        });
+      }
+
+      return {
+        draft_id: draft.id,
+        status: 'CONFIRMED',
+        idempotent: false,
+        order: createdOrder,
+      };
+    } catch (err) {
+      if (err instanceof DraftAlreadyClaimedError) {
+        const latestDraft = await db.aiExtractionDraft.findUnique({ where: { id: draft.id } });
+        if (latestDraft?.status === 'DISCARDED') {
+          throw new AiDraftStateError('Draft AI sudah dibuang dan tidak dapat dikonfirmasi.');
+        }
+        if (latestDraft?.status === 'CONFIRMED' && latestDraft?.confirmed_order_id) {
+          const existingOrder =
+            typeof getOrderById === 'function'
+              ? await getOrderById(db, latestDraft.confirmed_order_id)
+              : null;
+          return {
+            draft_id: latestDraft.id,
+            status: 'CONFIRMED',
+            idempotent: true,
+            order: existingOrder || { id: latestDraft.confirmed_order_id },
+          };
+        }
+      }
+      throw err;
+    }
+  });
 }
 
 /**

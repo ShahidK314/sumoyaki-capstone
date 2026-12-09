@@ -1,5 +1,6 @@
 import Joi from 'joi';
 import { normalizeWhatsappNumber, isValidIndonesianWhatsapp } from '../utils/whatsapp.js';
+import { redactPii } from '../utils/piiRedaction.js';
 
 // Mendukung format kode pesanan baru (BR-03) dan kode historis SMY-001..SMY-354.
 const ORDER_CODE_PATTERN = /^(SMY-\d{8}-[A-Z0-9]{6}|SMY-\d{3,6})$/;
@@ -72,7 +73,7 @@ export function validateOrderTrackingPayload(body) {
       message: 'Format kode pesanan atau nomor WhatsApp tidak valid.',
       details: error.details.map((d) => ({
         field: d.path.join('.'),
-        message: d.message,
+        message: redactPii(d.message),
       })),
     };
   }

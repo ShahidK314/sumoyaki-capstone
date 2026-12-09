@@ -6,6 +6,7 @@ import {
   computeRetentionUntil,
   buildDraftPersistenceData,
   purgeExpiredRawText,
+  startRetentionCleanupScheduler,
 } from '../services/aiDraftRetentionService.js';
 
 describe('Retensi Teks WhatsApp & Redaksi Data Pribadi pada Log (DP-05, DP-09, Q-22)', () => {
@@ -86,7 +87,42 @@ describe('Retensi Teks WhatsApp & Redaksi Data Pribadi pada Log (DP-05, DP-09, Q
 
     expect(draftPayload.status).toBe('PENDING');
     expect(draftPayload.raw_text).toBe('Kak pesan takoyaki keju 10 pcs 2 box');
+    expect(draftPayload.created_at.toISOString()).toBe('2026-12-06T10:00:00.000Z');
     expect(draftPayload.raw_text_retention_until.toISOString()).toBe('2026-12-20T10:00:00.000Z');
+  });
+
+  it('menjalankan scheduler pembersihan raw_text otomatis saat startup dan menangani error DB dengan aman', async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 2 });
+    const sink = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const logger = createSafeLogger({ sink });
+
+    const scheduler = startRetentionCleanupScheduler({
+      db: { aiExtractionDraft: { updateMany } },
+      intervalMs: 60_000,
+      logger,
+      nowFn: () => new Date('2026-12-06T12:00:00.000Z'),
+    });
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    scheduler.stop();
+    expect(updateMany).toHaveBeenCalledTimes(1);
+    expect(sink.info).toHaveBeenCalledWith('ai_draft_raw_text_retention_purge_completed', {
+      purgedCount: 2,
+      cutoffIso: '2026-12-06T12:00:00.000Z',
+    });
+
+    const failingScheduler = startRetentionCleanupScheduler({
+      db: {
+        aiExtractionDraft: {
+          updateMany: vi.fn().mockRejectedValue(new Error('DB connection error 081234567890')),
+        },
+      },
+      intervalMs: 60_000,
+      logger,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    failingScheduler.stop();
+    expect(sink.warn).toHaveBeenCalled();
   });
 
   it('membersihkan raw_text yang melewati batas retensi secara terjadwal tanpa mencatat PII ke log', async () => {

@@ -12,7 +12,8 @@
     "db:seed": "prisma db seed",
     "build": "prisma generate && npm run check",
     "check": "node -e \"import('./src/config/env.js').then(() => import('./src/db/prisma.js')).then(() => console.log('backend config & prisma ok'))\"",
-    "check:cold-start": "node scripts/measure-cold-start.mjs"
+    "check:cold-start": "node scripts/measure-cold-start.mjs",
+    "openapi:export": "node scripts/export-openapi.mjs"
   },
   "prisma": {
     "seed": "node prisma/seed.js"

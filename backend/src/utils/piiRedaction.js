@@ -14,7 +14,7 @@ const SENSITIVE_KEYS = new Set([
   'cookie',
 ]);
 
-const PHONE_PATTERN = /(?:\+62|62|0)8[1-9][0-9\-\s]{6,14}/g;
+const PHONE_PATTERN = /(?:\+62|62|0)8[1-9][0-9\-\s.]{6,14}/g;
 const KV_PII_PATTERN =
   /\b(customer_name|customer_whatsapp|raw_text|nama_pelanggan|nomor_whatsapp)\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;]+)/gi;
 

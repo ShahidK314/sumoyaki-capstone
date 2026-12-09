@@ -101,4 +101,27 @@ describe('POST /api/v1/public/order-tracking (API-10)', () => {
     expect(res.body.error.code).toBe('BAD_REQUEST');
     expect(res.body).not.toHaveProperty('data');
   });
+
+  it('memverifikasi data hasil seed (085300001107) secara konsisten untuk input 08..., +628..., dan 628...', async () => {
+    const seededOrder = {
+      ...sampleOrder,
+      id: 1,
+      order_code: 'SMY-001',
+      customer_name: 'CUST-001',
+      customer_whatsapp: '085300001107',
+    };
+    const db = createMockDb([seededOrder]);
+    const app = createApp({ db });
+
+    for (const variant of ['085300001107', '+6285300001107', '6285300001107', '0853-0000-1107']) {
+      const res = await request(app).post('/api/v1/public/order-tracking').send({
+        order_code: 'smy-001',
+        customer_whatsapp: variant,
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data.order_code).toBe('SMY-001');
+      expect(res.body.data).not.toHaveProperty('customer_whatsapp');
+    }
+  });
 });
