@@ -102,7 +102,7 @@ class ExtractionResponse(BaseModel):
                 "missing_fields": ["customer_whatsapp"],
                 "model_info": {
                     "provider": "google-gemini-developer-api",
-                    "model": "gemini-2.5-flash",
+                    "model": "gemini-3.5-flash-lite",
                     "prompt_version": "v1.0.0",
                 },
                 "warnings": ["Jam tidak disimpan; hanya tanggal yang dicatat."],

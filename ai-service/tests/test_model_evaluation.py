@@ -28,7 +28,7 @@ class TestModelEvaluation(unittest.TestCase):
         self.settings = Settings(
             port=8000,
             gemini_api_key="fake-key",
-            gemini_model="gemini-2.5-flash",
+            gemini_model="gemini-3.5-flash-lite",
             internal_shared_secret="test-secret-1234",
             request_timeout_seconds=60,
             provider_timeout_seconds=45,
@@ -38,12 +38,12 @@ class TestModelEvaluation(unittest.TestCase):
     def test_build_held_out_cases_groups_by_kode_pesanan(self):
         records = json.loads(HELD_OUT_PATH.read_text(encoding="utf-8"))
         cases = build_held_out_cases(records)
-        self.assertEqual(len(cases), 53)
+        self.assertEqual(len(cases), 142)
         self.assertTrue(all("[PELANGGAN_" in c["raw_text"] for c in cases))
 
     def test_compare_models_requires_at_least_two_models(self):
         with self.assertRaises(ValueError):
-            compare_models(HELD_OUT_PATH, ["gemini-2.5-flash"], settings=self.settings)
+            compare_models(HELD_OUT_PATH, ["gemini-3.5-flash-lite"], settings=self.settings)
 
     def test_compare_models_computes_q18_metrics_and_ranks_candidates(self):
         records = json.loads(HELD_OUT_PATH.read_text(encoding="utf-8"))
@@ -138,11 +138,11 @@ class TestModelEvaluation(unittest.TestCase):
         sample_summary = {
             "dataset": "ai-service/data/splits/held_out_test.json",
             "total_cases": 53,
-            "models_compared": ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
-            "recommended_model": "gemini-2.5-flash",
+            "models_compared": ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"],
+            "recommended_model": "gemini-3.5-flash-lite",
             "results": [
                 {
-                    "model": "gemini-2.5-flash",
+                    "model": "gemini-3.5-flash-lite",
                     "prompt_version": "v1.0.0",
                     "metrics": {
                         "json_validity_rate": 1.0,
@@ -178,7 +178,7 @@ class TestModelEvaluation(unittest.TestCase):
             ],
         }
         md = generate_evaluation_report_markdown(sample_summary)
-        self.assertIn("| `gemini-2.5-flash` |", md)
+        self.assertIn("| `gemini-3.5-flash-lite` |", md)
         self.assertIn("EXTRACTION_MISMATCH", md)
         self.assertIn("GEMINI_MODEL", md)
 

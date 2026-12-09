@@ -18,7 +18,7 @@ def load_settings() -> Settings:
     return Settings(
         port=int(os.getenv("PORT", "8000")),
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash",
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
         internal_shared_secret=os.getenv("INTERNAL_AI_SERVICE_SECRET", "").strip(),
         request_timeout_seconds=int(os.getenv("AI_REQUEST_TIMEOUT_SECONDS", "60")),
         provider_timeout_seconds=int(os.getenv("GEMINI_PROVIDER_TIMEOUT_SECONDS", "45")),

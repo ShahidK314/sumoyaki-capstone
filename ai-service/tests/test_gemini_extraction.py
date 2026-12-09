@@ -62,7 +62,7 @@ class TestGeminiExtractionEndpoint(unittest.TestCase):
             {
                 "INTERNAL_AI_SERVICE_SECRET": "test-shared-secret-1234",
                 "GEMINI_API_KEY": "fake-gemini-key",
-                "GEMINI_MODEL": "gemini-2.5-flash",
+                "GEMINI_MODEL": "gemini-3.5-flash-lite",
                 "AI_PROMPT_VERSION": "v1.0.0-test",
                 "AI_REQUEST_TIMEOUT_SECONDS": "60",
                 "GEMINI_PROVIDER_TIMEOUT_SECONDS": "45",
@@ -126,7 +126,7 @@ class TestGeminiExtractionEndpoint(unittest.TestCase):
         self.assertEqual(body["extraction"]["customer_name"], "Rina")
         self.assertEqual(body["extraction"]["items"][0]["qty_pcs"], 20)
         self.assertEqual(body["model_info"]["provider"], "google-gemini-developer-api")
-        self.assertEqual(body["model_info"]["model"], "gemini-2.5-flash")
+        self.assertEqual(body["model_info"]["model"], "gemini-3.5-flash-lite")
         self.assertEqual(body["model_info"]["prompt_version"], "v1.0.0-test")
         self.assertIn("customer_whatsapp", body["uncertain_fields"])
         self.assertIn("fulfillment_time", body["uncertain_fields"])
@@ -399,7 +399,7 @@ class TestGeminiExtractionEndpoint(unittest.TestCase):
             headers={"X-Internal-Secret": "test-shared-secret-1234"},
         )
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json()["data"]["active_model"]["model"], "gemini-2.5-flash")
+        self.assertEqual(res.json()["data"]["active_model"]["model"], "gemini-3.5-flash-lite")
 
 
 if __name__ == "__main__":

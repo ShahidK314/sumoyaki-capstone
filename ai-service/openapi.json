@@ -533,7 +533,7 @@
             "customer_whatsapp"
           ],
           "model_info": {
-            "model": "gemini-2.5-flash",
+            "model": "gemini-3.5-flash-lite",
             "prompt_version": "v1.0.0",
             "provider": "google-gemini-developer-api"
           },

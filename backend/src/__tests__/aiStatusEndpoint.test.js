@@ -29,7 +29,7 @@ describe('GET /api/v1/ai/status', () => {
           status: 'ok',
           service: 'sumoyaki-ai-service',
           gemini_configured: true,
-          model: 'gemini-2.5-flash',
+          model: 'gemini-3.5-flash-lite',
         },
       }),
     }));
@@ -45,7 +45,7 @@ describe('GET /api/v1/ai/status', () => {
     expect(res.body.data.available).toBe(true);
     expect(res.body.data.status).toBe('AVAILABLE');
     expect(res.body.data.gemini_configured).toBe(true);
-    expect(res.body.data.model).toBe('gemini-2.5-flash');
+    expect(res.body.data.model).toBe('gemini-3.5-flash-lite');
     expect(res.body.data.fallback_to_manual).toBe(false);
   });
 

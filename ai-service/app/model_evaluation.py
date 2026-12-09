@@ -27,7 +27,7 @@ from .config import Settings, load_settings
 from .gemini_service import AiServiceError, extract_order_with_gemini
 from .schemas import ExtractionRequest, ExtractionResponse
 
-DEFAULT_EVAL_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite")
+DEFAULT_EVAL_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite")
 
 PredictorFn = Callable[[ExtractionRequest, Settings], ExtractionResponse]
 

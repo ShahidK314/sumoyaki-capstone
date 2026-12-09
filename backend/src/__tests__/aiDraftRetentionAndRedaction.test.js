@@ -79,7 +79,7 @@ describe('Retensi Teks WhatsApp & Redaksi Data Pribadi pada Log (DP-05, DP-09, Q
       rawText: 'Kak pesan takoyaki keju 10 pcs 2 box',
       extractedData: { items: [{ product_type: 'TAKOYAKI', box_quantity: 2 }] },
       uncertainFields: ['fulfillment_date'],
-      modelInfo: 'gemini-2.5-flash',
+      modelInfo: 'gemini-3.5-flash-lite',
       retentionDays: 14,
       now,
     });

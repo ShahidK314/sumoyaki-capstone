@@ -10,7 +10,7 @@ Layanan ini berjalan sebagai web/private service terpisah dari backend Express.j
 
 ## Variabel Environment Wajib (Render Dashboard)
 - `GEMINI_API_KEY` — API key Google Gemini Developer API (Google AI Studio)
-- `GEMINI_MODEL` — Kandidat model Gemini (mis. `gemini-2.5-flash` / `gemini-3.8-flash`)
+- `GEMINI_MODEL` — Model Gemini aktif (default `gemini-3.5-flash-lite`)
 - `INTERNAL_AI_SERVICE_SECRET` — Shared secret yang sama dengan `INTERNAL_AI_SERVICE_SECRET` pada layanan `sumoyaki-backend` (header `X-Internal-Secret`)
 - `AI_REQUEST_TIMEOUT_SECONDS` — Batas waktu panggilan Gemini (default `60`)
 

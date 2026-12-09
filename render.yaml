@@ -49,7 +49,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: INTERNAL_AI_SERVICE_SECRET
         sync: false
       - key: AI_REQUEST_TIMEOUT_SECONDS

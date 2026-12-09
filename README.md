@@ -36,7 +36,7 @@ Aplikasi web pencatatan, pengelolaan, pelacakan, dan analisis pesanan untuk UMKM
      - `AI_REQUEST_TIMEOUT_MS=75000`, `RAW_TEXT_RETENTION_DAYS=30`
    - `ai-service/.env.example` → `ai-service/.env`
      - `GEMINI_API_KEY` (dari Google AI Studio)
-     - `GEMINI_MODEL` (mis. `gemini-2.5-flash`)
+     - `GEMINI_MODEL` (default `gemini-3.5-flash-lite`)
      - `INTERNAL_AI_SERVICE_SECRET` (harus sama dengan milik `backend/`)
      - `AI_REQUEST_TIMEOUT_SECONDS=60`
 3. **Privasi Log:** Jangan mencatat `customer_name`, `customer_whatsapp`, `raw_text`, password database, atau secret ke log aplikasi maupun pesan error.

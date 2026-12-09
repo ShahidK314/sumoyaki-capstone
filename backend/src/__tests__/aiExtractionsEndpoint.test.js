@@ -25,7 +25,7 @@ function makeValidAiResponse(overrides = {}) {
     warnings: ['Penyebutan jam tidak disimpan ke database.'],
     model_info: {
       provider: 'google-gemini-developer-api',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
       prompt_version: 'v1.0.0',
     },
     latency_ms: 412,

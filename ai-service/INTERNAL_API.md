@@ -59,7 +59,7 @@ Memeriksa kesiapan layanan FastAPI dan apakah `GEMINI_API_KEY` sudah dikonfigura
     "status": "ok",
     "service": "sumoyaki-ai-service",
     "gemini_configured": true,
-    "model": "gemini-2.5-flash"
+    "model": "gemini-3.5-flash-lite"
   }
 }
 ```
@@ -77,7 +77,7 @@ Mengembalikan konfigurasi model Gemini dan versi prompt aktif untuk auditabilita
   "data": {
     "active_model": {
       "provider": "google-gemini-developer-api",
-      "model": "gemini-2.5-flash",
+      "model": "gemini-3.5-flash-lite",
       "prompt_version": "v1.0.0",
       "timeout_seconds": 45
     }
@@ -143,7 +143,7 @@ Mengubah teks percakapan WhatsApp (disamarkan / sintetis) menjadi draft pesanan 
   "missing_fields": ["customer_whatsapp"],
   "model_info": {
     "provider": "google-gemini-developer-api",
-    "model": "gemini-2.5-flash",
+    "model": "gemini-3.5-flash-lite",
     "prompt_version": "v1.0.0"
   },
   "warnings": ["Jam tidak disimpan; hanya tanggal yang dicatat."],
