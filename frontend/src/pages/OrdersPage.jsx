@@ -89,7 +89,7 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
               <Icon name="search" size={18} />
             </span>
             <input
-              type="search"
+              type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cari nama pelanggan atau kode pesanan"

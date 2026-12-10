@@ -58,8 +58,31 @@ class ExtractionData(BaseModel):
     items: list[ExtractedOrderItem] = Field(default_factory=list)
 
 
+class GeminiResponseItem(BaseModel):
+    """Gemini-compatible item schema without additionalProperties (rejected by Gemini response_schema)."""
+
+    product_type: Literal["TAKOYAKI", "OKONOMIYAKI"]
+    box_quantity: int = Field(..., ge=1)
+    pieces_per_box: int
+    qty_pcs: int | None = None
+    topping_option: Literal["OCTOPUS", "KEJU", "CAMPUR"] | None = None
+
+
+class GeminiResponseSchema(BaseModel):
+    """Gemini-compatible structured output schema without additionalProperties."""
+
+    customer_name: str | None = None
+    customer_whatsapp: str | None = None
+    fulfillment_date: str | None = None
+    notes: str = ""
+    items: list[GeminiResponseItem] = Field(default_factory=list)
+    uncertain_fields: list[str] = Field(default_factory=list)
+    missing_fields: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
 class GeminiStructuredOutput(BaseModel):
-    """Schema passed to Gemini Developer API structured output."""
+    """Strict validation schema for parsed Gemini Developer API structured output."""
 
     model_config = ConfigDict(extra="forbid")
 

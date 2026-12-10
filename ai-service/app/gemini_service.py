@@ -22,6 +22,7 @@ from .schemas import (
     ExtractionData,
     ExtractionRequest,
     ExtractionResponse,
+    GeminiResponseSchema,
     GeminiStructuredOutput,
     ModelInfo,
 )
@@ -514,7 +515,7 @@ def extract_order_with_gemini(
         system_instruction=SYSTEM_INSTRUCTION,
         temperature=0.1,
         response_mime_type="application/json",
-        response_schema=GeminiStructuredOutput,
+        response_schema=GeminiResponseSchema,
     )
 
     try:

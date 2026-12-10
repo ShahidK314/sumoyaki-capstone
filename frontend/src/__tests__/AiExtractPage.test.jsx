@@ -187,6 +187,12 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue(originalText);
     expect(screen.getByRole('button', { name: /Coba Lagi/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Lanjut ke Formulir Manual/i })).toBeInTheDocument();
+    // Draft dan kotak kuning "field perlu Anda periksa" dari percobaan lama harus dikosongkan
+    expect(screen.queryByTestId('uncertain-fields-checklist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Koreksi Draft/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Konfirmasi & Simpan Pesanan/i })
+    ).not.toBeInTheDocument();
   });
 
   it('membuka formulir koreksi draft yang dapat diedit dan menyimpan koreksi sebagai draft tanpa membuat pesanan baru', () => {

@@ -71,6 +71,7 @@ describe('Halaman Daftar Pesanan (Data Tiruan)', () => {
     );
 
     const searchInput = screen.getByLabelText(/Cari nama pelanggan atau kode pesanan/i);
+    expect(searchInput).toHaveAttribute('type', 'text');
 
     fireEvent.change(searchInput, { target: { value: 'Dewi' } });
     expect(screen.getByText('(1 dari 6 pesanan)')).toBeInTheDocument();

@@ -105,6 +105,11 @@ export default function AiExtractPage({
       setActiveStep('review');
       setIsEditingDraft(false);
     } catch (err) {
+      setDraftResult(null);
+      setCheckedUncertainFields([]);
+      setConfirmBanner({ title: '', message: '', summaryList: [] });
+      setConfirmedOrder(null);
+      setIsEditingDraft(false);
       setExtractError(mapAiExtractError(err));
       setProcessStatus('error');
     }
