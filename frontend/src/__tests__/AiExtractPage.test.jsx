@@ -271,7 +271,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/Item 2:/i);
   });
 
-  it('menyimpan pesanan dengan kode SMY-YYYYMMDD-XXXXXX setelah konfirmasi draft yang lengkap', async () => {
+  it('menyimpan pesanan dengan kode SMY-YYYYMMDD-XXXXXX, menampilkan toast sukses, dan mereset halaman ke kondisi awal', async () => {
     render(
       <MemoryRouter initialEntries={['/admin/ai-extract']}>
         <AppRoutes />
@@ -285,10 +285,17 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Konfirmasi & Simpan Pesanan/i }));
 
-    const card = await screen.findByTestId('confirmed-order-card');
-    expect(card).toHaveTextContent(/Pesanan berhasil dikonfirmasi/i);
-    expect(card).toHaveTextContent(/SMY-\d{8}-[A-Z0-9]{6}/);
-    expect(screen.getByText(/Tersimpan · SMY-\d{8}-[A-Z0-9]{6}/)).toBeInTheDocument();
+    const toast = await screen.findByTestId('ai-extract-success-toast');
+    expect(toast).toHaveTextContent(/Pesanan SMY-\d{8}-[A-Z0-9]{6} berhasil disimpan/);
+
+    // Seluruh state halaman kembali ke kondisi awal yang bersih
+    expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue('');
+    expect(screen.getByText(/^Belum disimpan$/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('uncertain-fields-checklist')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Konfirmasi & Simpan Pesanan/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Koreksi Draft/i })).not.toBeInTheDocument();
   });
 
   it('mencegah konfirmasi berulang pada draft yang sama (klik ganda & setelah kembali ke halaman)', async () => {
@@ -326,13 +333,13 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
       status: 'DIPROSES',
     });
 
-    const card = await screen.findByTestId('confirmed-order-card');
-    expect(card).toHaveTextContent('SMY-20261210-ABC123');
+    const toast = await screen.findByTestId('ai-extract-success-toast');
+    expect(toast).toHaveTextContent('Pesanan SMY-20261210-ABC123 berhasil disimpan');
     expect(
       screen.queryByRole('button', { name: /Konfirmasi & Simpan Pesanan/i })
     ).not.toBeInTheDocument();
 
-    // Simulasikan navigasi keluar lalu kembali ke halaman yang sama (sessionStorage masih menyimpan draft)
+    // Simulasikan navigasi keluar lalu kembali ke halaman yang sama -> tetap bersih tanpa draft lama
     unmount();
     render(
       <MemoryRouter initialEntries={['/admin/ai-extract']}>
@@ -340,7 +347,7 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByTestId('confirmed-order-card')).toHaveTextContent('SMY-20261210-ABC123');
+    expect(screen.getByLabelText(/Teks Percakapan WhatsApp/i)).toHaveValue('');
     expect(
       screen.queryByRole('button', { name: /Konfirmasi & Simpan Pesanan/i })
     ).not.toBeInTheDocument();

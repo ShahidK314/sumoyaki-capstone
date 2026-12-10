@@ -20,6 +20,9 @@ import {
   mapApiErrorToFormState,
 } from '../utils/orderFormValidation';
 import { simulateCreateOrder } from '../utils/mockOrderService';
+import { createManualOrder } from '../api/ordersApi';
+
+const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 import {
   PRODUCTS,
   TOPPING_OPTIONS,
@@ -33,7 +36,10 @@ import {
   buildOrderItemPayload,
 } from '../constants/orderDomain';
 
-export default function CreateOrderPage({ initialDraft = null, onSubmitOrder = null }) {
+export default function CreateOrderPage({
+  initialDraft = null,
+  onSubmitOrder = DEFAULT_USE_API ? createManualOrder : null,
+}) {
   const location = useLocation();
   const resolvedDraft = initialDraft || location.state?.initialDraft || null;
   const [customerName, setCustomerName] = useState(resolvedDraft?.customer_name || '');

@@ -50,6 +50,7 @@ export default function AiExtractPage({
   onConfirmOrder = DEFAULT_USE_API ? confirmAiDraftViaApi : null,
 }) {
   const initialPersisted = loadPersistedQuickInput();
+  const hasPersistedDraft = Boolean(initialPersisted && 'draftResult' in initialPersisted);
   const [rawText, setRawText] = useState(
     () => initialPersisted?.rawText ?? MOCK_CHAT_PRESETS[0].text
   );
@@ -57,8 +58,9 @@ export default function AiExtractPage({
   const [draftResult, setDraftResult] = useState(
     () =>
       initialDraftResult ??
-      initialPersisted?.draftResult ??
-      simulateExtractChat(MOCK_CHAT_PRESETS[0].text)
+      (hasPersistedDraft
+        ? initialPersisted.draftResult
+        : simulateExtractChat(MOCK_CHAT_PRESETS[0].text))
   );
   const [activeStep, setActiveStep] = useState(() => initialPersisted?.activeStep || 'paste');
   const [processStatus, setProcessStatus] = useState('idle');
@@ -74,6 +76,7 @@ export default function AiExtractPage({
       initialPersisted?.draftResult?.confirmed_order ||
       null
   );
+  const [successToast, setSuccessToast] = useState(null);
   const confirmLockRef = useRef(false);
   const extractAbortRef = useRef(null);
 
@@ -95,6 +98,7 @@ export default function AiExtractPage({
     setRawText(presetText);
     setTextError('');
     setExtractError(null);
+    setSuccessToast(null);
     setProcessStatus('idle');
   };
 
@@ -103,6 +107,7 @@ export default function AiExtractPage({
     cancelInFlightExtraction();
     setRawText(nextVal);
     setExtractError(null);
+    setSuccessToast(null);
     setProcessStatus((prev) => (prev === 'error' || prev === 'loading' ? 'idle' : prev));
     if (textError) {
       setTextError(validateQuickChatText(nextVal));
@@ -259,10 +264,22 @@ export default function AiExtractPage({
         ? await onConfirmOrder(payload, draftResult)
         : simulateCreateOrder(payload);
 
-      setConfirmedOrder(created);
-      setDraftResult((prev) =>
-        prev ? { ...prev, status: 'CONFIRMED', confirmed_order: created } : prev
-      );
+      setSuccessToast({
+        orderCode: created?.order_code || '',
+        customerName: created?.customer_name || payload.customer_name,
+        fulfillmentDate: created?.fulfillment_date || payload.fulfillment_date,
+      });
+      setRawText('');
+      setTextError('');
+      setDraftResult(null);
+      setConfirmedOrder(null);
+      setConfirmBanner({ title: '', message: '', summaryList: [] });
+      setCheckedUncertainFields([]);
+      setIsEditingDraft(false);
+      setExtractError(null);
+      setProcessStatus('idle');
+      setActiveStep('paste');
+      clearPersistedQuickInput();
     } catch (err) {
       const mapped = mapApiErrorToFormState(err, normalizedItems);
       setConfirmBanner({
@@ -294,6 +311,52 @@ export default function AiExtractPage({
       title="Input Cepat Chat AI"
       subtitle="Tempel percakapan WhatsApp pelanggan untuk diurai menjadi draf pesanan."
     >
+      {successToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="ai-extract-success-toast"
+          className="mb-5 rounded-2xl bg-[#E3F2E1] border border-[#9CC997] px-4 py-3.5 text-[#1E4628] shadow-xs flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2F6B3F] text-white mt-0.5">
+              <Icon name="check" size={15} />
+            </span>
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-[14px] font-bold">
+                Pesanan <span className="font-mono">{successToast.orderCode}</span> berhasil disimpan
+              </p>
+              <p className="text-[12px]">
+                Pesanan untuk <strong>{successToast.customerName}</strong> ({successToast.fulfillmentDate}) tercatat dengan status awal <strong>DIPROSES</strong>.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {successToast.orderCode && (
+              <Link
+                to={`/admin/orders/${successToast.orderCode}`}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-[#2F6B3F] text-white text-[12px] font-bold hover:bg-[#245330] transition-colors"
+              >
+                Lihat Detail Pesanan
+              </Link>
+            )}
+            <Link
+              to="/admin/orders"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded-xl bg-white border border-[#9CC997] text-[#2F6B3F] text-[12px] font-bold hover:bg-[#F3FAF2] transition-colors"
+            >
+              Ke Daftar Pesanan
+            </Link>
+            <button
+              type="button"
+              onClick={() => setSuccessToast(null)}
+              aria-label="Tutup notifikasi sukses"
+              className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] rounded-xl text-[#2F6B3F] hover:bg-[#D1EBD0] transition-colors cursor-pointer"
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column: Chat Paste Area */}
         <section

@@ -5,6 +5,7 @@ import { validateFulfillmentDate } from './dateUtils';
 import { validateOrderItem } from '../constants/orderDomain';
 
 const SAFE_API_MESSAGES = {
+  ORDER_LOCKED: 'Pesanan yang sudah dibatalkan atau berstatus final tidak dapat diubah.',
   UNAUTHENTICATED: 'Sesi Admin telah berakhir. Silakan masuk kembali untuk melanjutkan pencatatan pesanan.',
   ORDER_CODE_CONFLICT: 'Pembuatan kode pesanan sedang sibuk. Silakan tekan Simpan Pesanan sekali lagi.',
   SERVICE_UNAVAILABLE: 'Layanan penyimpanan sementara tidak tersedia. Periksa koneksi lalu coba beberapa saat lagi.',

@@ -27,6 +27,14 @@ export async function fetchOrderDetail(orderIdentifier, config = {}) {
   return response.data?.data || null;
 }
 
+export async function updateOrder(orderIdentifier, payload) {
+  const response = await apiClient.patch(
+    `/orders/${encodeURIComponent(orderIdentifier)}`,
+    payload
+  );
+  return response.data?.data || null;
+}
+
 export async function patchOrderStatus(orderIdentifier, payload) {
   const response = await apiClient.patch(
     `/orders/${encodeURIComponent(orderIdentifier)}/status`,

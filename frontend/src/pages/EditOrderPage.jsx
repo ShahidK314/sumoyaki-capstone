@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
 import FulfillmentDateField from '../components/orders/FulfillmentDateField';
@@ -8,6 +8,9 @@ import ToppingOptionSelector from '../components/orders/ToppingOptionSelector';
 import FormErrorBanner from '../components/orders/FormErrorBanner';
 import OrderSummaryPreviewCard from '../components/orders/OrderSummaryPreviewCard';
 import { Icon } from '../components/icons/SumoyakiIcons';
+import { fetchOrderDetail, updateOrder as updateOrderApi } from '../api/ordersApi';
+
+const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 import {
   normalizeWhatsappNumber,
   validateCustomerName,
@@ -32,7 +35,8 @@ import {
   buildOrderItemPayload,
 } from '../constants/orderDomain';
 
-function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
+function EditOrderForm({ existingOrder, orders, onUpdateOrder, redirectOnSuccess = false }) {
+  const navigate = useNavigate();
   const [customerName, setCustomerName] = useState(existingOrder.customer_name || '');
   const [customerWhatsapp, setCustomerWhatsapp] = useState(existingOrder.customer_whatsapp || '');
   const [fulfillmentDate, setFulfillmentDate] = useState(existingOrder.fulfillment_date || '');
@@ -141,10 +145,15 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
         ? await onUpdateOrder(existingOrder.order_code, payload)
         : simulateUpdateOrder(existingOrder.order_code, payload, orders);
 
+      const savedCode = result?.order_code || existingOrder.order_code;
       setUpdatedOrder(result);
+      if (redirectOnSuccess) {
+        navigate(`/admin/orders/${savedCode}`, { replace: true });
+      }
     } catch (error) {
-      const mapped = mapApiErrorToFormState(error);
+      const mapped = mapApiErrorToFormState(error, items);
       setFieldErrors(mapped.fieldErrors);
+      setItemErrors((prev) => ({ ...prev, ...mapped.itemErrors }));
       setBannerState({
         title: mapped.bannerTitle,
         message: mapped.bannerMessage,
@@ -389,9 +398,61 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder }) {
   );
 }
 
-export default function EditOrderPage({ orders = MOCK_ORDERS, onUpdateOrder = null }) {
+export default function EditOrderPage({
+  orders,
+  onUpdateOrder = null,
+  useApi = orders === undefined && DEFAULT_USE_API,
+  fetchOrder = fetchOrderDetail,
+}) {
   const { orderCode } = useParams();
-  const existingOrder = findMockOrderByCode(orderCode, orders);
+  const staticOrders = Array.isArray(orders) ? orders : MOCK_ORDERS;
+  const [existingOrder, setExistingOrder] = useState(() =>
+    useApi ? null : findMockOrderByCode(orderCode, staticOrders)
+  );
+  const [isLoading, setIsLoading] = useState(useApi);
+
+  useEffect(() => {
+    if (!useApi) {
+      setExistingOrder(findMockOrderByCode(orderCode, staticOrders));
+      setIsLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setIsLoading(true);
+    fetchOrder(orderCode, { signal: controller.signal })
+      .then((fetched) => {
+        if (!controller.signal.aborted) {
+          setExistingOrder(fetched);
+        }
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
+          return;
+        }
+        setExistingOrder(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [orderCode, useApi, fetchOrder, staticOrders]);
+
+  if (isLoading) {
+    return (
+      <AdminShell title="Ubah Pesanan" subtitle="Memuat data pesanan...">
+        <div
+          role="status"
+          className="rounded-2xl border border-[#EADCCB] bg-white p-8 text-center text-[14px] text-[#6F5A4A]"
+        >
+          Memuat data pesanan...
+        </div>
+      </AdminShell>
+    );
+  }
 
   if (!existingOrder) {
     return (
@@ -455,8 +516,9 @@ export default function EditOrderPage({ orders = MOCK_ORDERS, onUpdateOrder = nu
       <EditOrderForm
         key={existingOrder.order_code}
         existingOrder={existingOrder}
-        orders={orders}
-        onUpdateOrder={onUpdateOrder}
+        orders={staticOrders}
+        onUpdateOrder={onUpdateOrder || (useApi ? updateOrderApi : null)}
+        redirectOnSuccess={Boolean(useApi)}
       />
     </AdminShell>
   );
