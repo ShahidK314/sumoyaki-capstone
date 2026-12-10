@@ -1,10 +1,14 @@
 // Generates design/sumoyaki-ui.script.json, then: figcraft-cli run <script> --out design/sumoyaki-ui.figcraft
 import fs from 'node:fs';
 import { ordersDesktop, ordersMobile, orderDetailDesktop } from './orders.mjs';
-import { dashboardDesktop, dashboardMobile } from './dashboard.mjs';
+import { dashboardDesktop, dashboardMobile, dashboardAnalyticsErrorDesktop } from './dashboard.mjs';
 import {
   createOrderDesktop,
   aiExtractDesktop,
+  editOrderDesktop,
+  aiExtractErrorDesktop,
+  aiExtractSuccessToastDesktop,
+  notFoundDesktop,
   landingDesktop,
   landingMobile,
   loginDesktop,
@@ -43,14 +47,18 @@ page('02 Admin - Pesanan (admin/orders)');
 emit(ordersDesktop(0, 0));
 emit(ordersMobile(1560, 0));
 emit(orderDetailDesktop(2090, 0));
+emit(editOrderDesktop(3650, 0));
 
 page('03 Admin - Dashboard (admin/dashboard)');
 emit(dashboardDesktop(0, 0));
 emit(dashboardMobile(1560, 0));
+emit(dashboardAnalyticsErrorDesktop(2090, 0));
 
 page('04 Catat Pesanan & Input Chat AI');
 emit(createOrderDesktop(0, 0));
 emit(aiExtractDesktop(1560, 0));
+emit(aiExtractErrorDesktop(3120, 0));
+emit(aiExtractSuccessToastDesktop(4680, 0));
 
 page('05 Landing dan Login Admin');
 emit(landingDesktop(0, 0));
@@ -58,6 +66,7 @@ emit(landingMobile(1560, 0));
 emit(loginDesktop(0, 1400));
 emit(loginDesktop(1560, 1400, true));
 emit(loginMobile(3120, 1400));
+emit(notFoundDesktop(2090, 0));
 
 page('06 Customer Viewer (pelanggan)');
 emit(customerVerify(0, 0));

@@ -5,10 +5,10 @@ File utama: `sumoyaki-ui.figcraft` (6 halaman, 17 variabel warna di koleksi "Sum
 | Halaman FigCraft | Isi |
 |---|---|
 | 01 Design System | Palet token warna, tipografi Poppins + Nunito Sans, komponen inti, aturan PRD, responsif, catatan Recharts |
-| 02 Admin - Pesanan (admin/orders) | `/admin/orders` (desktop 1440 & mobile 390) + `/admin/orders/:orderCode` (detail & kontrol status terpisah) |
-| 03 Admin - Dashboard (admin/dashboard) | `/admin/dashboard`: desktop 1440 & mobile 390 (Rekap Permintaan, Status Pembayaran, Kecil/Sedang/Besar, Okonomiyaki, Tren Mingguan) |
-| 04 Catat Pesanan & Input Chat AI | `/admin/orders/new` (formulir multi-item + live preview) & `/admin/ai-extract` (tempel chat + draf ekstraksi AI & checklist `uncertain_fields`) |
-| 05 Landing dan Login Admin | `/` Landing (desktop/mobile) & `/login` Login Admin split-card (normal, error 401, mobile) |
+| 02 Admin - Pesanan (admin/orders) | `/admin/orders` (desktop 1440 & mobile 390), `/admin/orders/:orderCode` (detail & kontrol status terpisah), dan `/admin/orders/:orderCode/edit` (ubah pesanan) |
+| 03 Admin - Dashboard (admin/dashboard) | `/admin/dashboard` & `/admin/analytics`: desktop 1440, mobile 390 (Rekap Permintaan, Status Pembayaran, Kecil/Sedang/Besar, Okonomiyaki, Tren Mingguan), serta state error `502 ANALYTICS_UNAVAILABLE` pada `/admin/analytics` |
+| 04 Catat Pesanan & Input Chat AI | `/admin/orders/new` (formulir multi-item + live preview) & `/admin/ai-extract` (tempel chat + draf ekstraksi AI & checklist `uncertain_fields`, state error ekstraksi AI, dan state toast sukses konfirmasi) |
+| 05 Landing dan Login Admin | `/` Landing (desktop/mobile), `/login` Login Admin split-card (normal, error 401, mobile), dan `*` Halaman 404 (`NotFoundPage`) |
 | 06 Customer Viewer (pelanggan) | `/lacak` Verifikasi (normal, gagal 401, rate limit 429) & hasil detail baca-saja (desktop/mobile) |
 
 ## Dibaca lewat figcraft-cli

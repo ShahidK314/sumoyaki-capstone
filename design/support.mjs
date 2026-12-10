@@ -29,7 +29,7 @@ function stepper(n) {
   return F('stepper', { dir: 'h', gap: 10, cx: 'center' }, [b('minus', 'minus'), valBox, b('plus', 'plus')]);
 }
 
-function itemFormRow(idx, it) {
+function itemFormRow(idx, it, removable = false) {
   const tak = it.p === 'TAKOYAKI';
   const topLabel = TOP[it.top]?.label || 'Octopus';
   return F(`order-item-row-${idx - 1}`, { dir: 'v', gap: 16, fw: true, pad: 20, bg: C.alt, r: 14, stroke: C.line }, [
@@ -39,6 +39,11 @@ function itemFormRow(idx, it) {
         T(`Item ${idx}`, { s: 15, w: 600, f: FH }),
         T(`${pName(it.p)} · ${it.per} pcs/box · ${topLabel}`, { s: 12, c: C.muted }),
       ]),
+      ...(removable
+        ? [F('btn/Hapus', { dir: 'h', gap: 6, cx: 'center', h: 40, pad: [0, 12, 0, 12], bg: C.white, r: 12, stroke: C.redLine }, [
+            I('x', 14, C.red, 2), T('Hapus', { s: 12, w: 700, c: C.red }),
+          ])]
+        : []),
     ]),
     F('produk', { dir: 'v', gap: 6, fw: true }, [
       T('Produk *', { s: 13, w: 700 }),
@@ -327,6 +332,265 @@ export function aiExtractDesktop(x, y) {
         rightCol,
       ]),
     ]),
+  ]);
+}
+
+// ---------- 02d: Ubah Pesanan (/admin/orders/:orderCode/edit) 1:1 with EditOrderPage.jsx ----------
+export function editOrderDesktop(x, y) {
+  const W = 1440, H = 1860;
+  const o = ORDERS[0];
+  const contentW = W - 248 - 56; // 1136
+  const formW = 744, previewW = contentW - formW - 24; // 368
+
+  const formCol = F('edit-order-form', { dir: 'v', gap: 20, w: formW }, [
+    card('sec-pelanggan', { dir: 'v', gap: 16, fw: true, pad: 24 }, [
+      F('head', { dir: 'v', gap: 2, fw: true }, [
+        T('Identitas Pelanggan', { s: 17, w: 600, f: FH }),
+        T('Status pesanan dan status pembayaran tidak diubah melalui halaman ini.', { s: 13, c: C.muted }),
+      ]),
+      F('grid', { dir: 'h', gap: 16, fw: true }, [
+        field('Nama pelanggan *', o.name, { icon: 'user', h: 44 }),
+        field('Nomor WhatsApp *', o.wa, { icon: 'wa', h: 44 }),
+      ]),
+    ]),
+    card('sec-items', { dir: 'v', gap: 16, fw: true, pad: 24 }, [
+      F('head', { dir: 'h', cx: 'center', gap: 12, fw: true }, [
+        F('t', { dir: 'v', gap: 2, fw: true }, [
+          T('Daftar Item Pesanan', { s: 17, w: 600, f: FH }),
+          T('Takoyaki 5/10/15 pcs per box, Okonomiyaki 1 pcs per box.', { s: 13, c: C.muted }),
+        ]),
+        button('Tambah Baris Item', { kind: 'soft', icon: 'plus', h: 44, s: 13 }),
+      ]),
+      itemFormRow(1, o.items[0], true),
+      itemFormRow(2, o.items[1], true),
+    ]),
+    card('sec-jadwal', { dir: 'v', gap: 16, fw: true, pad: 24 }, [
+      F('grid', { dir: 'h', gap: 16, fw: true }, [
+        field('Tanggal pemenuhan *', '06/12/2026', { icon: 'cal', right: 'cal', h: 44, hint: 'Format tampilan DD/MM/YYYY (Asia/Jakarta). Hanya tanggal yang disimpan.' }),
+        field('Catatan pesanan (opsional)', o.notes, { h: 44, hint: 'Opsional untuk keterangan umum pesanan.' }),
+      ]),
+    ]),
+    F('footer-actions', { dir: 'h', gap: 12, mx: 'max', cx: 'center', fw: true }, [
+      button('Batal', { kind: 'secondary', h: 46 }),
+      button('Simpan Perubahan', { kind: 'primary', icon: 'check', h: 46 }),
+    ]),
+  ]);
+
+  const previewCard = card('order-summary-preview', { dir: 'v', gap: 16, w: previewW, pad: 20 }, [
+    F('top', { dir: 'h', cx: 'center', fw: true }, [
+      F('t', { dir: 'v', gap: 2 }, [
+        T('PRATINJAU RINGKASAN', { s: 11, w: 700, c: C.muted, ls: '6%' }),
+        T('Pratinjau Perubahan', { s: 17, w: 600, f: FH }),
+      ]),
+      spacer(),
+      F('draft-pill', { dir: 'h', pad: [4, 10, 4, 10], bg: C.alt, r: 999, stroke: C.line }, [T('Belum disimpan', { s: 11, w: 700, c: C.muted })]),
+    ]),
+    F('badges', { dir: 'h', gap: 8 }, [badge('status', STATUS[o.status], 11), badge('payment', PAY[o.pay], 11)]),
+    F('customer-box', { dir: 'v', gap: 8, fw: true, pad: 14, bg: C.alt, r: 12, stroke: C.line }, [
+      F('r1', { dir: 'h', gap: 8, cx: 'center' }, [I('user', 15, C.muted), T(o.name, { s: 13, w: 700 })]),
+      F('r2', { dir: 'h', gap: 8, cx: 'center' }, [I('wa', 15, C.muted), T(o.wa, { s: 13, c: C.muted })]),
+      F('r3', { dir: 'h', gap: 8, cx: 'center' }, [I('cal', 15, C.muted), T(o.date, { s: 13, c: C.muted })]),
+    ]),
+    F('items-head', { dir: 'h', cx: 'center', fw: true }, [
+      T('ITEM PESANAN', { s: 11, w: 700, c: C.muted, ls: '6%' }),
+      spacer(),
+      T('3 BOX · 21 PCS', { s: 11, w: 700, c: C.muted, ls: '6%' }),
+    ]),
+    ...o.items.map((it, i) => F(`preview-item-${i + 1}`, { dir: 'h', gap: 10, cx: 'center', fw: true, pad: 12, bg: C.white, r: 12, stroke: C.line }, [
+      productGlyph(it.p, 32),
+      F('t', { dir: 'v', fw: true }, [
+        T(pName(it.p), { s: 13, w: 700 }),
+        T(`Box isi ${it.per} pcs · ${it.box} box · ${pcs(it)} pcs`, { s: 12, c: C.muted, fill: true }),
+      ]),
+      topChip(it.top, 11),
+    ])),
+  ]);
+
+  return F('Admin Edit Order / Desktop 1440', { dir: 'h', w: W, h: H, bg: C.bg, x, y, clip: true }, [
+    sidebar('orders', H),
+    F('main', { dir: 'v', fw: true, fh: true }, [
+      adminHeaderDesktop(`Ubah Pesanan · ${o.code}`, 'Perbaiki data pelanggan, item, atau jadwal pemenuhan tanpa membuat kode pesanan baru.'),
+      F('content', { dir: 'v', gap: 20, fw: true, fh: true, pad: 28 }, [
+        F('top-actions', { dir: 'h', cx: 'center', fw: true }, [
+          button('Kembali ke Detail Pesanan', { kind: 'secondary', icon: 'chevL', h: 44, s: 13 }),
+          spacer(),
+          F('code-badge', { dir: 'h', gap: 6, cx: 'center', pad: [8, 14, 8, 14], bg: C.alt, r: 12, stroke: C.line }, [
+            T('Kode Tetap:', { s: 13, w: 700 }),
+            T(o.code, { s: 13, w: 700, ls: '2%' }),
+          ]),
+        ]),
+        F('edit-grid', { dir: 'h', gap: 24, fw: true }, [formCol, previewCard]),
+      ]),
+    ]),
+  ]);
+}
+
+// ---------- 04c: Input Cepat Chat AI - Error & Toast Sukses States ----------
+function aiPastePanel(w, rawText, countText) {
+  const presetBtn = (t) => F(`preset/${t}`, { dir: 'h', cx: 'center', h: 38, pad: [0, 12, 0, 12], bg: C.bg, r: 12, stroke: C.line }, [
+    T(t, { s: 12, w: 600 }),
+  ]);
+  return card('paste-chat-panel', { dir: 'v', gap: 18, w, pad: 24 }, [
+    F('head', { dir: 'h', cx: 'center', gap: 10, fw: true }, [
+      F('t', { dir: 'v', gap: 2, fw: true }, [
+        T('Tempel Chat Pelanggan', { s: 18, w: 600, f: FH }),
+        T('Tempel teks chat WhatsApp lalu jalankan ekstraksi AI untuk membuat draf pesanan.', { s: 12, c: C.muted, fill: true }),
+      ]),
+      F('ai-pill', { dir: 'h', gap: 6, cx: 'center', pad: [4, 10, 4, 10], bg: C.tint, r: 999 }, [
+        I('spark', 13, C.primaryDark, 2), T('AI Draf', { s: 11, w: 700, c: C.primaryDark }),
+      ]),
+    ]),
+    F('presets', { dir: 'v', gap: 8, fw: true }, [
+      T('Pilih contoh chat tiruan:', { s: 12, w: 600, c: C.muted }),
+      F('wrap', { dir: 'h', gap: 8, wrap: true, fw: true }, [
+        presetBtn('Contoh 1: Multi-item + Jam'),
+        presetBtn('Contoh 2: Takoyaki Campur'),
+        presetBtn('Contoh 3: Okonomiyaki Keju'),
+      ]),
+    ]),
+    F('textarea-field', { dir: 'v', gap: 6, fw: true }, [
+      T('Teks Percakapan WhatsApp', { s: 13, w: 700 }),
+      F('textarea', { dir: 'v', fw: true, h: 148, pad: 14, bg: C.white, r: 12, stroke: C.line }, [
+        T(rawText || 'Tempel chat pesanan WhatsApp di sini...', { s: 14, c: rawText ? C.ink : C.hint, fill: true, lh: '150%' }),
+      ]),
+      F('counter', { dir: 'h', cx: 'center', fw: true }, [
+        T(countText, { s: 12, c: C.muted }),
+        spacer(),
+        T('Bersihkan teks', { s: 12, w: 700, c: C.primary }),
+      ]),
+    ]),
+    F('btns', { dir: 'h', gap: 12, fw: true }, [
+      button('Ekstrak dengan AI', { kind: 'primary', icon: 'spark', fw: true, h: 46 }),
+      button('Input Manual', { kind: 'soft', icon: 'edit', h: 46, s: 13 }),
+    ]),
+  ]);
+}
+
+export function aiExtractErrorDesktop(x, y) {
+  const W = 1440, H = 900;
+  const contentW = W - 248 - 56;
+  const leftW = 456, rightW = contentW - leftW - 24;
+  const chat = 'Kak, mau pesen takoyaki isi 10 dua box topping octopus, sama okonomiyaki satu ya. Buat hari sabtu jam 4 sore. Atas nama Rina, wa 0812-0000-1201';
+
+  const rightCol = card('draft-error-panel', { dir: 'v', gap: 18, w: rightW, pad: 24 }, [
+    F('head', { dir: 'h', cx: 'center', gap: 14, fw: true, pad: [0, 0, 12, 0], strokeSides: [false, false, true, false], stroke: C.line }, [
+      F('t', { dir: 'v', gap: 2, fw: true }, [
+        T('Draf Hasil Ekstraksi', { s: 18, w: 600, f: FH }),
+        T('Draf belum disimpan sebagai pesanan sampai Anda memeriksanya.', { s: 12, c: C.muted, fill: true }),
+      ]),
+      F('pill/Belum disimpan', { dir: 'h', gap: 6, cx: 'center', pad: [5, 12, 5, 12], bg: C.tint, r: 999 }, [
+        I('spark', 14, C.primaryDark, 2), T('Belum disimpan', { s: 12, w: 700, c: C.primaryDark }),
+      ]),
+    ]),
+    F('preserved-chat', { dir: 'v', gap: 4, fw: true, pad: 14, bg: C.alt, r: 12, stroke: C.line }, [
+      T('TEKS CHAT ASLI TERSIMPAN', { s: 11, w: 700, c: C.muted, ls: '6%' }),
+      T(chat, { s: 13, fill: true }),
+    ]),
+    F('extract-error-alert', { dir: 'v', gap: 12, fw: true, pad: 16, bg: C.redTint, r: 12, stroke: '#F5B7B1' }, [
+      F('title', { dir: 'h', gap: 8, cx: 'center', fw: true }, [
+        I('alert', 18, '#8A1C13', 2),
+        T('Layanan ekstraksi AI sedang tidak tersedia', { s: 14, w: 700, c: '#8A1C13' }),
+      ]),
+      T('Permintaan ekstraksi gagal diproses atau melebihi batas waktu. Teks chat asli Anda tetap aman — silakan coba lagi atau lanjutkan ke formulir input manual.', { s: 13, c: '#8A1C13', fill: true, lh: '150%' }),
+      F('actions', { dir: 'h', gap: 10 }, [
+        F('btn/Coba Lagi', { dir: 'h', mx: 'center', cx: 'center', h: 44, pad: [0, 16, 0, 16], bg: C.white, r: 12, stroke: C.red }, [
+          T('Coba Lagi', { s: 12, w: 700, c: C.red }),
+        ]),
+        button('Lanjut ke Formulir Manual', { kind: 'primary', icon: 'edit', h: 44, s: 12 }),
+      ]),
+    ]),
+    F('empty-draft-note', { dir: 'v', gap: 6, cx: 'center', fw: true, pad: 28, bg: C.bg, r: 12, stroke: C.line }, [
+      T('Belum ada draf ekstraksi', { s: 14, w: 700, c: C.ink }),
+      T('Jalankan ulang ekstraksi AI atau gunakan formulir manual untuk mencatat pesanan ini.', { s: 12, c: C.muted, align: 'center', fill: true }),
+    ]),
+  ]);
+
+  return F('Input Cepat Chat AI / Desktop 1440 - Error', { dir: 'h', w: W, h: H, bg: C.bg, x, y, clip: true }, [
+    sidebar('ai', H),
+    F('main', { dir: 'v', fw: true, fh: true }, [
+      adminHeaderDesktop('Input Cepat Chat AI', 'Tempel percakapan WhatsApp pelanggan untuk diurai menjadi draf pesanan.'),
+      F('content', { dir: 'h', gap: 24, fw: true, fh: true, pad: 28 }, [
+        aiPastePanel(leftW, chat, '143 / 2000 karakter'),
+        rightCol,
+      ]),
+    ]),
+  ]);
+}
+
+export function aiExtractSuccessToastDesktop(x, y) {
+  const W = 1440, H = 900;
+  const contentW = W - 248 - 56;
+  const leftW = 456, rightW = contentW - leftW - 24;
+  const o = ORDERS[0];
+
+  const toast = F('ai-extract-success-toast', { dir: 'h', gap: 16, cx: 'center', fw: true, pad: [14, 16, 14, 16], bg: C.greenTint, r: 16, stroke: '#9CC997' }, [
+    F('left', { dir: 'h', gap: 10, cx: 'center', fw: true }, [
+      F('check-dot', { dir: 'h', w: 28, h: 28, mx: 'center', cx: 'center', bg: C.green, r: 14 }, [I('check', 15, C.white, 2.4)]),
+      F('txt', { dir: 'v', gap: 2, fw: true }, [
+        T(`Pesanan ${o.code} berhasil disimpan`, { s: 14, w: 700, c: '#1E4628' }),
+        T(`Pesanan untuk ${o.name} (2026-12-06) tercatat dengan status awal DIPROSES.`, { s: 12, c: '#1E4628', fill: true }),
+      ]),
+    ]),
+    F('actions', { dir: 'h', gap: 8, cx: 'center' }, [
+      button('Lihat Detail Pesanan', { kind: 'green', h: 38, s: 12 }),
+      F('btn/Ke Daftar Pesanan', { dir: 'h', cx: 'center', h: 38, pad: [0, 14, 0, 14], bg: C.white, r: 12, stroke: '#9CC997' }, [
+        T('Ke Daftar Pesanan', { s: 12, w: 700, c: C.green }),
+      ]),
+      F('btn/Tutup', { dir: 'h', w: 38, h: 38, mx: 'center', cx: 'center', r: 12 }, [I('x', 16, C.green, 2)]),
+    ]),
+  ]);
+
+  const rightCol = card('draft-empty-panel', { dir: 'v', gap: 18, w: rightW, pad: 24 }, [
+    F('head', { dir: 'h', cx: 'center', gap: 14, fw: true, pad: [0, 0, 12, 0], strokeSides: [false, false, true, false], stroke: C.line }, [
+      F('t', { dir: 'v', gap: 2, fw: true }, [
+        T('Draf Hasil Ekstraksi', { s: 18, w: 600, f: FH }),
+        T('Draf belum disimpan sebagai pesanan sampai Anda memeriksanya.', { s: 12, c: C.muted, fill: true }),
+      ]),
+      F('pill/Belum disimpan', { dir: 'h', gap: 6, cx: 'center', pad: [5, 12, 5, 12], bg: C.tint, r: 999 }, [
+        I('spark', 14, C.primaryDark, 2), T('Belum disimpan', { s: 12, w: 700, c: C.primaryDark }),
+      ]),
+    ]),
+    F('empty-state', { dir: 'v', gap: 10, cx: 'center', mx: 'center', fw: true, pad: 44, bg: C.bg, r: 14, stroke: C.line }, [
+      F('ic', { dir: 'h', w: 48, h: 48, mx: 'center', cx: 'center', r: 14, bg: C.tint }, [I('spark', 22, C.primary, 1.9)]),
+      T('Siap untuk chat pesanan berikutnya', { s: 16, w: 600, f: FH }),
+      T('Tempel percakapan WhatsApp pelanggan di panel kiri lalu tekan Ekstrak dengan AI untuk membuat draf pesanan baru.', { s: 13, c: C.muted, align: 'center', fill: true }),
+    ]),
+  ]);
+
+  return F('Input Cepat Chat AI / Desktop 1440 - Toast Sukses', { dir: 'h', w: W, h: H, bg: C.bg, x, y, clip: true }, [
+    sidebar('ai', H),
+    F('main', { dir: 'v', fw: true, fh: true }, [
+      adminHeaderDesktop('Input Cepat Chat AI', 'Tempel percakapan WhatsApp pelanggan untuk diurai menjadi draf pesanan.'),
+      F('content', { dir: 'v', gap: 20, fw: true, fh: true, pad: 28 }, [
+        toast,
+        F('cols', { dir: 'h', gap: 24, fw: true }, [
+          aiPastePanel(leftW, '', '0 / 2000 karakter'),
+          rightCol,
+        ]),
+      ]),
+    ]),
+  ]);
+}
+
+// ---------- 05c: Halaman 404 (*) 1:1 with NotFoundPage.jsx ----------
+export function notFoundDesktop(x, y) {
+  return F('Not Found 404 / Desktop 1440', { dir: 'v', w: 1440, h: 900, bg: C.bg, x, y, clip: true }, [
+    publicHeader(1440, 144, trackShortcut(13, 44)),
+    F('main', { dir: 'h', fw: true, fh: true, mx: 'center', cx: 'center', pad: [40, 24, 40, 24] }, [
+      card('not-found-card', { dir: 'v', gap: 20, w: 672, cx: 'center', pad: 40 }, [
+        F('ic', { dir: 'h', w: 56, h: 56, mx: 'center', cx: 'center', r: 16, bg: C.tint }, [I('alert', 28, C.primary, 2)]),
+        F('copy', { dir: 'v', gap: 8, cx: 'center', fw: true }, [
+          T('KESALAHAN 404', { s: 12, w: 700, c: C.primaryDark, ls: '7%' }),
+          T('Halaman Tidak Ditemukan', { s: 30, w: 600, f: FH, align: 'center' }),
+          T('Alamat halaman yang Anda buka tidak tersedia atau sudah dipindahkan. Silakan kembali ke beranda atau lacak pesanan Anda.', { s: 15, c: C.muted, align: 'center', width: 460, lh: '155%' }),
+        ]),
+        F('actions', { dir: 'h', gap: 12, mx: 'center', cx: 'center' }, [
+          button('Kembali ke Beranda', { kind: 'primary', icon: 'home', h: 46, s: 14 }),
+          button('Lacak Pesanan', { kind: 'secondary', icon: 'receipt', h: 46, s: 14 }),
+        ]),
+      ]),
+    ]),
+    publicFooter(1440, 144),
   ]);
 }
 

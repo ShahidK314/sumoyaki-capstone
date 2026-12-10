@@ -252,3 +252,30 @@ export function dashboardMobile(x, y) {
     adminBottomNav('dash'),
   ]);
 }
+
+export function dashboardAnalyticsErrorDesktop(x, y) {
+  const W = 1440, H = 900;
+  const contentW = W - 248 - 56; // 1136
+  return F('Admin Analisis / Desktop 1440 - Error (502)', { dir: 'h', w: W, h: H, bg: C.bg, x, y, clip: true }, [
+    sidebar('analytics', H),
+    F('main', { dir: 'v', fw: true, fh: true }, [
+      adminHeaderDesktop('Halo, Admin', 'Ringkasan permintaan Sumoyaki'),
+      F('content', { dir: 'v', gap: 16, fw: true, fh: true, pad: 28 }, [
+        filterBar(contentW, false),
+        F('error-state/502', { dir: 'v', gap: 16, fw: true, pad: 32, bg: '#FFF8F6', r: 16, stroke: '#F3C6BE' }, [
+          F('head', { dir: 'h', gap: 14, fw: true }, [
+            F('ic', { dir: 'h', w: 40, h: 40, mx: 'center', cx: 'center', r: 12, bg: C.tint }, [I('info', 20, C.primary, 1.9)]),
+            F('txt', { dir: 'v', gap: 4, fw: true }, [
+              T('Layanan analisis sedang tidak tersedia', { s: 18, w: 600, f: FH }),
+              T('Sumber hasil analisis belum dapat dijangkau saat ini (502 ANALYTICS_UNAVAILABLE). Anda tetap dapat mencatat dan mengelola pesanan seperti biasa.', { s: 14, c: C.muted, fill: true, lh: '155%' }),
+            ]),
+          ]),
+          F('actions', { dir: 'h', gap: 12 }, [
+            button('Coba Lagi', { kind: 'primary', h: 44, s: 14 }),
+            button('Buka Daftar Pesanan', { kind: 'secondary', h: 44, s: 14 }),
+          ]),
+        ]),
+      ]),
+    ]),
+  ]);
+}
