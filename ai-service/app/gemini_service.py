@@ -479,6 +479,21 @@ def _retry_fits_budget(start_time: float, settings: Settings) -> bool:
     return needed_s <= max(1, settings.request_timeout_seconds)
 
 
+def _build_thinking_config(model_name: str) -> Any | None:
+    """Minimize or disable thinking latency according to model family support."""
+    thinking_cls = getattr(types, "ThinkingConfig", None)
+    if thinking_cls is None:
+        return None
+    normalized = (model_name or "").strip().lower()
+    if "gemini-3" in normalized:
+        thinking_level_enum = getattr(types, "ThinkingLevel", None)
+        minimal_level = getattr(thinking_level_enum, "MINIMAL", "MINIMAL") if thinking_level_enum else "MINIMAL"
+        return thinking_cls(thinking_level=minimal_level)
+    if "gemini-2.5" in normalized:
+        return thinking_cls(thinking_budget=0)
+    return None
+
+
 def build_gemini_client(settings: Settings) -> genai.Client:
     """Create a Google Gemini Developer API client configured with provider timeout."""
     timeout_ms = max(1, settings.provider_timeout_seconds) * 1000
@@ -511,12 +526,16 @@ def extract_order_with_gemini(
 
     active_client = client or build_gemini_client(settings)
     user_prompt = build_extraction_prompt(req)
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
-        temperature=0.1,
-        response_mime_type="application/json",
-        response_schema=GeminiResponseSchema,
-    )
+    thinking_config = _build_thinking_config(model_name)
+    config_kwargs: dict[str, Any] = {
+        "system_instruction": SYSTEM_INSTRUCTION,
+        "temperature": 0.1,
+        "response_mime_type": "application/json",
+        "response_schema": GeminiResponseSchema,
+    }
+    if thinking_config is not None:
+        config_kwargs["thinking_config"] = thinking_config
+    config = types.GenerateContentConfig(**config_kwargs)
 
     try:
         response = None

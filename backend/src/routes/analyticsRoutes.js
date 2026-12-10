@@ -13,6 +13,7 @@ function createAnalyticsHandler(db, serviceFn) {
   return async (req, res, next) => {
     try {
       const result = await serviceFn(db, req.query);
+      res.set('Cache-Control', 'no-store');
       return res.status(200).json(result);
     } catch (err) {
       return next(err);
@@ -39,6 +40,9 @@ export function createAnalyticsRouter({ db, requireAdmin }) {
   const router = Router();
   const authGuard = resolveAuthGuard(requireAdmin);
   const validateFilter = validateRequest({ query: analyticsFilterQuerySchema });
+
+  // Alias API-16 — GET /api/v1/analytics/summary (selaras dengan GET /api/v1/dashboard/summary)
+  router.get('/summary', authGuard, validateFilter, createAnalyticsHandler(db, getDashboardSummary));
 
   // API-17 — GET /api/v1/analytics/toppings
   router.get('/toppings', authGuard, validateFilter, createAnalyticsHandler(db, getToppingAnalytics));

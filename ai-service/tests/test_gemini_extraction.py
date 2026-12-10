@@ -13,6 +13,7 @@ from app.gemini_service import (
     RETRY_DELAY_S,
     WARN_TIME,
     WARN_WEEKDAY,
+    _build_thinking_config,
     today_label,
 )
 from app.main import app
@@ -400,6 +401,15 @@ class TestGeminiExtractionEndpoint(unittest.TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json()["data"]["active_model"]["model"], "gemini-3.5-flash-lite")
+
+    def test_thinking_config_minimizes_latency_by_model_family(self):
+        tc_v3 = _build_thinking_config("gemini-3.5-flash-lite")
+        self.assertIsNotNone(tc_v3)
+        self.assertEqual(str(tc_v3.thinking_level).split(".")[-1], "MINIMAL")
+
+        tc_v25 = _build_thinking_config("gemini-2.5-flash-lite")
+        self.assertIsNotNone(tc_v25)
+        self.assertEqual(tc_v25.thinking_budget, 0)
 
 
 if __name__ == "__main__":

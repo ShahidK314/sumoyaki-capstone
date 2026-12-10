@@ -25,9 +25,17 @@ import {
 
 const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 
-async function extractChatDraftViaApi(rawText) {
-  const response = await apiClient.post('/ai/extractions', { raw_text: rawText });
+async function extractChatDraftViaApi(rawText, { signal } = {}) {
+  const response = await apiClient.post('/ai/extractions', { raw_text: rawText }, { signal });
   return response?.data?.data;
+}
+
+function isAbortedRequestError(err) {
+  return (
+    err?.code === 'ERR_CANCELED' ||
+    err?.name === 'AbortError' ||
+    err?.name === 'CanceledError'
+  );
 }
 
 async function confirmAiDraftViaApi(payload, draftResult) {
@@ -67,20 +75,35 @@ export default function AiExtractPage({
       null
   );
   const confirmLockRef = useRef(false);
+  const extractAbortRef = useRef(null);
+
+  const cancelInFlightExtraction = () => {
+    if (extractAbortRef.current) {
+      extractAbortRef.current.abort();
+      extractAbortRef.current = null;
+    }
+  };
+
+  useEffect(() => () => cancelInFlightExtraction(), []);
 
   useEffect(() => {
     savePersistedQuickInput({ rawText, draftResult, activeStep, confirmedOrder });
   }, [rawText, draftResult, activeStep, confirmedOrder]);
 
   const handleSelectPreset = (presetText) => {
+    cancelInFlightExtraction();
     setRawText(presetText);
     setTextError('');
     setExtractError(null);
+    setProcessStatus('idle');
   };
 
   const handleTextChange = (e) => {
     const nextVal = e.target.value;
+    cancelInFlightExtraction();
     setRawText(nextVal);
+    setExtractError(null);
+    setProcessStatus((prev) => (prev === 'error' || prev === 'loading' ? 'idle' : prev));
     if (textError) {
       setTextError(validateQuickChatText(nextVal));
     }
@@ -92,11 +115,19 @@ export default function AiExtractPage({
       setTextError(error);
       return;
     }
+    cancelInFlightExtraction();
+    const controller = new AbortController();
+    extractAbortRef.current = controller;
+
     setTextError('');
     setExtractError(null);
     setProcessStatus('loading');
     try {
-      const result = await onExtract(rawText);
+      const result = await onExtract(rawText, { signal: controller.signal });
+      if (controller.signal.aborted || extractAbortRef.current !== controller) {
+        return;
+      }
+      extractAbortRef.current = null;
       setDraftResult(result);
       setCheckedUncertainFields([]);
       setConfirmBanner({ title: '', message: '', summaryList: [] });
@@ -105,6 +136,14 @@ export default function AiExtractPage({
       setActiveStep('review');
       setIsEditingDraft(false);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        extractAbortRef.current !== controller ||
+        isAbortedRequestError(err)
+      ) {
+        return;
+      }
+      extractAbortRef.current = null;
       setDraftResult(null);
       setCheckedUncertainFields([]);
       setConfirmBanner({ title: '', message: '', summaryList: [] });
@@ -330,8 +369,11 @@ export default function AiExtractPage({
                 <button
                   type="button"
                   onClick={() => {
+                    cancelInFlightExtraction();
                     setRawText('');
                     setTextError('');
+                    setExtractError(null);
+                    setProcessStatus('idle');
                     clearPersistedQuickInput();
                   }}
                   className="min-h-[36px] px-2 -mr-2 rounded-lg text-[#AE3024] font-semibold hover:bg-[#FFE9D9]/50 hover:underline transition-colors cursor-pointer"

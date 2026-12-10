@@ -44,6 +44,7 @@ export function AppRoutes({
           <Route path="/admin/orders" element={<OrdersPage />} />
           <Route path="/admin/dashboard" element={<DashboardPage />} />
           <Route path="/admin/analytics" element={<DashboardPage />} />
+          <Route path="/admin/analysis" element={<Navigate to="/admin/analytics" replace />} />
           <Route path="/admin/analisis" element={<Navigate to="/admin/analytics" replace />} />
           <Route path="/admin/orders/new" element={<CreateOrderPage />} />
           <Route path="/admin/orders/:orderCode" element={<OrderDetailPage />} />

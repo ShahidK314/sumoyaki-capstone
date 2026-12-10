@@ -18,7 +18,12 @@ const SOURCE_LABELS = {
   AI_CHAT: 'Input Cepat Chat AI',
 };
 
-export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
+export default function OrderStatusDetailSection({
+  order,
+  onOrderUpdated,
+  onPersistStatus,
+  onPersistPaymentStatus,
+}) {
   const [statusReason, setStatusReason] = useState('');
   const [simulateError, setSimulateError] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState(null);
@@ -32,7 +37,28 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
   const isTerminal = order.status === 'SELESAI' || order.status === 'DIBATALKAN';
   const sourceLabel = SOURCE_LABELS[order.source] || 'Input Manual Admin';
 
-  function handleMarkCompleted() {
+  async function handleMarkCompleted() {
+    if (typeof onPersistStatus === 'function' && !simulateError) {
+      try {
+        const updatedOrder = await onPersistStatus(order, 'SELESAI', statusReason);
+        setStatusFeedback({
+          type: 'success',
+          message: 'Status pesanan berhasil diperbarui menjadi Selesai.',
+        });
+        setStatusReason('');
+        setConfirmCancelOpen(false);
+        if (typeof onOrderUpdated === 'function') {
+          onOrderUpdated(updatedOrder);
+        }
+      } catch (err) {
+        setStatusFeedback({
+          type: 'error',
+          message: err?.normalized?.message || 'Gagal memperbarui status pesanan.',
+        });
+      }
+      return;
+    }
+
     const result = simulateUpdateOrderStatus(order, 'SELESAI', {
       reason: statusReason,
       simulateError,
@@ -57,7 +83,32 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
     }
   }
 
-  function handleConfirmCancel() {
+  async function handleConfirmCancel() {
+    if (typeof onPersistStatus === 'function' && !simulateError) {
+      try {
+        const updatedOrder = await onPersistStatus(
+          order,
+          'DIBATALKAN',
+          statusReason || 'Dibatalkan oleh Admin'
+        );
+        setStatusFeedback({
+          type: 'success',
+          message: 'Pesanan berhasil dibatalkan. Status pembayaran tidak berubah otomatis.',
+        });
+        setStatusReason('');
+        setConfirmCancelOpen(false);
+        if (typeof onOrderUpdated === 'function') {
+          onOrderUpdated(updatedOrder);
+        }
+      } catch (err) {
+        setStatusFeedback({
+          type: 'error',
+          message: err?.normalized?.message || 'Gagal membatalkan pesanan.',
+        });
+      }
+      return;
+    }
+
     const result = simulateUpdateOrderStatus(order, 'DIBATALKAN', {
       reason: statusReason || 'Dibatalkan oleh Admin',
       simulateError,
@@ -82,8 +133,30 @@ export default function OrderStatusDetailSection({ order, onOrderUpdated }) {
     }
   }
 
-  function handlePaymentChange(nextPaymentStatus) {
+  async function handlePaymentChange(nextPaymentStatus) {
     if (order.payment_status === nextPaymentStatus) return;
+
+    if (typeof onPersistPaymentStatus === 'function' && !simulateError) {
+      try {
+        const updatedOrder = await onPersistPaymentStatus(order, nextPaymentStatus);
+        setPaymentFeedback({
+          type: 'success',
+          message:
+            nextPaymentStatus === 'LUNAS'
+              ? 'Status pembayaran diperbarui menjadi Lunas.'
+              : 'Status pembayaran diperbarui menjadi Belum Dibayar.',
+        });
+        if (typeof onOrderUpdated === 'function') {
+          onOrderUpdated(updatedOrder);
+        }
+      } catch (err) {
+        setPaymentFeedback({
+          type: 'error',
+          message: err?.normalized?.message || 'Gagal memperbarui status pembayaran.',
+        });
+      }
+      return;
+    }
 
     const result = simulateUpdatePaymentStatus(order, nextPaymentStatus, {
       simulateError,

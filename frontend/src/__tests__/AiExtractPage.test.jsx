@@ -385,4 +385,45 @@ describe('Halaman Input Cepat Chat AI (Data Tiruan)', () => {
       /^SMY-20261215-[A-Z0-9]{6}$/
     );
   });
+
+  it('mereset banner error timeout saat teks diubah atau preset dipilih, dan membatalkan request berjalan via AbortController', async () => {
+    const signals = [];
+    let rejectFirst;
+    const mockExtractor = vi.fn(
+      (_text, opts) =>
+        new Promise((_resolve, reject) => {
+          signals.push(opts?.signal);
+          rejectFirst = reject;
+        })
+    );
+
+    render(
+      <MemoryRouter>
+        <AiExtractPage onExtract={mockExtractor} />
+      </MemoryRouter>
+    );
+
+    const textarea = screen.getByLabelText(/Teks Percakapan WhatsApp/i);
+
+    // 1) Request pertama gagal 504 -> banner error tampil
+    fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
+    rejectFirst({ response: { status: 504 } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Waktu proses AI habis/i);
+
+    // 2) Mengetik perubahan teks langsung menghapus banner error
+    fireEvent.change(textarea, { target: { value: 'Halo kak pesan takoyaki 1 box isi 10 keju' } });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // 3) Request kedua berjalan lalu pengguna klik preset Contoh 2 -> signal dibatalkan & reject lama diabaikan
+    fireEvent.click(screen.getByRole('button', { name: /Ekstrak dengan AI/i }));
+    expect(signals[1]?.aborted).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: /Contoh 2: Takoyaki Campur/i }));
+    expect(signals[1]?.aborted).toBe(true);
+
+    // Simulasikan timeout lama dari request kedua yang terlambat tiba -> tidak boleh memunculkan alert error
+    rejectFirst({ response: { status: 504 } });
+    await Promise.resolve();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import OrderCard from '../components/orders/OrderCard';
@@ -6,6 +6,18 @@ import OrderSummaryBar from '../components/orders/OrderSummaryBar';
 import OrderFiltersBar from '../components/orders/OrderFiltersBar';
 import { Icon } from '../components/icons/SumoyakiIcons';
 import { MOCK_ORDERS } from '../utils/mockOrderService';
+import { fetchOrdersList } from '../api/ordersApi';
+
+const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
+
+function sortOrdersNewestFirst(list) {
+  return [...list].sort((a, b) => {
+    const at = a?.created_at ? new Date(a.created_at).getTime() : 0;
+    const bt = b?.created_at ? new Date(b.created_at).getTime() : 0;
+    if (bt !== at) return bt - at;
+    return 0;
+  });
+}
 
 export function filterOrders(
   orders,
@@ -13,11 +25,16 @@ export function filterOrders(
 ) {
   const normalizedQuery = typeof searchQuery === 'string' ? searchQuery.trim().toLowerCase() : '';
 
-  return orders.filter((order) => {
+  const filtered = orders.filter((order) => {
     if (normalizedQuery) {
       const name = String(order?.customer_name || '').toLowerCase();
       const code = String(order?.order_code || '').toLowerCase();
-      if (!name.includes(normalizedQuery) && !code.includes(normalizedQuery)) {
+      const whatsapp = String(order?.customer_whatsapp || '').toLowerCase();
+      if (
+        !name.includes(normalizedQuery) &&
+        !code.includes(normalizedQuery) &&
+        !whatsapp.includes(normalizedQuery)
+      ) {
         return false;
       }
     }
@@ -40,32 +57,96 @@ export function filterOrders(
 
     return true;
   });
+
+  return sortOrdersNewestFirst(filtered);
 }
 
-export default function OrdersPage({ orders = MOCK_ORDERS }) {
-  const safeOrders = useMemo(() => (Array.isArray(orders) ? orders : []), [orders]);
+export default function OrdersPage({
+  orders,
+  useApi = orders === undefined && DEFAULT_USE_API,
+  fetchOrders = fetchOrdersList,
+}) {
+  const staticOrders = useMemo(
+    () => (Array.isArray(orders) ? orders : MOCK_ORDERS),
+    [orders]
+  );
+  const [apiOrders, setApiOrders] = useState([]);
+  const [apiMeta, setApiMeta] = useState({ page: 1, per_page: 20, total: 0 });
+  const [page, setPage] = useState(1);
+  const [isLoading, setIsLoading] = useState(useApi);
+  const [loadError, setLoadError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [paymentFilter, setPaymentFilter] = useState('ALL');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
 
+  useEffect(() => {
+    if (!useApi) return undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setIsLoading(true);
+      setLoadError('');
+      try {
+        const result = await fetchOrders(
+          {
+            q: searchQuery.trim() || undefined,
+            status: statusFilter !== 'ALL' ? statusFilter : undefined,
+            payment_status: paymentFilter !== 'ALL' ? paymentFilter : undefined,
+            fulfillment_date_from: dateFrom || undefined,
+            fulfillment_date_to: dateTo || undefined,
+            page,
+            per_page: 20,
+            sort: 'created_at:desc',
+          },
+          { signal: controller.signal }
+        );
+        if (!controller.signal.aborted) {
+          setApiOrders(result.data);
+          setApiMeta(result.meta);
+        }
+      } catch (err) {
+        if (controller.signal.aborted || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
+          return;
+        }
+        setLoadError(
+          err?.normalized?.message || 'Gagal memuat daftar pesanan dari server. Silakan coba lagi.'
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    }, searchQuery.trim() ? 250 : 0);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [useApi, fetchOrders, searchQuery, statusFilter, paymentFilter, dateFrom, dateTo, page]);
+
+  const safeOrders = useApi ? apiOrders : staticOrders;
+
   const filteredOrders = useMemo(
     () =>
-      filterOrders(safeOrders, {
-        searchQuery,
-        statusFilter,
-        paymentFilter,
-        dateFrom,
-        dateTo,
-      }),
-    [safeOrders, searchQuery, statusFilter, paymentFilter, dateFrom, dateTo]
+      useApi
+        ? sortOrdersNewestFirst(apiOrders)
+        : filterOrders(safeOrders, {
+            searchQuery,
+            statusFilter,
+            paymentFilter,
+            dateFrom,
+            dateTo,
+          }),
+    [useApi, apiOrders, safeOrders, searchQuery, statusFilter, paymentFilter, dateFrom, dateTo]
   );
 
   const hasSearch = searchQuery.trim().length > 0;
   const hasFilterControls =
     statusFilter !== 'ALL' || paymentFilter !== 'ALL' || Boolean(dateFrom) || Boolean(dateTo);
   const hasAnyCriteria = hasSearch || hasFilterControls;
+  const totalCount = useApi ? apiMeta.total : safeOrders.length;
+  const totalPages = useApi ? Math.max(1, Math.ceil(apiMeta.total / (apiMeta.per_page || 20))) : 1;
 
   const handleResetAll = () => {
     setSearchQuery('');
@@ -73,6 +154,7 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
     setPaymentFilter('ALL');
     setDateFrom('');
     setDateTo('');
+    setPage(1);
   };
 
   return (
@@ -91,8 +173,11 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama pelanggan atau kode pesanan"
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Cari nama pelanggan, kode pesanan, atau WhatsApp"
               aria-label="Cari nama pelanggan atau kode pesanan"
               className="w-full min-h-[44px] rounded-xl border border-[#EADCCB] bg-white shadow-2xs pl-10 pr-11 text-[14px] text-[#2B1A10] placeholder:text-[#756050] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#AE3024]/30 focus-visible:border-[#AE3024]"
             />
@@ -119,13 +204,25 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
 
         <OrderFiltersBar
           statusFilter={statusFilter}
-          onStatusChange={setStatusFilter}
+          onStatusChange={(val) => {
+            setStatusFilter(val);
+            setPage(1);
+          }}
           paymentFilter={paymentFilter}
-          onPaymentChange={setPaymentFilter}
+          onPaymentChange={(val) => {
+            setPaymentFilter(val);
+            setPage(1);
+          }}
           dateFrom={dateFrom}
-          onDateFromChange={setDateFrom}
+          onDateFromChange={(val) => {
+            setDateFrom(val);
+            setPage(1);
+          }}
           dateTo={dateTo}
-          onDateToChange={setDateTo}
+          onDateToChange={(val) => {
+            setDateTo(val);
+            setPage(1);
+          }}
           hasActiveFilters={hasAnyCriteria}
           onReset={handleResetAll}
         />
@@ -134,14 +231,32 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
           <h2 className="font-heading text-[18px] font-semibold text-[#2B1A10]">
             Semua Pesanan{' '}
             <span className="text-[13px] font-normal text-[#6F5A4A]">
-              {hasAnyCriteria
-                ? `(${filteredOrders.length} dari ${safeOrders.length} pesanan)`
-                : `(${safeOrders.length} pesanan)`}
+              {useApi
+                ? `(${totalCount} pesanan)`
+                : hasAnyCriteria
+                  ? `(${filteredOrders.length} dari ${safeOrders.length} pesanan)`
+                  : `(${safeOrders.length} pesanan)`}
             </span>
           </h2>
         </div>
 
-        {safeOrders.length === 0 ? (
+        {loadError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-[#F3B7B1] bg-[#FDE7E4] px-4 py-3 text-[13px] font-semibold text-[#8A1C13]"
+          >
+            {loadError}
+          </div>
+        )}
+
+        {isLoading ? (
+          <div
+            role="status"
+            className="rounded-2xl border border-[#EADCCB] bg-white p-8 text-center text-[14px] text-[#6F5A4A]"
+          >
+            Memuat daftar pesanan...
+          </div>
+        ) : !hasAnyCriteria && safeOrders.length === 0 ? (
           <div
             role="status"
             className="rounded-2xl border border-[#EADCCB] bg-white p-8 text-center space-y-3"
@@ -192,11 +307,38 @@ export default function OrdersPage({ orders = MOCK_ORDERS }) {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredOrders.map((order) => (
-              <OrderCard key={order.id || order.order_code} order={order} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredOrders.map((order) => (
+                <OrderCard key={order.id || order.order_code} order={order} />
+              ))}
+            </div>
+            {useApi && totalPages > 1 && (
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <span className="text-[13px] text-[#6F5A4A]">
+                  Halaman {page} dari {totalPages}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF6EC] disabled:opacity-50 disabled:cursor-not-allowed text-[13px] font-bold text-[#2B1A10] cursor-pointer"
+                  >
+                    Sebelumnya
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#EADCCB] bg-white hover:bg-[#FFF6EC] disabled:opacity-50 disabled:cursor-not-allowed text-[13px] font-bold text-[#2B1A10] cursor-pointer"
+                  >
+                    Berikutnya
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </AdminShell>

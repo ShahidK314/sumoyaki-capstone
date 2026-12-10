@@ -10,6 +10,64 @@ export class AnalyticsUnavailableError extends Error {
   }
 }
 
+const DEFAULT_ANALYTICS_CACHE_TTL_MS = 30_000;
+let analyticsCacheByDb = new WeakMap();
+
+export function invalidateAnalyticsCache() {
+  analyticsCacheByDb = new WeakMap();
+}
+
+function getAnalyticsCacheTtlMs() {
+  if (process.env.NODE_ENV === 'test') {
+    return 0;
+  }
+  return DEFAULT_ANALYTICS_CACHE_TTL_MS;
+}
+
+function getDbCacheMap(db) {
+  if (!db || (typeof db !== 'object' && typeof db !== 'function')) {
+    return null;
+  }
+  let map = analyticsCacheByDb.get(db);
+  if (!map) {
+    map = new Map();
+    analyticsCacheByDb.set(db, map);
+  }
+  return map;
+}
+
+async function withAnalyticsCache(db, cacheKey, computeFn) {
+  const ttlMs = getAnalyticsCacheTtlMs();
+  const cacheMap = ttlMs > 0 ? getDbCacheMap(db) : null;
+  const now = Date.now();
+  if (cacheMap) {
+    const cached = cacheMap.get(cacheKey);
+    if (cached && cached.expiresAt > now) {
+      return cached.value;
+    }
+  }
+  const value = await computeFn();
+  if (cacheMap) {
+    cacheMap.set(cacheKey, {
+      value,
+      expiresAt: Date.now() + ttlMs,
+    });
+  }
+  return value;
+}
+
+function isTransientConnectionError(err) {
+  if (!err) return false;
+  if (isDatabaseUnavailableError(err)) return true;
+  const msg = String(err.message || '').toLowerCase();
+  return (
+    err.code === 'ECONNRESET' ||
+    err.code === '57P01' ||
+    msg.includes('connection terminated') ||
+    msg.includes('socket hang up')
+  );
+}
+
 const TOPPING_ORDER = ['OCTOPUS', 'KEJU', 'CAMPUR'];
 const TAKOYAKI_PORTIONS = [
   { label: 'Kecil', pieces_per_box: 5 },
@@ -73,11 +131,22 @@ async function fetchOrders(db, { filters, excludeCancelled, includeItems = false
     ...(excludeCancelled ? { status: { not: 'DIBATALKAN' } } : {}),
   };
 
-  try {
-    const rows = await db.order.findMany({
+  const runQuery = () =>
+    db.order.findMany({
       where,
       ...(includeItems ? { include: { items: true } } : {}),
     });
+
+  try {
+    let rows;
+    try {
+      rows = await runQuery();
+    } catch (firstErr) {
+      if (!isTransientConnectionError(firstErr)) {
+        throw firstErr;
+      }
+      rows = await runQuery();
+    }
 
     const filtered = filters.month !== null && filters.year === null
       ? rows.filter((r) => matchesMonthFilter(r.fulfillment_date, filters.month))
@@ -119,49 +188,52 @@ function toSharePct(part, total) {
  */
 export async function getDashboardSummary(db, query = {}) {
   const filters = normalizeFilters(query);
-  const allOrders = await fetchOrders(db, { filters, excludeCancelled: false });
+  const cacheKey = `summary:${filters.year ?? 'ALL'}:${filters.month ?? 'ALL'}`;
+  return withAnalyticsCache(db, cacheKey, async () => {
+    const allOrders = await fetchOrders(db, { filters, excludeCancelled: false });
 
-  const statusCounts = { DIPROSES: 0, SELESAI: 0, DIBATALKAN: 0 };
-  const paymentCounts = { BELUM_DIBAYAR: 0, LUNAS: 0 };
+    const statusCounts = { DIPROSES: 0, SELESAI: 0, DIBATALKAN: 0 };
+    const paymentCounts = { BELUM_DIBAYAR: 0, LUNAS: 0 };
 
-  for (const order of allOrders) {
-    if (Object.hasOwn(statusCounts, order.status)) {
-      statusCounts[order.status] += 1;
+    for (const order of allOrders) {
+      if (Object.hasOwn(statusCounts, order.status)) {
+        statusCounts[order.status] += 1;
+      }
+      if (Object.hasOwn(paymentCounts, order.payment_status)) {
+        paymentCounts[order.payment_status] += 1;
+      }
     }
-    if (Object.hasOwn(paymentCounts, order.payment_status)) {
-      paymentCounts[order.payment_status] += 1;
-    }
-  }
 
-  const totalOrders = statusCounts.DIPROSES + statusCounts.SELESAI;
-  const empty = allOrders.length === 0;
+    const totalOrders = statusCounts.DIPROSES + statusCounts.SELESAI;
+    const empty = allOrders.length === 0;
 
-  return {
-    data: {
-      total_orders: totalOrders,
-      by_status: [
-        { status: 'DIPROSES', count: statusCounts.DIPROSES },
-        { status: 'SELESAI', count: statusCounts.SELESAI },
-        { status: 'DIBATALKAN', count: statusCounts.DIBATALKAN },
-      ],
-      by_payment_status: [
-        { payment_status: 'BELUM_DIBAYAR', count: paymentCounts.BELUM_DIBAYAR },
-        { payment_status: 'LUNAS', count: paymentCounts.LUNAS },
-      ],
-    },
-    meta: buildMeta({
-      filters,
-      empty,
-      metric_definitions: {
-        total_orders:
-          'jumlah pesanan aktif (DIPROSES + SELESAI) setelah filter, TIDAK termasuk pesanan DIBATALKAN',
-        by_status:
-          'jumlah pesanan per status; baris DIBATALKAN hanya informasi operasional dan tidak masuk total_orders maupun metrik permintaan',
-        by_payment_status:
-          'jumlah pesanan operasional per status pembayaran (BELUM_DIBAYAR/LUNAS); pesanan DIBATALKAN tetap dihitung sesuai Q-36',
+    return {
+      data: {
+        total_orders: totalOrders,
+        by_status: [
+          { status: 'DIPROSES', count: statusCounts.DIPROSES },
+          { status: 'SELESAI', count: statusCounts.SELESAI },
+          { status: 'DIBATALKAN', count: statusCounts.DIBATALKAN },
+        ],
+        by_payment_status: [
+          { payment_status: 'BELUM_DIBAYAR', count: paymentCounts.BELUM_DIBAYAR },
+          { payment_status: 'LUNAS', count: paymentCounts.LUNAS },
+        ],
       },
-    }),
-  };
+      meta: buildMeta({
+        filters,
+        empty,
+        metric_definitions: {
+          total_orders:
+            'jumlah pesanan aktif (DIPROSES + SELESAI) setelah filter, TIDAK termasuk pesanan DIBATALKAN',
+          by_status:
+            'jumlah pesanan per status; baris DIBATALKAN hanya informasi operasional dan tidak masuk total_orders maupun metrik permintaan',
+          by_payment_status:
+            'jumlah pesanan operasional per status pembayaran (BELUM_DIBAYAR/LUNAS); pesanan DIBATALKAN tetap dihitung sesuai Q-36',
+        },
+      }),
+    };
+  });
 }
 
 /**
@@ -170,51 +242,54 @@ export async function getDashboardSummary(db, query = {}) {
  */
 export async function getToppingAnalytics(db, query = {}) {
   const filters = normalizeFilters(query);
-  const activeOrders = await fetchOrders(db, {
-    filters,
-    excludeCancelled: true,
-    includeItems: true,
-  });
+  const cacheKey = `toppings:${filters.year ?? 'ALL'}:${filters.month ?? 'ALL'}`;
+  return withAnalyticsCache(db, cacheKey, async () => {
+    const activeOrders = await fetchOrders(db, {
+      filters,
+      excludeCancelled: true,
+      includeItems: true,
+    });
 
-  const stats = {
-    OCTOPUS: { frequency: 0, box_count: 0 },
-    KEJU: { frequency: 0, box_count: 0 },
-    CAMPUR: { frequency: 0, box_count: 0 },
-  };
+    const stats = {
+      OCTOPUS: { frequency: 0, box_count: 0 },
+      KEJU: { frequency: 0, box_count: 0 },
+      CAMPUR: { frequency: 0, box_count: 0 },
+    };
 
-  for (const order of activeOrders) {
-    for (const item of order.items || []) {
-      if (Object.hasOwn(stats, item.topping_option)) {
-        stats[item.topping_option].frequency += 1;
-        stats[item.topping_option].box_count += Number(item.box_quantity) || 0;
+    for (const order of activeOrders) {
+      for (const item of order.items || []) {
+        if (Object.hasOwn(stats, item.topping_option)) {
+          stats[item.topping_option].frequency += 1;
+          stats[item.topping_option].box_count += Number(item.box_quantity) || 0;
+        }
       }
     }
-  }
 
-  const totalFrequency = TOPPING_ORDER.reduce((sum, k) => sum + stats[k].frequency, 0);
-  const empty = totalFrequency === 0;
+    const totalFrequency = TOPPING_ORDER.reduce((sum, k) => sum + stats[k].frequency, 0);
+    const empty = totalFrequency === 0;
 
-  return {
-    data: {
-      toppings: TOPPING_ORDER.map((topping_option) => ({
-        topping_option,
-        topping_frequency: stats[topping_option].frequency,
-        topping_box_count: stats[topping_option].box_count,
-        share_pct: toSharePct(stats[topping_option].frequency, totalFrequency),
-      })),
-    },
-    meta: buildMeta({
-      filters,
-      empty,
-      metric_definitions: {
-        topping_frequency:
-          'jumlah kemunculan pilihan topping pada item pesanan aktif (status != DIBATALKAN) yang lolos filter',
-        topping_box_count:
-          'jumlah box pada baris item aktif dengan pilihan topping tersebut, bukan jumlah komponen topping',
-        share_pct: 'persentase porsi pilihan topping terhadap total kemunculan topping aktif',
+    return {
+      data: {
+        toppings: TOPPING_ORDER.map((topping_option) => ({
+          topping_option,
+          topping_frequency: stats[topping_option].frequency,
+          topping_box_count: stats[topping_option].box_count,
+          share_pct: toSharePct(stats[topping_option].frequency, totalFrequency),
+        })),
       },
-    }),
-  };
+      meta: buildMeta({
+        filters,
+        empty,
+        metric_definitions: {
+          topping_frequency:
+            'jumlah kemunculan pilihan topping pada item pesanan aktif (status != DIBATALKAN) yang lolos filter',
+          topping_box_count:
+            'jumlah box pada baris item aktif dengan pilihan topping tersebut, bukan jumlah komponen topping',
+          share_pct: 'persentase porsi pilihan topping terhadap total kemunculan topping aktif',
+        },
+      }),
+    };
+  });
 }
 
 /**
@@ -223,107 +298,110 @@ export async function getToppingAnalytics(db, query = {}) {
  */
 export async function getProductAnalytics(db, query = {}) {
   const filters = normalizeFilters(query);
-  const activeOrders = await fetchOrders(db, {
-    filters,
-    excludeCancelled: true,
-    includeItems: true,
-  });
+  const cacheKey = `products:${filters.year ?? 'ALL'}:${filters.month ?? 'ALL'}`;
+  return withAnalyticsCache(db, cacheKey, async () => {
+    const activeOrders = await fetchOrders(db, {
+      filters,
+      excludeCancelled: true,
+      includeItems: true,
+    });
 
-  const productStats = {
-    TAKOYAKI: { orderIds: new Set(), box_quantity: 0, qty_pcs: 0 },
-    OKONOMIYAKI: { orderIds: new Set(), box_quantity: 0, qty_pcs: 0, items: [] },
-  };
+    const productStats = {
+      TAKOYAKI: { orderIds: new Set(), box_quantity: 0, qty_pcs: 0 },
+      OKONOMIYAKI: { orderIds: new Set(), box_quantity: 0, qty_pcs: 0, items: [] },
+    };
 
-  const portionStats = new Map(
-    TAKOYAKI_PORTIONS.map((p) => [
-      p.pieces_per_box,
-      { ...p, orderIds: new Set(), box_quantity: 0, qty_pcs: 0, items: [] },
-    ])
-  );
+    const portionStats = new Map(
+      TAKOYAKI_PORTIONS.map((p) => [
+        p.pieces_per_box,
+        { ...p, orderIds: new Set(), box_quantity: 0, qty_pcs: 0, items: [] },
+      ])
+    );
 
-  const accumulateBucket = (bucket, orderId, boxQty, qtyPcs, item) => {
-    bucket.orderIds.add(orderId);
-    bucket.box_quantity += boxQty;
-    bucket.qty_pcs += qtyPcs;
-    if (bucket.items) bucket.items.push(item);
-  };
+    const accumulateBucket = (bucket, orderId, boxQty, qtyPcs, item) => {
+      bucket.orderIds.add(orderId);
+      bucket.box_quantity += boxQty;
+      bucket.qty_pcs += qtyPcs;
+      if (bucket.items) bucket.items.push(item);
+    };
 
-  for (const order of activeOrders) {
-    for (const item of order.items || []) {
-      const boxQty = Number(item.box_quantity) || 0;
-      const pcsPerBox = Number(item.pieces_per_box) || 0;
-      const qtyPcs = boxQty * pcsPerBox;
+    for (const order of activeOrders) {
+      for (const item of order.items || []) {
+        const boxQty = Number(item.box_quantity) || 0;
+        const pcsPerBox = Number(item.pieces_per_box) || 0;
+        const qtyPcs = boxQty * pcsPerBox;
 
-      if (item.product_type === 'TAKOYAKI') {
-        accumulateBucket(productStats.TAKOYAKI, order.id, boxQty, qtyPcs);
-        const portion = portionStats.get(pcsPerBox);
-        if (portion) {
-          accumulateBucket(portion, order.id, boxQty, qtyPcs, item);
+        if (item.product_type === 'TAKOYAKI') {
+          accumulateBucket(productStats.TAKOYAKI, order.id, boxQty, qtyPcs);
+          const portion = portionStats.get(pcsPerBox);
+          if (portion) {
+            accumulateBucket(portion, order.id, boxQty, qtyPcs, item);
+          }
+        } else if (item.product_type === 'OKONOMIYAKI') {
+          accumulateBucket(productStats.OKONOMIYAKI, order.id, boxQty, qtyPcs, item);
         }
-      } else if (item.product_type === 'OKONOMIYAKI') {
-        accumulateBucket(productStats.OKONOMIYAKI, order.id, boxQty, qtyPcs, item);
       }
     }
-  }
 
-  const takoOrderCount = productStats.TAKOYAKI.orderIds.size;
-  const okonoOrderCount = productStats.OKONOMIYAKI.orderIds.size;
-  const totalProductOrders = takoOrderCount + okonoOrderCount;
-  const empty = totalProductOrders === 0;
+    const takoOrderCount = productStats.TAKOYAKI.orderIds.size;
+    const okonoOrderCount = productStats.OKONOMIYAKI.orderIds.size;
+    const totalProductOrders = takoOrderCount + okonoOrderCount;
+    const empty = totalProductOrders === 0;
 
-  return {
-    data: {
-      products: [
-        {
-          product_type: 'TAKOYAKI',
-          order_count: takoOrderCount,
-          box_quantity: productStats.TAKOYAKI.box_quantity,
-          qty_pcs: productStats.TAKOYAKI.qty_pcs,
-          product_share_pct: toSharePct(takoOrderCount, totalProductOrders),
-        },
-        {
-          product_type: 'OKONOMIYAKI',
+    return {
+      data: {
+        products: [
+          {
+            product_type: 'TAKOYAKI',
+            order_count: takoOrderCount,
+            box_quantity: productStats.TAKOYAKI.box_quantity,
+            qty_pcs: productStats.TAKOYAKI.qty_pcs,
+            product_share_pct: toSharePct(takoOrderCount, totalProductOrders),
+          },
+          {
+            product_type: 'OKONOMIYAKI',
+            order_count: okonoOrderCount,
+            box_quantity: productStats.OKONOMIYAKI.box_quantity,
+            qty_pcs: productStats.OKONOMIYAKI.qty_pcs,
+            product_share_pct: toSharePct(okonoOrderCount, totalProductOrders),
+          },
+        ],
+        takoyaki_portions: TAKOYAKI_PORTIONS.map((def) => {
+          const p = portionStats.get(def.pieces_per_box);
+          const orderCount = p.orderIds.size;
+          return {
+            label: p.label,
+            pieces_per_box: p.pieces_per_box,
+            order_count: orderCount,
+            box_quantity: p.box_quantity,
+            qty_pcs: p.qty_pcs,
+            takoyaki_share_pct: toSharePct(orderCount, takoOrderCount),
+            toppings: countByTopping(p.items),
+          };
+        }),
+        okonomiyaki: {
+          label: 'Okonomiyaki',
+          pieces_per_box: 1,
           order_count: okonoOrderCount,
           box_quantity: productStats.OKONOMIYAKI.box_quantity,
           qty_pcs: productStats.OKONOMIYAKI.qty_pcs,
           product_share_pct: toSharePct(okonoOrderCount, totalProductOrders),
+          toppings: countByTopping(productStats.OKONOMIYAKI.items),
         },
-      ],
-      takoyaki_portions: TAKOYAKI_PORTIONS.map((def) => {
-        const p = portionStats.get(def.pieces_per_box);
-        const orderCount = p.orderIds.size;
-        return {
-          label: p.label,
-          pieces_per_box: p.pieces_per_box,
-          order_count: orderCount,
-          box_quantity: p.box_quantity,
-          qty_pcs: p.qty_pcs,
-          takoyaki_share_pct: toSharePct(orderCount, takoOrderCount),
-          toppings: countByTopping(p.items),
-        };
+      },
+      meta: buildMeta({
+        filters,
+        empty,
+        metric_definitions: {
+          order_count: 'jumlah pesanan aktif (status != DIBATALKAN) yang memuat produk/ukuran porsi tersebut',
+          box_quantity: 'jumlah box tercatat dari order_items aktif',
+          qty_pcs: 'nilai turunan box_quantity * pieces_per_box',
+          takoyaki_share_pct: 'persentase porsi ukuran box terhadap total pesanan Takoyaki aktif',
+          product_share_pct: 'persentase porsi produk terhadap total pesanan produk aktif',
+        },
       }),
-      okonomiyaki: {
-        label: 'Okonomiyaki',
-        pieces_per_box: 1,
-        order_count: okonoOrderCount,
-        box_quantity: productStats.OKONOMIYAKI.box_quantity,
-        qty_pcs: productStats.OKONOMIYAKI.qty_pcs,
-        product_share_pct: toSharePct(okonoOrderCount, totalProductOrders),
-        toppings: countByTopping(productStats.OKONOMIYAKI.items),
-      },
-    },
-    meta: buildMeta({
-      filters,
-      empty,
-      metric_definitions: {
-        order_count: 'jumlah pesanan aktif (status != DIBATALKAN) yang memuat produk/ukuran porsi tersebut',
-        box_quantity: 'jumlah box tercatat dari order_items aktif',
-        qty_pcs: 'nilai turunan box_quantity * pieces_per_box',
-        takoyaki_share_pct: 'persentase porsi ukuran box terhadap total pesanan Takoyaki aktif',
-        product_share_pct: 'persentase porsi produk terhadap total pesanan produk aktif',
-      },
-    }),
-  };
+    };
+  });
 }
 
 function getMondayUtc(dateValue) {
@@ -357,46 +435,49 @@ function formatWeekRange(mondayUtc) {
  */
 export async function getTrendAnalytics(db, query = {}) {
   const filters = normalizeFilters(query);
-  const activeOrders = await fetchOrders(db, {
-    filters,
-    excludeCancelled: true,
-    includeItems: false,
-  });
-
-  const weekMap = new Map();
-  for (const order of activeOrders) {
-    if (!order.fulfillment_date) continue;
-    const monday = getMondayUtc(order.fulfillment_date);
-    if (Number.isNaN(monday.getTime())) continue;
-    const key = monday.toISOString().slice(0, 10);
-    if (!weekMap.has(key)) {
-      weekMap.set(key, {
-        monday,
-        orderIds: new Set(),
-      });
-    }
-    weekMap.get(key).orderIds.add(order.id);
-  }
-
-  const sortedWeeks = [...weekMap.entries()].sort(([a], [b]) => a.localeCompare(b));
-  const points = sortedWeeks.map(([, entry], idx) => ({
-    week_label: `Mgg ${idx + 1}`,
-    date_range: formatWeekRange(entry.monday),
-    order_count: entry.orderIds.size,
-  }));
-
-  return {
-    data: {
-      granularity: 'week',
-      points,
-    },
-    meta: buildMeta({
+  const cacheKey = `trends:${filters.year ?? 'ALL'}:${filters.month ?? 'ALL'}`;
+  return withAnalyticsCache(db, cacheKey, async () => {
+    const activeOrders = await fetchOrders(db, {
       filters,
-      empty: points.length === 0,
-      metric_definitions: {
-        order_count:
-          'jumlah pesanan unik aktif (status != DIBATALKAN) per minggu setelah filter month/year',
+      excludeCancelled: true,
+      includeItems: false,
+    });
+
+    const weekMap = new Map();
+    for (const order of activeOrders) {
+      if (!order.fulfillment_date) continue;
+      const monday = getMondayUtc(order.fulfillment_date);
+      if (Number.isNaN(monday.getTime())) continue;
+      const key = monday.toISOString().slice(0, 10);
+      if (!weekMap.has(key)) {
+        weekMap.set(key, {
+          monday,
+          orderIds: new Set(),
+        });
+      }
+      weekMap.get(key).orderIds.add(order.id);
+    }
+
+    const sortedWeeks = [...weekMap.entries()].sort(([a], [b]) => a.localeCompare(b));
+    const points = sortedWeeks.map(([, entry], idx) => ({
+      week_label: `Mgg ${idx + 1}`,
+      date_range: formatWeekRange(entry.monday),
+      order_count: entry.orderIds.size,
+    }));
+
+    return {
+      data: {
+        granularity: 'week',
+        points,
       },
-    }),
-  };
+      meta: buildMeta({
+        filters,
+        empty: points.length === 0,
+        metric_definitions: {
+          order_count:
+            'jumlah pesanan unik aktif (status != DIBATALKAN) per minggu setelah filter month/year',
+        },
+      }),
+    };
+  });
 }

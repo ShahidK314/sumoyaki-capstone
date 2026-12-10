@@ -54,6 +54,9 @@ export function createPrismaClient({
     connectionTimeoutMillis: poolOptions.connectionTimeoutMillis ?? 10000,
     ...poolOptions,
   });
+  pool.on('error', () => {
+    // Prevent unhandled pool error events when Supabase transaction pooler recycles idle sockets.
+  });
 
   const adapter = new PrismaPg(pool);
   const client = new PrismaClient({

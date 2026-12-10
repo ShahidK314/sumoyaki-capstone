@@ -11,6 +11,13 @@ import {
   buildInitialStatusHistory,
   findMockOrderByCode,
 } from '../utils/mockOrderService';
+import {
+  fetchOrderDetail,
+  patchOrderPaymentStatus,
+  patchOrderStatus,
+} from '../api/ordersApi';
+
+const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 
 function formatHistoryTimestamp(isoString) {
   if (!isoString) return 'Tercatat di sistem';
@@ -29,14 +36,62 @@ function getStatusLabel(statusCode) {
   return ORDER_STATUS[statusCode]?.label || statusCode;
 }
 
-export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
+export default function OrderDetailPage({
+  orders,
+  useApi = orders === undefined && DEFAULT_USE_API,
+  fetchOrder = fetchOrderDetail,
+}) {
   const { orderCode } = useParams();
-  const initialOrder = findMockOrderByCode(orderCode, orders);
+  const staticOrders = Array.isArray(orders) ? orders : MOCK_ORDERS;
+  const initialOrder = useApi ? null : findMockOrderByCode(orderCode, staticOrders);
   const [order, setOrder] = useState(initialOrder);
+  const [isLoading, setIsLoading] = useState(useApi);
 
   useEffect(() => {
-    setOrder(findMockOrderByCode(orderCode, orders));
-  }, [orderCode, orders]);
+    if (!useApi) {
+      setOrder(findMockOrderByCode(orderCode, staticOrders));
+      setIsLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setIsLoading(true);
+    fetchOrder(orderCode, { signal: controller.signal })
+      .then((fetched) => {
+        if (!controller.signal.aborted) {
+          setOrder(fetched);
+        }
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
+          return;
+        }
+        setOrder(null);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [orderCode, useApi, fetchOrder, staticOrders]);
+
+  if (isLoading) {
+    return (
+      <AdminShell
+        title="Detail Pesanan"
+        subtitle="Memuat rincian pesanan..."
+      >
+        <div
+          role="status"
+          className="rounded-2xl border border-[#EADCCB] bg-white p-8 text-center text-[14px] text-[#6F5A4A]"
+        >
+          Memuat detail pesanan...
+        </div>
+      </AdminShell>
+    );
+  }
 
   if (!order) {
     return (
@@ -195,7 +250,33 @@ export default function OrderDetailPage({ orders = MOCK_ORDERS }) {
               </div>
             </section>
 
-            <OrderStatusDetailSection order={order} onOrderUpdated={setOrder} />
+            <OrderStatusDetailSection
+              order={order}
+              onOrderUpdated={setOrder}
+              onPersistStatus={
+                useApi
+                  ? async (targetOrder, nextStatus, notes) => {
+                      await patchOrderStatus(targetOrder.id || targetOrder.order_code, {
+                        status: nextStatus,
+                        notes,
+                      });
+                      const refreshed = await fetchOrder(targetOrder.id || targetOrder.order_code);
+                      return refreshed || { ...targetOrder, status: nextStatus };
+                    }
+                  : undefined
+              }
+              onPersistPaymentStatus={
+                useApi
+                  ? async (targetOrder, nextPaymentStatus) => {
+                      await patchOrderPaymentStatus(targetOrder.id || targetOrder.order_code, {
+                        payment_status: nextPaymentStatus,
+                      });
+                      const refreshed = await fetchOrder(targetOrder.id || targetOrder.order_code);
+                      return refreshed || { ...targetOrder, payment_status: nextPaymentStatus };
+                    }
+                  : undefined
+              }
+            />
           </div>
 
           <div className="space-y-5">

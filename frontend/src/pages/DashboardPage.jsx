@@ -23,23 +23,24 @@ export default function DashboardPage({
   onFilterChange = null,
   useApi = DEFAULT_USE_API,
 }) {
+  const shouldFetchFromApi = Boolean(useApi) && !initialData && !error;
   const [month, setMonth] = useState('ALL');
   const [year, setYear] = useState('2026');
   const [apiData, setApiData] = useState(null);
-  const [apiLoading, setApiLoading] = useState(false);
+  const [apiLoading, setApiLoading] = useState(shouldFetchFromApi);
   const [apiError, setApiError] = useState(null);
 
-  const shouldFetchFromApi = Boolean(useApi) && !initialData && !error;
-
   const loadAnalytics = useCallback(
-    async (activeFilters) => {
+    async (activeFilters, isCancelled = () => false) => {
       if (!shouldFetchFromApi) return;
       setApiLoading(true);
       setApiError(null);
       try {
         const result = await fetchDashboardAnalytics(activeFilters);
+        if (isCancelled()) return;
         setApiData(result);
       } catch (err) {
+        if (isCancelled()) return;
         setApiError(
           err?.normalized || {
             status: err?.response?.status || null,
@@ -51,15 +52,22 @@ export default function DashboardPage({
           }
         );
       } finally {
-        setApiLoading(false);
+        if (!isCancelled()) {
+          setApiLoading(false);
+        }
       }
     },
     [shouldFetchFromApi]
   );
 
   useEffect(() => {
-    loadAnalytics({ month, year });
-  }, [loadAnalytics, month, year]);
+    if (!shouldFetchFromApi) return undefined;
+    let cancelled = false;
+    loadAnalytics({ month, year }, () => cancelled);
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldFetchFromApi, loadAnalytics, month, year]);
 
   const dashboardData = useMemo(() => {
     if (initialData) {

@@ -1,4 +1,5 @@
 import { executeWithUniqueOrderCode } from './orderCodeService.js';
+import { invalidateAnalyticsCache } from './analyticsService.js';
 
 export class ServiceUnavailableError extends Error {
   constructor(message = 'Layanan database sementara tidak tersedia. Silakan coba lagi.') {
@@ -141,7 +142,7 @@ export async function createOrder(
   const fulfillmentDateIso = payload.fulfillment_date;
   const fulfillmentDateObj = new Date(`${fulfillmentDateIso}T00:00:00.000Z`);
 
-  return runOrderDbOp(() =>
+  const created = await runOrderDbOp(() =>
     executeWithUniqueOrderCode({
       fulfillmentDate: fulfillmentDateIso,
       maxAttempts: maxCodeAttempts,
@@ -196,6 +197,8 @@ export async function createOrder(
         }, TX_OPTIONS),
     })
   );
+  invalidateAnalyticsCache();
+  return created;
 }
 
 function formatStatusLogs(logs = []) {
@@ -245,10 +248,19 @@ const ORDER_DETAIL_INCLUDE = {
   },
 };
 
+function buildOrderIdentifierWhere(orderId) {
+  const normalized = typeof orderId === 'string' ? orderId.trim() : '';
+  if (/^SMY-/i.test(normalized)) {
+    return { order_code: normalized.toUpperCase() };
+  }
+  return { id: orderId };
+}
+
 export async function getOrderById(db, orderId) {
   assertOrderDb(db);
+  const where = buildOrderIdentifierWhere(orderId);
   const order = await runOrderDbOp(
-    () => db.order.findUnique({ where: { id: orderId }, include: ORDER_DETAIL_INCLUDE }),
+    () => db.order.findUnique({ where, include: ORDER_DETAIL_INCLUDE }),
     { notFoundReturnsNull: true }
   );
   return order ? formatOrderDetail(order) : null;
@@ -259,9 +271,10 @@ export async function getOrderById(db, orderId) {
  */
 export async function getOrderStatusLogs(db, orderId) {
   assertOrderDb(db);
+  const where = buildOrderIdentifierWhere(orderId);
   const order = await runOrderDbOp(() =>
     db.order.findUnique({
-      where: { id: orderId },
+      where,
       select: {
         id: true,
         status_logs: {
@@ -289,7 +302,8 @@ export async function getOrderStatusLogs(db, orderId) {
 export async function updateOrder(db, orderId, payload = {}) {
   assertOrderDb(db, { requireTransaction: true });
 
-  const existing = await runOrderDbOp(() => db.order.findUnique({ where: { id: orderId } }));
+  const where = buildOrderIdentifierWhere(orderId);
+  const existing = await runOrderDbOp(() => db.order.findUnique({ where }));
   if (!existing) {
     throw new OrderNotFoundError();
   }
@@ -297,6 +311,7 @@ export async function updateOrder(db, orderId, payload = {}) {
     throw new OrderLockedError();
   }
 
+  const targetId = existing.id;
   const updateData = {};
   if (payload.customer_name !== undefined) {
     updateData.customer_name = payload.customer_name;
@@ -314,18 +329,19 @@ export async function updateOrder(db, orderId, payload = {}) {
   return runOrderDbOp(async () => {
     const updated = await db.$transaction(async (tx) => {
       if (Object.keys(updateData).length > 0) {
-        await tx.order.update({ where: { id: orderId }, data: updateData });
+        await tx.order.update({ where: { id: targetId }, data: updateData });
       }
       if (Array.isArray(payload.items)) {
-        await tx.orderItem.deleteMany({ where: { order_id: orderId } });
-        await createOrderItems(tx, orderId, payload.items);
+        await tx.orderItem.deleteMany({ where: { order_id: targetId } });
+        await createOrderItems(tx, targetId, payload.items);
       }
-      return tx.order.findUnique({ where: { id: orderId }, include: ORDER_DETAIL_INCLUDE });
+      return tx.order.findUnique({ where: { id: targetId }, include: ORDER_DETAIL_INCLUDE });
     }, TX_OPTIONS);
 
     if (!updated) {
       throw new OrderNotFoundError();
     }
+    invalidateAnalyticsCache();
     return formatOrderDetail(updated);
   });
 }
@@ -335,10 +351,11 @@ export async function updateOrder(db, orderId, payload = {}) {
  */
 export async function updateOrderStatus(db, orderId, { status, notes = null, adminId = null } = {}) {
   assertOrderDb(db, { requireTransaction: true });
+  const where = buildOrderIdentifierWhere(orderId);
 
   return runOrderDbOp(async () => {
     const updated = await db.$transaction(async (tx) => {
-      const existing = await tx.order.findUnique({ where: { id: orderId } });
+      const existing = await tx.order.findUnique({ where });
       if (!existing) {
         throw new OrderNotFoundError();
       }
@@ -351,10 +368,11 @@ export async function updateOrderStatus(db, orderId, { status, notes = null, adm
         );
       }
 
-      const order = await tx.order.update({ where: { id: orderId }, data: { status } });
+      const targetId = existing.id;
+      const order = await tx.order.update({ where: { id: targetId }, data: { status } });
       await tx.orderStatusLog.create({
         data: {
-          order_id: orderId,
+          order_id: targetId,
           previous_status: previousStatus,
           new_status: status,
           changed_by_admin_id: adminId || null,
@@ -364,6 +382,7 @@ export async function updateOrderStatus(db, orderId, { status, notes = null, adm
       return order;
     }, TX_OPTIONS);
 
+    invalidateAnalyticsCache();
     return {
       id: updated.id,
       order_code: updated.order_code,
@@ -381,13 +400,15 @@ export async function updateOrderStatus(db, orderId, { status, notes = null, adm
 export async function updatePaymentStatus(db, orderId, { payment_status } = {}) {
   assertOrderDb(db, { requireUpdate: true });
 
-  const existing = await runOrderDbOp(() => db.order.findUnique({ where: { id: orderId } }));
+  const where = buildOrderIdentifierWhere(orderId);
+  const existing = await runOrderDbOp(() => db.order.findUnique({ where }));
   if (!existing) {
     throw new OrderNotFoundError();
   }
 
   return runOrderDbOp(async () => {
-    const updated = await db.order.update({ where: { id: orderId }, data: { payment_status } });
+    const updated = await db.order.update({ where: { id: existing.id }, data: { payment_status } });
+    invalidateAnalyticsCache();
     return {
       id: updated.id,
       status: updated.status,
@@ -419,6 +440,7 @@ export function buildOrdersWhere(query = {}) {
     where.OR = [
       { customer_name: { contains: keyword, mode: 'insensitive' } },
       { order_code: { contains: keyword, mode: 'insensitive' } },
+      { customer_whatsapp: { contains: keyword, mode: 'insensitive' } },
     ];
   }
   if (query.status) {
@@ -474,10 +496,12 @@ export async function listOrders(db, query = {}) {
         id: order.id,
         order_code: order.order_code,
         customer_name: order.customer_name,
+        customer_whatsapp: order.customer_whatsapp || null,
         status: order.status,
         payment_status: order.payment_status,
         fulfillment_date: formatIsoDate(order.fulfillment_date),
         item_summary: formatItemSummary(order.items),
+        items: (order.items || []).map(formatOrderItem),
         created_at:
           order.created_at instanceof Date ? order.created_at.toISOString() : order.created_at,
       })),

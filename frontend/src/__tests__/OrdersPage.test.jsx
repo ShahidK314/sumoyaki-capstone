@@ -122,4 +122,46 @@ describe('Halaman Daftar Pesanan (Data Tiruan)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Reset Filter/i }));
     expect(screen.getByText('(6 pesanan)')).toBeInTheDocument();
   });
+
+  it('mengurutkan pesanan terbaru lebih dulu dan mendukung pencarian berdasarkan nomor WhatsApp', () => {
+    const unordered = [
+      {
+        id: 'old-1',
+        order_code: 'SMY-20261201-OLD001',
+        customer_name: 'Pelanggan Lama',
+        customer_whatsapp: '081211112222',
+        status: 'DIPROSES',
+        payment_status: 'BELUM_DIBAYAR',
+        fulfillment_date: '2026-12-08',
+        created_at: '2026-12-01T08:00:00.000Z',
+        items: [{ product_type: 'TAKOYAKI', box_quantity: 1, pieces_per_box: 10, topping_option: 'KEJU' }],
+      },
+      {
+        id: 'new-1',
+        order_code: 'SMY-20261210-SYCQJU',
+        customer_name: 'Pelanggan Baru',
+        customer_whatsapp: '081399998888',
+        status: 'DIPROSES',
+        payment_status: 'BELUM_DIBAYAR',
+        fulfillment_date: '2026-12-11',
+        created_at: '2026-12-10T14:00:00.000Z',
+        items: [{ product_type: 'TAKOYAKI', box_quantity: 2, pieces_per_box: 10, topping_option: 'CAMPUR' }],
+      },
+    ];
+
+    render(
+      <MemoryRouter initialEntries={['/admin/orders']}>
+        <OrdersPage orders={unordered} />
+      </MemoryRouter>
+    );
+
+    const cards = screen.getAllByRole('article');
+    expect(cards[0]).toHaveAttribute('data-testid', 'order-card-SMY-20261210-SYCQJU');
+    expect(cards[1]).toHaveAttribute('data-testid', 'order-card-SMY-20261201-OLD001');
+
+    const searchInput = screen.getByLabelText(/Cari nama pelanggan atau kode pesanan/i);
+    fireEvent.change(searchInput, { target: { value: '081399998888' } });
+    expect(screen.getByText('(1 dari 2 pesanan)')).toBeInTheDocument();
+    expect(screen.getByTestId('order-card-SMY-20261210-SYCQJU')).toBeInTheDocument();
+  });
 });

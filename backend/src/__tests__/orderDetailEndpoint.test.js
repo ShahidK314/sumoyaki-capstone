@@ -11,6 +11,9 @@ function createDetailMockDb(orders = []) {
           err.code = 'P2023';
           throw err;
         }
+        if (where.order_code) {
+          return orders.find((o) => o.order_code === where.order_code) || null;
+        }
         return orders.find((o) => o.id === where.id) || null;
       },
     },
@@ -102,6 +105,14 @@ describe('API-06 — GET /api/v1/orders/:orderId', () => {
     });
     expect(res.body.data).not.toHaveProperty('total_price');
     expect(res.body.data).not.toHaveProperty('price_per_box');
+  });
+
+  it('mendukung pencarian detail pesanan berdasarkan order_code (SMY-*) selain UUID id', async () => {
+    const app = makeAuthedApp(createDetailMockDb([sampleOrder]));
+    const res = await request(app).get(`/api/v1/orders/${sampleOrder.order_code}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data.id).toBe(sampleOrder.id);
+    expect(res.body.data.order_code).toBe(sampleOrder.order_code);
   });
 
   it('mengembalikan 404 ORDER_NOT_FOUND bila pesanan tidak ditemukan atau id tidak valid', async () => {

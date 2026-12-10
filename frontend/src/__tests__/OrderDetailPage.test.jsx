@@ -1,8 +1,9 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AppRoutes } from '../App';
+import OrderDetailPage from '../pages/OrderDetailPage';
 
 describe('Halaman Detail Pesanan (Data Tiruan)', () => {
   it('menampilkan rincian lengkap pesanan termasuk item, ukuran box, jumlah box, total pcs, topping, riwayat, dan tombol ubah', () => {
@@ -62,6 +63,56 @@ describe('Halaman Detail Pesanan (Data Tiruan)', () => {
     expect(screen.getByRole('link', { name: /Kembali ke Daftar Pesanan/i })).toHaveAttribute(
       'href',
       '/admin/orders'
+    );
+  });
+
+  it('memuat detail pesanan dari API berdasarkan order_code saat mode API aktif', async () => {
+    const fetchOrderMock = vi.fn().mockResolvedValue({
+      id: '550e8400-e29b-41d4-a716-446655440099',
+      order_code: 'SMY-20261210-SYCQJU',
+      customer_name: 'Siti Rahma',
+      customer_whatsapp: '081234567899',
+      status: 'DIPROSES',
+      payment_status: 'BELUM_DIBAYAR',
+      fulfillment_date: '2026-12-11',
+      source: 'AI',
+      notes: 'antar sore',
+      items: [
+        {
+          id: 'item-api-1',
+          product_type: 'TAKOYAKI',
+          box_quantity: 2,
+          pieces_per_box: 10,
+          qty_pcs: 20,
+          topping_option: 'CAMPUR',
+        },
+      ],
+      status_logs: [
+        {
+          previous_status: null,
+          new_status: 'DIPROSES',
+          changed_at: '2026-12-10T10:00:00.000Z',
+          changed_by: 'Owner Arik',
+        },
+      ],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/orders/SMY-20261210-SYCQJU']}>
+        <Routes>
+          <Route
+            path="/admin/orders/:orderCode"
+            element={<OrderDetailPage useApi fetchOrder={fetchOrderMock} />}
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Siti Rahma' })).toBeInTheDocument();
+    expect(screen.getByText('SMY-20261210-SYCQJU')).toBeInTheDocument();
+    expect(fetchOrderMock).toHaveBeenCalledWith(
+      'SMY-20261210-SYCQJU',
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
   });
 });

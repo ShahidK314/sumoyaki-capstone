@@ -14,6 +14,11 @@ function createFilterableOrderDb(orders) {
           if (cond.order_code?.contains) {
             return row.order_code.toLowerCase().includes(cond.order_code.contains.toLowerCase());
           }
+          if (cond.customer_whatsapp?.contains) {
+            return String(row.customer_whatsapp || '')
+              .toLowerCase()
+              .includes(cond.customer_whatsapp.contains.toLowerCase());
+          }
           return false;
         });
         if (!matched) return false;
@@ -50,6 +55,7 @@ const seedOrders = [
     id: 'ord-a',
     order_code: 'SMY-001',
     customer_name: 'Andi Wijaya',
+    customer_whatsapp: '081200001111',
     status: 'SELESAI',
     payment_status: 'LUNAS',
     fulfillment_date: new Date('2026-08-10T00:00:00.000Z'),
@@ -101,6 +107,7 @@ describe('Pencarian dan Filter Endpoint Pesanan (API-05)', () => {
     expect(where.OR).toEqual([
       { customer_name: { contains: 'SMY-001', mode: 'insensitive' } },
       { order_code: { contains: 'SMY-001', mode: 'insensitive' } },
+      { customer_whatsapp: { contains: 'SMY-001', mode: 'insensitive' } },
     ]);
     expect(where.status).toBe('DIPROSES');
     expect(where.payment_status).toBe('LUNAS');
@@ -122,6 +129,11 @@ describe('Pencarian dan Filter Endpoint Pesanan (API-05)', () => {
     expect(historic.status).toBe(200);
     expect(historic.body.data).toHaveLength(1);
     expect(historic.body.data[0].id).toBe('ord-a');
+
+    const byWa = await request(app).get('/api/v1/orders?q=081200001111');
+    expect(byWa.status).toBe(200);
+    expect(byWa.body.data).toHaveLength(1);
+    expect(byWa.body.data[0].order_code).toBe('SMY-001');
   });
 
   it('mendukung pengurutan fulfillment_date:asc dan mengembalikan list kosong rapi jika tidak ada kecocokan', async () => {

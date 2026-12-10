@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../app.js';
+import { invalidateAnalyticsCache } from '../services/analyticsService.js';
 
 function createSummaryMockDb(orders = []) {
   return {
@@ -121,5 +122,23 @@ describe('API-16 GET /api/v1/dashboard/summary — Ringkasan Pesanan per Status'
     ]);
     expect(res.body.meta.empty).toBe(true);
     expect(typeof res.body.meta.message).toBe('string');
+  });
+
+  it('menyediakan alias GET /api/v1/analytics/summary dan menyegarkan cache seketika saat invalidateAnalyticsCache dipanggil', async () => {
+    const mutableOrders = sampleOrders.map((o) => ({ ...o }));
+    const db = createSummaryMockDb(mutableOrders);
+    const app = makeAuthedApp(db);
+
+    const first = await request(app).get('/api/v1/analytics/summary?year=2026');
+    expect(first.status).toBe(200);
+    expect(first.body.data.total_orders).toBe(3);
+
+    // Mutasi status salah satu pesanan menjadi DIBATALKAN lalu invalidasi cache
+    mutableOrders[0].status = 'DIBATALKAN';
+    invalidateAnalyticsCache();
+
+    const refreshed = await request(app).get('/api/v1/analytics/summary?year=2026');
+    expect(refreshed.status).toBe(200);
+    expect(refreshed.body.data.total_orders).toBe(2);
   });
 });

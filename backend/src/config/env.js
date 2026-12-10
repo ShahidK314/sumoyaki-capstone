@@ -31,7 +31,8 @@ const envSchema = Joi.object({
       then: Joi.required(),
       otherwise: Joi.string().min(16).default('dev-only-internal-secret'),
     }),
-  AI_REQUEST_TIMEOUT_MS: Joi.number().integer().min(1000).max(180000).default(75000),
+  AI_REQUEST_TIMEOUT_MS: Joi.number().integer().min(1000).max(180000),
+  AI_SERVICE_TIMEOUT_MS: Joi.number().integer().min(1000).max(180000),
   RAW_TEXT_RETENTION_DAYS: Joi.number().integer().min(1).max(365).default(30),
   TRACKING_RATE_LIMIT_MAX_PER_CODE: Joi.number().integer().min(1).max(100).default(5),
   TRACKING_RATE_LIMIT_MAX_PER_IP: Joi.number().integer().min(1).max(500).default(20),
@@ -62,7 +63,7 @@ export function loadEnv(rawEnv = process.env) {
     aiService: Object.freeze({
       url: value.INTERNAL_AI_SERVICE_URL,
       sharedSecret: value.INTERNAL_AI_SERVICE_SECRET,
-      timeoutMs: value.AI_REQUEST_TIMEOUT_MS,
+      timeoutMs: value.AI_REQUEST_TIMEOUT_MS ?? value.AI_SERVICE_TIMEOUT_MS ?? 75000,
     }),
     retentionDays: value.RAW_TEXT_RETENTION_DAYS,
     trackingRateLimit: Object.freeze({
