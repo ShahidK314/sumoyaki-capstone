@@ -80,7 +80,8 @@ sumoyaki-capstone/
 │   ├── TEST_REPORT.md         # Laporan pengujian aktual TS-01..TS-27 (DEL-09)
 │   ├── RENDER_COLD_START.md   # Catatan uji cold start Render
 │   ├── architecture/          # ARCHITECTURE.md & dependency graph
-│   └── features/              # Spesifikasi detail per fase (01..07)
+│   ├── features/              # Spesifikasi detail per fase (01..07)
+│   └── screenshots/           # Tangkapan layar aplikasi untuk Panduan Penggunaan
 └── README.md                  # Dokumentasi utama proyek (DEL-10 & DEL-11)
 ```
 
@@ -201,24 +202,74 @@ Sesuai `FS-17`, `AI-18`, dan `INT-10`, sistem menyediakan **dua** dokumentasi Sw
 
 ---
 
-## 7. Panduan Penggunaan Singkat (`DEL-11`)
+## Panduan Penggunaan
 
-### A. Panduan untuk Admin / Pemilik Usaha
-1. **Masuk ke Area Admin:** Buka Landing Page → pilih **Login Admin** (`/admin/login`) → masukkan email dan kata sandi Admin.
-2. **Catat Pesanan Manual (`/admin/orders/new`):** Isi nama pelanggan, nomor WhatsApp (`08...` atau `+628...`), tanggal pemenuhan, serta minimal 1 baris item (`TAKOYAKI` isi `5`/`10`/`15` pcs atau `OKONOMIYAKI` isi `1` pcs; topping `OCTOPUS`, `KEJU`, atau `CAMPUR`). Sistem otomatis menerbitkan kode unik `SMY-YYYYMMDD-XXXXXX`.
-3. **Input Cepat dari Chat AI (`/admin/ai-extract`):** Tempel teks chat WhatsApp → klik **Ekstrak** → periksa seluruh field yang ditandai ragu (`uncertain_fields`) → koreksi bila perlu → klik **Konfirmasi & Simpan Pesanan**. Jika layanan AI sedang gangguan/kuota habis, gunakan tombol fallback ke formulir manual tanpa kehilangan teks tempelan.
-4. **Kelola Daftar, Edit, Status Pesanan & Pembayaran (`/admin/orders` & `/admin/orders/:id`):**
-   - Cari berdasarkan nama pelanggan/kode pesanan atau filter berdasarkan status, status pembayaran, dan rentang tanggal.
+Panduan berikut menjelaskan alur penggunaan aplikasi **Sumoyaki** bagi **Pelanggan (Customer Viewer)** dan **Admin / Pemilik Usaha** (`DEL-11`).
+
+### A. Halaman Utama & Pelacakan Pelanggan (Customer Viewer)
+
+1. **Buka Halaman Utama (`/`):**
+   - Pelanggan dapat langsung menekan tombol **Masuk sebagai Pelanggan** atau **Lacak Pesanan** tanpa perlu membuat akun.
+   - Admin dapat menekan tombol **Login Admin** untuk masuk ke area pengelolaan pesanan.
+
+   ![Halaman Utama Aplikasi Sumoyaki (Desktop 1440x900)](docs/screenshots/01-landing-desktop.png)
+
+2. **Lacak Status Pesanan (`/lacak`):**
+   - Masukkan **Kode Pesanan** (contoh: `SMY-20261211-RA4J2J` atau `SMY-001`) dan **Nomor WhatsApp** yang terdaftar (`08...`, `+628...`, atau `628...`), lalu klik **Lacak Pesanan**.
+   - Jika cocok, sistem menampilkan detail pesanan secara **baca-saja** (nama pemesan tersamarkan, jadwal pemenuhan, rincian item & topping, status pesanan, serta status pembayaran).
+   - Demi keamanan (`NFR-23`), percobaan gagal yang melebihi batas dalam satu jendela waktu akan ditolak sementara (`429`) dengan pesan generik tanpa membocorkan data pesanan.
+
+   ![Hasil Pelacakan Pesanan Pelanggan (Desktop 1440x900)](docs/screenshots/02-lacak-pesanan-hasil.png)
+
+   Tampilan pelacakan juga responsif pada layar ponsel (`390x844`):
+
+   ![Hasil Pelacakan Pesanan Pelanggan (Mobile 390x844)](docs/screenshots/03-lacak-pesanan-mobile.png)
+
+### B. Panduan untuk Admin / Pemilik Usaha
+
+1. **Masuk ke Area Admin (`/login`):**
+   - Buka halaman **Login Admin** (`/login` atau `/admin/login`), masukkan email dan kata sandi Admin, lalu klik **Masuk ke Area Admin**.
+   - Autentikasi menggunakan *server-side session* dengan cookie `HttpOnly` & `Secure` (tanpa menyimpan token di `localStorage`).
+
+   ![Halaman Login Admin Sumoyaki](docs/screenshots/04-admin-login.png)
+
+2. **Pantau Dashboard Produksi (`/admin/dashboard`):**
+   - Gunakan filter **Bulan** dan **Tahun** (beserta tombol **Reset**) untuk meninjau **Rekap Permintaan** (total pesanan aktif, distribusi produk & topping), **Status Pembayaran** (`Lunas` vs `Belum Dibayar`, termasuk pesanan `Dibatalkan`), serta kartu porsi Takoyaki (`Kecil` 5 pcs/box, `Sedang` 10 pcs/box, `Besar` 15 pcs/box).
+   - Pesanan berstatus `DIBATALKAN` dikecualikan dari seluruh metrik permintaan namun tetap dihitung pada ringkasan `Status Pembayaran`.
+
+   ![Dashboard Produksi Admin Sumoyaki](docs/screenshots/05-admin-dashboard.png)
+
+3. **Tinjau Analisis Produk, Topping & Tren Mingguan (`/admin/analytics`):**
+   - Amati rincian topping (`Octopus`, `Keju`, `Campur`) per ukuran box Takoyaki, kartu khusus **Okonomiyaki** (`1 pcs / box`), dan grafik **Tren Permintaan Mingguan** berbasis Recharts.
+
+   ![Analisis Produk, Topping, dan Tren Mingguan](docs/screenshots/06-admin-analytics.png)
+
+4. **Kelola Daftar, Edit, Status Pesanan & Pembayaran (`/admin/orders` & `/admin/orders/:orderCode`):**
+   - Cari pesanan berdasarkan nama pelanggan, kode pesanan, atau nomor WhatsApp, serta saring berdasarkan status pesanan, status pembayaran, dan rentang tanggal.
    - Ubah status pesanan (`DIPROSES → SELESAI` atau `DIPROSES → DIBATALKAN`). Pesanan berstatus `SELESAI` atau `DIBATALKAN` bersifat terminal, dan pesanan `DIBATALKAN` tidak dapat diedit detailnya (`409 ORDER_LOCKED`).
    - Status pembayaran (`BELUM_DIBAYAR` ↔ `LUNAS`) berdiri sendiri dan tetap dapat diperbarui termasuk pada pesanan `DIBATALKAN`.
-5. **Pantau Dashboard Analisis (`/admin/dashboard`):** Gunakan filter **Bulan** dan **Tahun** (serta tombol **Reset**) untuk meninjau `Rekap Permintaan`, `Status Pembayaran`, porsi Takoyaki (`Kecil`, `Sedang`, `Besar`), kartu `Okonomiyaki`, dan grafik `Tren Permintaan Mingguan`.
-6. **Keluar Akun:** Klik **Keluar** di sidebar/header untuk menghapus sesi server.
 
-### B. Panduan untuk Pelanggan (Customer Viewer)
-1. Buka Landing Page → pilih **Masuk sebagai Pelanggan** (`/lacak` atau tautan pelacakan pada halaman login).
-2. Masukkan **Kode Pesanan** (contoh: `SMY-20261207-A1B2C3` atau `SMY-001`) dan **Nomor WhatsApp** yang terdaftar (`08...`, `+628...`, atau `628...`).
-3. Jika cocok, sistem menampilkan detail pesanan secara baca-saja (nama tersamarkan, daftar item & topping, tanggal pemenuhan, status pesanan, dan status pembayaran).
-4. Demi keamanan (`NFR-23`), percobaan gagal yang melebihi batas dalam satu jendela waktu akan ditolak sementara (`429`) dengan pesan generik tanpa membocorkan data pesanan.
+   ![Daftar Pesanan Supabase di Area Admin](docs/screenshots/07-admin-orders-list.png)
+
+5. **Catat Pesanan Manual (`/admin/orders/new`):**
+   - Isi nama pelanggan, nomor WhatsApp (`08...` atau `+628...`), tanggal pemenuhan (`DATE`), serta minimal 1 baris item (`TAKOYAKI` isi `5`/`10`/`15` pcs atau `OKONOMIYAKI` isi `1` pcs; topping `OCTOPUS`, `KEJU`, atau `CAMPUR`).
+   - Sistem otomatis menerbitkan kode unik `SMY-YYYYMMDD-XXXXXX` dengan status awal `DIPROSES`.
+
+   ![Formulir Pencatatan Pesanan Manual](docs/screenshots/08-admin-order-form.png)
+
+6. **Input Cepat Chat AI (`/admin/ai-extract`):**
+   - Tempel percakapan WhatsApp pelanggan (atau pilih contoh chat yang tersedia) lalu klik **Ekstrak dengan AI**.
+   - Sistem menampilkan draf terstruktur beserta daftar periksa *field* yang ditandai ragu (`uncertain_fields`, seperti penyebutan jam yang tidak disimpan ke database atau topping item yang belum disebut).
+
+   ![Hasil Ekstraksi Draf Pesanan oleh AI](docs/screenshots/09-admin-ai-extract-draft.png)
+
+   - Lengkapi atau koreksi draf melalui tombol **Lengkapi Draft** / **Koreksi Draft** jika diperlukan, lalu klik **Konfirmasi & Simpan Pesanan**. Sistem menyimpan pesanan ke database melalui jalur transaksi idempoten yang sama dengan input manual dan menampilkan notifikasi sukses beserta tautan ke detail pesanan.
+   - Jika layanan AI sedang gangguan/kuota habis, gunakan tombol **Input Manual** untuk melanjutkan ke formulir manual tanpa kehilangan teks percakapan.
+
+   ![Notifikasi Sukses Setelah Konfirmasi Draf AI](docs/screenshots/10-admin-ai-extract-toast.png)
+
+7. **Keluar Akun:**
+   - Klik tombol **Keluar Akun** di pojok kanan atas untuk menghapus sesi Admin pada server.
 
 ---
 
