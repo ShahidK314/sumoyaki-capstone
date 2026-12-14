@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Icon, LogoLockup } from '../icons/SumoyakiIcons';
 import { useAuth } from '../../context/AuthContext';
 
-const NAV_ITEMS = [
-  { to: '/admin/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'dash', available: true },
-  { to: '/admin/orders/new', label: 'Catat Pesanan', shortLabel: 'Catat', icon: 'edit', available: true },
+export const ADMIN_NAV_ITEMS = [
   { to: '/admin/orders', label: 'Daftar Pesanan', shortLabel: 'Pesanan', icon: 'orders', available: true, end: true },
+  { to: '/admin/orders/new', label: 'Catat Pesanan', shortLabel: 'Catat', icon: 'edit', available: true },
+  { to: '/admin/dashboard', label: 'Dashboard', shortLabel: 'Dashboard', icon: 'dash', available: true },
   { to: '/admin/ai-extract', label: 'Input Cepat Chat AI', shortLabel: 'Input AI', icon: 'spark', available: true },
   { to: '/admin/analytics', label: 'Analisis', shortLabel: 'Analisis', icon: 'trend', available: true },
 ];
@@ -15,6 +15,16 @@ export default function AdminShell({ title, subtitle, children }) {
   const navigate = useNavigate();
   const { admin, logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen]);
 
   const handleLogout = async () => {
     if (isLoggingOut) return;
@@ -47,12 +57,12 @@ export default function AdminShell({ title, subtitle, children }) {
           </div>
 
           <nav className="space-y-1.5">
-            {NAV_ITEMS.map((item) =>
+            {ADMIN_NAV_ITEMS.map((item) =>
               item.available ? (
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end={item.to === '/admin/orders'}
+                  end={Boolean(item.end)}
                   className={({ isActive }) =>
                     `flex items-center gap-3 min-h-[44px] px-3.5 rounded-xl text-[14px] transition-colors focus-visible:outline-[#F9CB4B] ${
                       isActive
@@ -68,7 +78,7 @@ export default function AdminShell({ title, subtitle, children }) {
                 <div
                   key={item.to}
                   aria-disabled="true"
-                  className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl text-[13px] text-[#F9CB4B]/70 cursor-not-allowed"
+                  className="flex items-center justify-between gap-2 min-h-[44px] px-3.5 rounded-xl text-[13px] font-medium text-[#F9CB4B]/70 cursor-not-allowed"
                 >
                   <span className="inline-flex items-center gap-3">
                     <Icon name={item.icon} size={19} />
@@ -88,7 +98,7 @@ export default function AdminShell({ title, subtitle, children }) {
             <Icon name="receipt" size={18} />
           </div>
           <p className="font-heading text-[14px] font-semibold">Aturan Operasional</p>
-          <p className="text-[12px] text-[#FFE9D9] leading-relaxed">
+          <p className="text-[12px] font-medium text-[#FFE9D9] leading-relaxed">
             Takoyaki tersedia 5, 10, atau 15 pcs per box. Okonomiyaki selalu 1 pcs per box. Tanpa nominal harga.
           </p>
         </div>
@@ -96,7 +106,16 @@ export default function AdminShell({ title, subtitle, children }) {
 
       {/* Mobile Topbar */}
       <header className="xl:hidden flex items-center justify-between gap-2 h-16 px-4 bg-[#AE3024] border-b border-[#8F241A]">
-        <div className="min-w-0 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(true)}
+            aria-label="Buka menu navigasi"
+            aria-expanded={isMobileMenuOpen}
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] hover:bg-[#7A1E15] transition-colors cursor-pointer shrink-0 focus-visible:outline-[#F9CB4B]"
+          >
+            <Icon name="menu" size={20} />
+          </button>
           <LogoLockup size={32} textClass="text-[#F9CB4B] text-[18px]" />
         </div>
         <div className="flex items-center gap-2 min-w-0">
@@ -164,12 +183,72 @@ export default function AdminShell({ title, subtitle, children }) {
         </main>
       </div>
 
+      {/* Mobile Drawer Sidebar */}
+      {isMobileMenuOpen && (
+        <div className="xl:hidden fixed inset-0 z-40 flex" role="dialog" aria-modal="true" aria-label="Menu Navigasi Admin">
+          <div
+            className="fixed inset-0 bg-[#2B1A10]/55"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            aria-label="Drawer Navigasi Admin"
+            className="relative z-10 flex w-[272px] max-w-[85vw] flex-col justify-between bg-[#AE3024] border-r border-[#8F241A] p-5 shadow-xl overflow-y-auto"
+          >
+            <div className="space-y-6">
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <LogoLockup size={34} textClass="text-[#F9CB4B] text-[19px]" />
+                <button
+                  type="button"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  aria-label="Tutup menu navigasi"
+                  className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-xl bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] hover:bg-[#7A1E15] transition-colors cursor-pointer focus-visible:outline-[#F9CB4B]"
+                >
+                  <Icon name="x" size={18} />
+                </button>
+              </div>
+
+              <nav className="space-y-1.5">
+                {ADMIN_NAV_ITEMS.map((item) => (
+                  <NavLink
+                    key={`drawer-${item.to}`}
+                    to={item.to}
+                    end={Boolean(item.end)}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 min-h-[44px] px-3.5 rounded-xl text-[14px] transition-colors focus-visible:outline-[#F9CB4B] ${
+                        isActive
+                          ? 'bg-[#8F241A] text-[#F9CB4B] font-bold border border-[#F9CB4B]'
+                          : 'text-[#FFE9D9] font-semibold hover:bg-[#8F241A]/75 hover:text-[#F9CB4B]'
+                      }`
+                    }
+                  >
+                    <Icon name={item.icon} size={20} />
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </nav>
+            </div>
+
+            <div className="mt-6 rounded-2xl bg-[#8F241A] border border-[#F9CB4B]/75 p-4 space-y-2 text-[#F9CB4B]">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#AE3024] border border-[#F9CB4B]">
+                <Icon name="receipt" size={18} />
+              </div>
+              <p className="font-heading text-[14px] font-semibold">Aturan Operasional</p>
+              <p className="text-[12px] font-medium text-[#FFE9D9] leading-relaxed">
+                Takoyaki tersedia 5, 10, atau 15 pcs per box. Okonomiyaki selalu 1 pcs per box. Tanpa nominal harga.
+              </p>
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Bawah Mobile"
         className="xl:hidden fixed bottom-0 inset-x-0 min-h-[70px] bg-[#AE3024] border-t border-[#8F241A] px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1 z-20"
       >
-        {NAV_ITEMS.map((item) => (
+        {ADMIN_NAV_ITEMS.map((item) => (
           <NavLink
             key={`mobile-${item.to}`}
             to={item.to}

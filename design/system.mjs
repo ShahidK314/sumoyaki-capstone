@@ -44,7 +44,7 @@ export function systemPage(x, y) {
       h2('Tipografi'),
       type('Display / H1', 'Poppins 600 · 32–50 px · lh 112%', 'Pesanan Sumoyaki tercatat rapi', { s: 30, w: 600, f: FH }),
       type('Heading / H2', 'Poppins 600 · 16–24 px', 'Daftar Pesanan · Rekap Permintaan', { s: 20, w: 600, f: FH }),
-      type('Body', 'Nunito Sans 400/600 · 14 px · lh 140%', 'Takoyaki · 10 pcs × 2 box · Octopus', { s: 14 }),
+      type('Body', 'Nunito Sans 500/600 · 14 px · lh 140%', 'Takoyaki · 10 pcs × 2 box · Octopus', { s: 14, w: 500 }),
       type('Label / Meta', 'Nunito Sans 700 · 12 px · uppercase tracking 6%', 'ITEM PESANAN · 3 BOX · 21 PCS', { s: 12, w: 700, c: C.muted, ls: '6%' }),
     ]),
     F('s-components', { dir: 'v', gap: 16 }, [
@@ -85,7 +85,7 @@ export function systemPage(x, y) {
         F('c3', { dir: 'v', gap: 12, fw: true }, [
           note('Customer Viewer (/lacak)', 'Baca-saja. Kegagalan verifikasi selalu pesan generik (401 TRACKING_VERIFICATION_FAILED); rate limit 429 memiliki pesan ramah sendiri.'),
           note('Kode pesanan (BR-03)', 'Format SMY-YYYYMMDD-XXXXXX dibuat otomatis saat pesanan disimpan. Kode tetap saat diedit.'),
-          note('Navigasi Admin (FR-26)', '5 menu konsisten di sidebar desktop & bottom nav mobile: Dashboard, Catat Pesanan, Daftar Pesanan, Input Cepat Chat AI, Analisis.'),
+          note('Navigasi Admin (FR-26)', '5 menu konsisten di sidebar desktop, drawer mobile, & bottom nav mobile: Daftar Pesanan, Catat Pesanan, Dashboard, Input Cepat Chat AI, Analisis.'),
         ]),
       ]),
     ]),

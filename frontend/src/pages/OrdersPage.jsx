@@ -230,7 +230,7 @@ export default function OrdersPage({
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-heading text-[18px] font-semibold text-[#2B1A10]">
             Semua Pesanan{' '}
-            <span className="text-[13px] font-normal text-[#6F5A4A]">
+            <span className="text-[13px] font-medium text-[#6F5A4A]">
               {useApi
                 ? `(${totalCount} pesanan)`
                 : hasAnyCriteria

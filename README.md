@@ -244,12 +244,20 @@ Panduan berikut menjelaskan alur penggunaan aplikasi **Sumoyaki** bagi **Pelangg
 
    ![Analisis Produk, Topping, dan Tren Mingguan](docs/screenshots/06-admin-analytics.png)
 
-4. **Kelola Daftar, Edit, Status Pesanan & Pembayaran (`/admin/orders` & `/admin/orders/:orderCode`):**
+4. **Kelola Daftar, Edit, Status Pesanan & Pembayaran (`/admin/orders`, `/admin/orders/:orderCode`, & `/admin/orders/:orderCode/edit`):**
    - Cari pesanan berdasarkan nama pelanggan, kode pesanan, atau nomor WhatsApp, serta saring berdasarkan status pesanan, status pembayaran, dan rentang tanggal.
    - Ubah status pesanan (`DIPROSES → SELESAI` atau `DIPROSES → DIBATALKAN`). Pesanan berstatus `SELESAI` atau `DIBATALKAN` bersifat terminal, dan pesanan `DIBATALKAN` tidak dapat diedit detailnya (`409 ORDER_LOCKED`).
    - Status pembayaran (`BELUM_DIBAYAR` ↔ `LUNAS`) berdiri sendiri dan tetap dapat diperbarui termasuk pada pesanan `DIBATALKAN`.
 
    ![Daftar Pesanan Supabase di Area Admin](docs/screenshots/07-admin-orders-list.png)
+
+   - Untuk memperbaiki identitas pelanggan, jadwal pemenuhan, atau rincian item pada pesanan aktif tanpa mengubah kode pesanan, buka halaman **Ubah Pesanan** (`/admin/orders/:orderCode/edit`):
+
+   ![Halaman Ubah Pesanan Terisi Data Database](docs/screenshots/11-admin-order-edit.png)
+
+   - Pada layar ponsel (`390x844`), tombol menu di bilah atas membuka **drawer sidebar admin** dengan urutan navigasi operasional yang sama (`Daftar Pesanan`, `Catat Pesanan`, `Dashboard`, `Input Cepat Chat AI`, `Analisis`) tanpa *horizontal overflow*:
+
+   ![Drawer Sidebar Admin pada Mobile 390x844](docs/screenshots/12-admin-mobile-drawer.png)
 
 5. **Catat Pesanan Manual (`/admin/orders/new`):**
    - Isi nama pelanggan, nomor WhatsApp (`08...` atau `+628...`), tanggal pemenuhan (`DATE`), serta minimal 1 baris item (`TAKOYAKI` isi `5`/`10`/`15` pcs atau `OKONOMIYAKI` isi `1` pcs; topping `OCTOPUS`, `KEJU`, atau `CAMPUR`).
@@ -264,11 +272,19 @@ Panduan berikut menjelaskan alur penggunaan aplikasi **Sumoyaki** bagi **Pelangg
    ![Hasil Ekstraksi Draf Pesanan oleh AI](docs/screenshots/09-admin-ai-extract-draft.png)
 
    - Lengkapi atau koreksi draf melalui tombol **Lengkapi Draft** / **Koreksi Draft** jika diperlukan, lalu klik **Konfirmasi & Simpan Pesanan**. Sistem menyimpan pesanan ke database melalui jalur transaksi idempoten yang sama dengan input manual dan menampilkan notifikasi sukses beserta tautan ke detail pesanan.
-   - Jika layanan AI sedang gangguan/kuota habis, gunakan tombol **Input Manual** untuk melanjutkan ke formulir manual tanpa kehilangan teks percakapan.
 
    ![Notifikasi Sukses Setelah Konfirmasi Draf AI](docs/screenshots/10-admin-ai-extract-toast.png)
 
-7. **Keluar Akun:**
+   - Jika layanan AI sedang gangguan/kuota habis atau input tidak valid, aplikasi menampilkan banner penanganan error yang jelas sekaligus mempertahankan teks percakapan agar Admin dapat klik **Coba Lagi** atau **Lanjut ke Formulir Manual**:
+
+   ![Penanganan Error dan Fallback Manual pada Input Cepat Chat AI](docs/screenshots/13-admin-ai-extract-error.png)
+
+7. **Dokumentasi Interaktif Layanan AI Internal (`/docs` pada FastAPI):**
+   - Layanan `ai-service` (Python + FastAPI) menyediakan dokumentasi interaktif Swagger/OpenAPI terpisah pada `http://127.0.0.1:8000/docs` untuk kontrak internal `GEN-01..GEN-03` (`/internal/v1/health`, `/internal/v1/models`, `/internal/v1/extractions`).
+
+   ![Dokumentasi Interaktif OpenAPI/Swagger Layanan AI Internal (FastAPI)](docs/screenshots/14-fastapi-swagger-docs.png)
+
+8. **Keluar Akun:**
    - Klik tombol **Keluar Akun** di pojok kanan atas untuk menghapus sesi Admin pada server.
 
 ---

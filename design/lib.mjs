@@ -14,7 +14,7 @@ export const FH = 'Poppins';
 export const FB = 'Nunito Sans';
 
 export function T(text, o = {}) {
-  const { s = 14, w = 400, c = C.ink, f = FB, fill = false, width, align, lh = '140%', name, ls, upper } = o;
+  const { s = 14, w = 500, c = C.ink, f = FB, fill = false, width, align, lh = '140%', name, ls, upper } = o;
   const props = {
     fontFamily: f, fontSize: s, fontWeight: w, fill: c, lineHeight: lh,
     textAutoResize: fill || width ? 'height' : 'widthAndHeight',
@@ -225,9 +225,9 @@ export function sidebar(active, h) {
   };
   return F('sidebar', { dir: 'v', w: 248, h, gap: 6, pad: 20, bg: C.brand, strokeSides: [false, true, false, false], stroke: C.brandDark }, [
     F('brand', { dir: 'h', cx: 'center', pad: [0, 0, 18, 0] }, [logoLockup(38, 20, C.gold)]),
-    item('dash', 'Dashboard', 'dash'),
-    item('new', 'Catat Pesanan', 'edit'),
     item('orders', 'Daftar Pesanan', 'orders'),
+    item('new', 'Catat Pesanan', 'edit'),
+    item('dash', 'Dashboard', 'dash'),
     item('ai', 'Input Cepat Chat AI', 'spark'),
     item('analytics', 'Analisis', 'trend'),
     F('spacer', { fw: true, fh: true }),
@@ -265,7 +265,12 @@ export function adminHeaderDesktop(title, subtitle) {
 
 export function adminTopbarMobile() {
   return F('topbar', { dir: 'h', cx: 'center', fw: true, h: 64, pad: [0, 16, 0, 16], ...RED_BAR() }, [
-    logoLockup(32, 18, C.gold),
+    F('left-group', { dir: 'h', gap: 8, cx: 'center' }, [
+      F('button/Menu', { dir: 'h', w: 44, h: 44, mx: 'center', cx: 'center', bg: C.brandDark, r: 12, stroke: C.gold }, [
+        I('menu', 20, C.gold, 2),
+      ]),
+      logoLockup(32, 18, C.gold),
+    ]),
     spacer(),
     F('actions', { dir: 'h', gap: 8, cx: 'center' }, [
       F('admin-pill', { dir: 'h', gap: 6, cx: 'center', pad: [4, 10, 4, 6], bg: C.brandDark, r: 999, stroke: C.gold }, [
@@ -289,9 +294,9 @@ export function adminBottomNav(active) {
     ]);
   };
   return F('bottom-nav', { dir: 'h', fw: true, h: 70, ...RED_BAR(false), pad: [0, 6, 0, 6] }, [
-    it('dash', 'Dashboard', 'dash'),
-    it('new', 'Catat', 'edit'),
     it('orders', 'Pesanan', 'orders'),
+    it('new', 'Catat', 'edit'),
+    it('dash', 'Dashboard', 'dash'),
     it('ai', 'Input AI', 'spark'),
     it('analytics', 'Analisis', 'trend'),
   ]);

@@ -42,9 +42,23 @@
 
   body {
     font-family: var(--font-sans);
+    font-weight: 500;
     background-color: var(--color-cream-50);
     color: var(--color-ink);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  input,
+  select,
+  textarea,
+  td {
+    font-weight: 500;
+  }
+
+  label,
+  th,
+  button {
+    font-weight: 600;
   }
 
   h1, h2, h3, .font-heading {
