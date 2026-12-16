@@ -1,16 +1,18 @@
 import {
-  C, FH, F, T, I, R, E, spacer, badge, STATUS, TOP, button, card,
+  C, FH, F, T, I, R, E, spacer, STATUS, TOP, button, card,
   sidebar, adminHeaderDesktop, adminTopbarMobile, adminBottomNav,
 } from './lib.mjs';
 
 // Fictional, internally consistent sample numbers matching MOCK_DASHBOARD_DATA in frontend/src/utils/mockDashboardService.js
 const D = {
   total: 214, diproses: 28, selesai: 186, cancelled: 4, lunas: 181, belum: 37,
+  totalBoxes: 412, takoBoxes: 344, okoBoxes: 68,
+  totalPcs: 3228, takoPcs: 3160, okoPcs: 68,
   products: [['Takoyaki', 168, C.primary], ['Okonomiyaki', 46, C.mustard]],
   toppings: [
-    ['Octopus', 92, TOP.OCTOPUS],
-    ['Keju', 71, TOP.KEJU],
-    ['Campur', 51, TOP.CAMPUR],
+    ['Octopus', 92, 158, 43, TOP.OCTOPUS],
+    ['Keju', 71, 132, 33, TOP.KEJU],
+    ['Campur', 51, 122, 24, TOP.CAMPUR],
   ],
   sizes: [
     { k: 'Kecil', per: 5, orders: 52, box: 118, pcs: 590, share: 31, top: [21, 18, 13] },
@@ -104,7 +106,7 @@ function recapCard(w) {
   ]);
   const topping = F('by-topping', { dir: 'v', gap: 14, w: col }, [
     T('TOPPING', { s: 12, w: 700, c: C.muted, ls: '6%' }),
-    ...D.toppings.map(([l, v, meta]) => bar(l, v, D.total, meta.dot, col, D.total, meta)),
+    ...D.toppings.map(([l, v, , , meta]) => bar(l, v, D.total, meta.dot, col, D.total, meta)),
   ]);
 
   const statusRow = w >= 600
@@ -160,6 +162,87 @@ function paymentCard(w) {
   ]);
 }
 
+function productionQuickActionsCard(w, compact = false) {
+  const inner = w - 48;
+  const leftW = compact ? inner : Math.round((inner - 20) * 0.58);
+  const rightW = compact ? inner : inner - 20 - leftW;
+  const kpiW = compact ? inner : (leftW - 14) / 2;
+  const actW = compact ? inner : (rightW - 32 - 10) / 2;
+
+  const kpiTile = (title, value, unit, sub, bg = C.bg) =>
+    F(`kpi/${title}`, { dir: 'v', gap: 6, w: kpiW, pad: 16, bg, r: 12, stroke: C.line }, [
+      T(title.toUpperCase(), { s: 11, w: 700, c: C.muted, ls: '6%' }),
+      F('val', { dir: 'h', gap: 6, cx: 'center' }, [
+        T(value, { s: unit ? 28 : 17, w: 600, f: FH, lh: '115%' }),
+        ...(unit ? [T(unit, { s: 13, w: 600, c: C.muted })] : []),
+      ]),
+      T(sub, { s: 12, c: C.muted, fill: true }),
+    ]);
+
+  const shortcut = (label, desc, icon, primary = false) =>
+    F(`shortcut/${label}`, {
+      dir: 'h', gap: 10, cx: 'center', w: actW, pad: [10, 12, 10, 12],
+      bg: primary ? C.primary : C.white, r: 12, stroke: primary ? C.brandDark : C.line,
+    }, [
+      F('ic', { dir: 'h', w: 34, h: 34, mx: 'center', cx: 'center', r: 10, bg: primary ? '#FFFFFF26' : C.tint }, [
+        I(icon, 17, primary ? C.gold : C.primary, 1.9),
+      ]),
+      F('txt', { dir: 'v', gap: 1, fw: true }, [
+        T(label, { s: 13, w: 700, c: primary ? C.white : C.ink }),
+        T(desc, { s: 11, c: primary ? '#FFE9D9' : C.muted }),
+      ]),
+    ]);
+
+  const kpiGrid = compact
+    ? F('kpis', { dir: 'v', gap: 10, w: leftW }, [
+        kpiTile('Total Produksi Aktif', fmt(D.totalBoxes), 'box', `Takoyaki ${fmt(D.takoBoxes)} box · Okonomiyaki ${fmt(D.okoBoxes)} box`),
+        kpiTile('Total Pcs Produksi', fmt(D.totalPcs), 'pcs', `Takoyaki ${fmt(D.takoPcs)} pcs · Okonomiyaki ${fmt(D.okoPcs)} pcs`),
+        kpiTile('Varian Ukuran Terlaris', 'Takoyaki Sedang (10 pcs)', '', '81 pesanan · 164 box (48% porsi Takoyaki)', C.alt),
+        kpiTile('Topping Terlaris', 'Octopus (43%)', '', '92 pesanan aktif · 158 box', C.alt),
+      ])
+    : F('kpis', { dir: 'v', gap: 14, w: leftW }, [
+        F('r1', { dir: 'h', gap: 14, fw: true }, [
+          kpiTile('Total Produksi Aktif', fmt(D.totalBoxes), 'box', `Takoyaki ${fmt(D.takoBoxes)} box · Okonomiyaki ${fmt(D.okoBoxes)} box`),
+          kpiTile('Total Pcs Produksi', fmt(D.totalPcs), 'pcs', `Takoyaki ${fmt(D.takoPcs)} pcs · Okonomiyaki ${fmt(D.okoPcs)} pcs`),
+        ]),
+        F('r2', { dir: 'h', gap: 14, fw: true }, [
+          kpiTile('Varian Ukuran Terlaris', 'Takoyaki Sedang (10 pcs)', '', '81 pesanan · 164 box (48% porsi Takoyaki)', C.alt),
+          kpiTile('Topping Terlaris', 'Octopus (43%)', '', '92 pesanan aktif · 158 box', C.alt),
+        ]),
+      ]);
+
+  const quickBox = F('quick-actions', { dir: 'v', gap: 12, w: rightW, pad: 16, bg: C.bg, r: 12, stroke: C.line }, [
+    F('head', { dir: 'v', gap: 2, fw: true }, [
+      T('PINTASAN CEPAT OPERASIONAL', { s: 11, w: 700, c: C.muted, ls: '6%' }),
+      T('Akses langsung ke alur pencatatan dan analisis mendalam.', { s: 12, c: C.muted, fill: true }),
+    ]),
+    ...(compact
+      ? [
+          shortcut('Daftar Pesanan', 'Pantau status & pembayaran', 'orders'),
+          shortcut('Catat Pesanan', 'Input pesanan manual', 'edit', true),
+          shortcut('Input Cepat Chat AI', 'Ekstrak chat WhatsApp', 'spark'),
+          shortcut('Analisis Lengkap', 'Distribusi box & tren mingguan', 'trend'),
+        ]
+      : [
+          F('row-a', { dir: 'h', gap: 10, fw: true }, [
+            shortcut('Daftar Pesanan', 'Pantau status & bayar', 'orders'),
+            shortcut('Catat Pesanan', 'Input pesanan manual', 'edit', true),
+          ]),
+          F('row-b', { dir: 'h', gap: 10, fw: true }, [
+            shortcut('Input Cepat Chat AI', 'Ekstrak chat WA', 'spark'),
+            shortcut('Analisis Lengkap', 'Box & tren mingguan', 'trend'),
+          ]),
+        ]),
+  ]);
+
+  return card('card/Ringkasan Produksi dan Pintasan Cepat', { dir: 'v', gap: 18, w, pad: 24 }, [
+    cardTitle('Ringkasan Produksi & Pintasan Cepat', 'Volume produksi aktif, varian favorit, dan akses cepat operasional harian', 'dash'),
+    compact
+      ? F('body', { dir: 'v', gap: 16, fw: true }, [kpiGrid, quickBox])
+      : F('body', { dir: 'h', gap: 20, fw: true }, [kpiGrid, quickBox]),
+  ]);
+}
+
 function sizeCard(s, w, o = {}) {
   const inner = w - 48;
   const topKeys = ['OCTOPUS', 'KEJU', 'CAMPUR'];
@@ -206,50 +289,124 @@ export function chart(w, h) {
   return F('recharts/AreaChart - Tren Mingguan', { w, h }, kids);
 }
 
-function trendCard(w, h) {
+function trendCard(w, h, withSummary = false) {
+  const metricPill = (label, val, accent = false) =>
+    F(`metric/${label}`, {
+      dir: 'v', gap: 2, pad: [8, 14, 8, 14],
+      bg: accent ? C.alt : C.bg, r: 12, stroke: accent ? '#F3C6BE' : C.line,
+    }, [
+      T(label.toUpperCase(), { s: 10, w: 700, c: accent ? C.primaryDark : C.muted, ls: '5%' }),
+      T(val, { s: 16, w: 600, f: FH, c: accent ? C.primary : C.ink }),
+    ]);
+
+  const head = withSummary
+    ? F('trend-header', { dir: 'h', gap: 16, cx: 'center', fw: true }, [
+        cardTitle('Tren Permintaan Mingguan', 'Jumlah pesanan aktif per minggu', 'trend'),
+        spacer(),
+        F('trend-metrics', { dir: 'h', gap: 10 }, [
+          metricPill('Minggu Pengantaran', '8 minggu'),
+          metricPill('Rata-rata / Minggu', '12,5 pesanan'),
+          metricPill('Pekan Puncak', 'Mgg 6 (16 pesanan)', true),
+        ]),
+      ])
+    : cardTitle('Tren Permintaan Mingguan', 'Jumlah pesanan aktif per minggu', 'trend');
+
   return card('card/Tren Permintaan Mingguan', { dir: 'v', gap: 16, w, pad: 24 }, [
-    cardTitle('Tren Permintaan Mingguan', 'Jumlah pesanan aktif per minggu', 'trend'),
+    head,
     chart(w - 48, h),
   ]);
 }
+
+function toppingRecommendationCard(w) {
+  const inner = w - 48;
+  const ranks = [
+    { label: 'Prioritas 1 (Utama)', bg: C.tint, fg: C.primaryDark },
+    { label: 'Prioritas 2 (Menengah)', bg: C.mustardTint, fg: C.mustardText },
+    { label: 'Prioritas 3 (Pendukung)', bg: C.octoTint, fg: C.octoText },
+  ];
+
+  const rows = D.toppings.map(([label, orders, boxes, , meta], idx) =>
+    F(`rank/${label}`, { dir: 'v', gap: 8, fw: true, pad: 14, bg: C.bg, r: 12, stroke: C.line }, [
+      F('top', { dir: 'h', cx: 'center', fw: true }, [
+        F('rank-pill', { dir: 'h', pad: [2, 10, 2, 10], bg: ranks[idx].bg, r: 999 }, [
+          T(ranks[idx].label, { s: 11, w: 700, c: ranks[idx].fg }),
+        ]),
+        spacer(),
+        T(`${orders} pesanan · ${boxes} box`, { s: 12, c: C.muted }),
+      ]),
+      bar(label, orders, D.total, meta.dot, inner - 28, D.total, meta),
+    ])
+  );
+
+  return card('card/Proporsi Topping dan Rekomendasi Stok', { dir: 'v', gap: 16, w, pad: 24 }, [
+    cardTitle('Proporsi Topping & Rekomendasi Stok', 'Distribusi permintaan topping (Campur, Keju, Octopus) untuk prioritas persiapan bahan', 'spark'),
+    ...rows,
+    F('rec-box', { dir: 'v', gap: 6, fw: true, pad: 14, bg: C.alt, r: 12, stroke: C.line }, [
+      F('rec-head', { dir: 'h', gap: 8, cx: 'center' }, [
+        I('info', 15, C.primaryDark, 1.9),
+        T('Rekomendasi Prioritas Stok Bahan Baku', { s: 13, w: 700, c: C.primaryDark }),
+      ]),
+      T('Permintaan tertinggi berada pada topping Octopus (43%), diikuti Keju (33%) dan Campur (24%). Prioritaskan kesiapan bahan baku utama terlebih dahulu sambil menjaga cadangan topping lainnya sesuai proporsi permintaan aktif.', {
+        s: 12, c: C.ink, fill: true, lh: '150%',
+      }),
+    ]),
+  ]);
+}
+
 const okoCard = (w) => sizeCard(D.okonomiyaki, w, { title: 'Okonomiyaki', pill: '1 pcs / box', right: 'Produk', portionLabel: 'Porsi Produk', portion: 21, name: 'Okonomiyaki' });
 
 export function dashboardDesktop(x, y) {
-  const W = 1440, H = 1320;
+  const W = 1440, H = 920;
   const contentW = W - 248 - 56; // 1136
   const colW = (contentW - 32) / 3; // 368
   const span2W = colW * 2 + 16; // 752
   return F('Admin Dashboard / Desktop 1440', { dir: 'h', w: W, h: H, bg: C.bg, x, y, clip: true }, [
     sidebar('dash', H),
     F('main', { dir: 'v', fw: true, fh: true }, [
-      adminHeaderDesktop('Halo, Admin', 'Ringkasan permintaan Sumoyaki'),
+      adminHeaderDesktop('Halo, Admin', 'Ringkasan operasional & status pesanan Sumoyaki'),
       F('content', { dir: 'v', gap: 16, fw: true, fh: true, pad: 28 }, [
         filterBar(contentW, false),
         F('row-1', { dir: 'h', gap: 16, fw: true }, [recapCard(span2W), paymentCard(colW)]),
-        F('row-2', { dir: 'h', gap: 16, fw: true }, D.sizes.map((s) => sizeCard(s, colW))),
-        F('row-3', { dir: 'h', gap: 16, fw: true }, [trendCard(span2W, 224), okoCard(colW)]),
+        productionQuickActionsCard(contentW, false),
       ]),
     ]),
   ]);
 }
 
 export function dashboardMobile(x, y) {
-  const W = 390, H = 3020, cw = W - 32;
+  const W = 390, H = 1960, cw = W - 32;
   return F('Admin Dashboard / Mobile 390', { dir: 'v', w: W, h: H, bg: C.bg, x, y, clip: true }, [
     adminTopbarMobile(),
     F('scroll', { dir: 'v', gap: 14, fw: true, fh: true, pad: 16, clip: true }, [
       F('title', { dir: 'v', gap: 2 }, [
         T('Halo, Admin', { s: 22, w: 600, f: FH }),
-        T('Ringkasan permintaan Sumoyaki', { s: 13, c: C.muted }),
+        T('Ringkasan operasional & status pesanan Sumoyaki', { s: 13, c: C.muted }),
       ]),
       filterBar(cw, true),
       recapCard(cw),
       paymentCard(cw),
-      ...D.sizes.map((s) => sizeCard(s, cw)),
-      okoCard(cw),
-      trendCard(cw, 204),
+      productionQuickActionsCard(cw, true),
     ]),
     adminBottomNav('dash'),
+  ]);
+}
+
+export function analyticsDesktop(x, y) {
+  const W = 1440, H = 1440;
+  const contentW = W - 248 - 56; // 1136
+  const colW = (contentW - 32) / 3; // 368
+  const span2W = colW * 2 + 16; // 752
+  return F('Admin Analisis / Desktop 1440', { dir: 'h', w: W, h: H, bg: C.bg, x, y, clip: true }, [
+    sidebar('analytics', H),
+    F('main', { dir: 'v', fw: true, fh: true }, [
+      adminHeaderDesktop('Analisis Permintaan', 'Distribusi ukuran box, rincian topping, dan tren mingguan Sumoyaki'),
+      F('content', { dir: 'v', gap: 16, fw: true, fh: true, pad: 28 }, [
+        filterBar(contentW, false),
+        trendCard(contentW, 240, true),
+        F('row-2', { dir: 'h', gap: 16, fw: true }, D.sizes.map((s) => sizeCard(s, colW))),
+        F('row-3', { dir: 'h', gap: 16, fw: true }, [okoCard(colW), toppingRecommendationCard(span2W)]),
+      ]),
+    ]),
   ]);
 }
 
@@ -259,7 +416,7 @@ export function dashboardAnalyticsErrorDesktop(x, y) {
   return F('Admin Analisis / Desktop 1440 - Error (502)', { dir: 'h', w: W, h: H, bg: C.bg, x, y, clip: true }, [
     sidebar('analytics', H),
     F('main', { dir: 'v', fw: true, fh: true }, [
-      adminHeaderDesktop('Halo, Admin', 'Ringkasan permintaan Sumoyaki'),
+      adminHeaderDesktop('Analisis Permintaan', 'Distribusi ukuran box, rincian topping, dan tren mingguan Sumoyaki'),
       F('content', { dir: 'v', gap: 16, fw: true, fh: true, pad: 28 }, [
         filterBar(contentW, false),
         F('error-state/502', { dir: 'v', gap: 16, fw: true, pad: 32, bg: '#FFF8F6', r: 16, stroke: '#F3C6BE' }, [

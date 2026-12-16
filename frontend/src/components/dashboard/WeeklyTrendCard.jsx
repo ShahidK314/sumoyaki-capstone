@@ -23,23 +23,80 @@ export function WeeklyTrendTooltip({ active, payload }) {
   );
 }
 
-export default function WeeklyTrendCard({ data = [], className = '' }) {
+export default function WeeklyTrendCard({
+  data = [],
+  className = '',
+  showSummaryMetrics = false,
+}) {
   const safeData = Array.isArray(data) ? data : [];
   const hasData = safeData.length > 0;
+
+  const weekCount = safeData.length;
+  const totalOrders = safeData.reduce((sum, item) => sum + (Number(item?.order_count) || 0), 0);
+  const avgPerWeek =
+    weekCount > 0
+      ? (totalOrders / weekCount).toLocaleString('id-ID', {
+          minimumFractionDigits: totalOrders % weekCount === 0 ? 0 : 1,
+          maximumFractionDigits: 1,
+        })
+      : '0';
+  const peakWeek = hasData
+    ? safeData.reduce(
+        (best, item) => ((Number(item?.order_count) || 0) > (Number(best?.order_count) || 0) ? item : best),
+        safeData[0]
+      )
+    : null;
 
   return (
     <article
       aria-label="Grafik Tren Permintaan Mingguan"
       className={`rounded-2xl bg-white border border-[#EADCCB] shadow-2xs p-5 sm:p-6 space-y-4 ${className}`}
     >
-      <CardHeader
-        title="Tren Permintaan Mingguan"
-        subtitle="Jumlah pesanan aktif per minggu"
-        icon="trend"
-      />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <CardHeader
+          title="Tren Permintaan Mingguan"
+          subtitle="Jumlah pesanan aktif per minggu"
+          icon="trend"
+        />
+
+        {showSummaryMetrics && hasData && (
+          <div
+            aria-label="Ringkasan Metrik Tren Mingguan"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:min-w-[460px]"
+          >
+            <div className="rounded-xl border border-[#EADCCB] bg-[#FBF4EA] px-3.5 py-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#6F5A4A]">
+                Minggu Pengantaran
+              </p>
+              <p className="font-heading text-[18px] font-semibold text-[#2B1A10] tabular-nums mt-0.5">
+                {formatInt(weekCount)} minggu
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#EADCCB] bg-[#FBF4EA] px-3.5 py-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#6F5A4A]">
+                Rata-rata / Minggu
+              </p>
+              <p className="font-heading text-[18px] font-semibold text-[#2B1A10] tabular-nums mt-0.5">
+                {avgPerWeek} pesanan
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#F3C6BE] bg-[#FFF6EC] px-3.5 py-2.5">
+              <p className="text-[11px] font-bold uppercase tracking-[0.05em] text-[#8F241A]">
+                Pekan Puncak
+              </p>
+              <p className="font-heading text-[18px] font-semibold text-[#AE3024] tabular-nums mt-0.5">
+                {peakWeek?.week_label}{' '}
+                <span className="text-[13px] font-bold text-[#2B1A10]">
+                  ({formatInt(peakWeek?.order_count)} pesanan)
+                </span>
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
 
       {hasData ? (
-        <div className="h-[224px] w-full min-w-0">
+        <div className={`${showSummaryMetrics ? 'h-[248px]' : 'h-[224px]'} w-full min-w-0`}>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={safeData} margin={{ top: 12, right: 20, left: -12, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 4" stroke="#F1E6D7" vertical={false} />

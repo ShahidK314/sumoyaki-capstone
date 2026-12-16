@@ -233,16 +233,16 @@ Panduan berikut menjelaskan alur penggunaan aplikasi **Sumoyaki** bagi **Pelangg
 
    ![Halaman Login Admin Sumoyaki](docs/screenshots/04-admin-login.png)
 
-2. **Pantau Dashboard Produksi (`/admin/dashboard`):**
-   - Gunakan filter **Bulan** dan **Tahun** (beserta tombol **Reset**) untuk meninjau **Rekap Permintaan** (total pesanan aktif, distribusi produk & topping), **Status Pembayaran** (`Lunas` vs `Belum Dibayar`, termasuk pesanan `Dibatalkan`), serta kartu porsi Takoyaki (`Kecil` 5 pcs/box, `Sedang` 10 pcs/box, `Besar` 15 pcs/box).
+2. **Pantau Dashboard Operasional (`/admin/dashboard`):**
+   - Gunakan filter **Bulan** dan **Tahun** (beserta tombol **Reset**) untuk meninjau **Rekap Permintaan** (total pesanan aktif, status `Diproses`/`Selesai`/`Dibatalkan`, serta ringkasan Produk & Topping), **Status Pembayaran** (`Lunas` vs `Belum Dibayar`, termasuk pesanan `Dibatalkan`), serta **Ringkasan Produksi & Pintasan Cepat** (total box & pcs produksi aktif, varian ukuran terlaris, topping terlaris, dan tombol pintasan ke Daftar Pesanan, Catat Pesanan, Input Cepat Chat AI, serta Analisis Lengkap).
    - Pesanan berstatus `DIBATALKAN` dikecualikan dari seluruh metrik permintaan namun tetap dihitung pada ringkasan `Status Pembayaran`.
 
-   ![Dashboard Produksi Admin Sumoyaki](docs/screenshots/05-admin-dashboard.png)
+   ![Dashboard Operasional & Status Pesanan Admin Sumoyaki](docs/screenshots/05-admin-dashboard.png)
 
-3. **Tinjau Analisis Produk, Topping & Tren Mingguan (`/admin/analytics`):**
-   - Amati rincian topping (`Octopus`, `Keju`, `Campur`) per ukuran box Takoyaki, kartu khusus **Okonomiyaki** (`1 pcs / box`), dan grafik **Tren Permintaan Mingguan** berbasis Recharts.
+3. **Tinjau Analisis Permintaan, Ukuran Box, Topping & Tren Mingguan (`/admin/analytics`):**
+   - Amati grafik **Tren Permintaan Mingguan** berbasis Recharts secara lebar penuh lengkap dengan ringkasan metrik tren (jumlah minggu pengantaran, rata-rata pesanan/minggu, dan pekan puncak), 3 kartu rincian ukuran box Takoyaki (`Kecil` 5 pcs/box, `Sedang` 10 pcs/box, `Besar` 15 pcs/box), kartu khusus **Okonomiyaki** (`1 pcs / box`), serta kartu **Proporsi Topping & Rekomendasi Stok** (`Campur`, `Keju`, `Octopus` beserta prioritas persiapan bahan baku).
 
-   ![Analisis Produk, Topping, dan Tren Mingguan](docs/screenshots/06-admin-analytics.png)
+   ![Halaman Analisis Permintaan: Tren Mingguan, Ukuran Box, Okonomiyaki, dan Rekomendasi Stok](docs/screenshots/06-admin-analytics.png)
 
 4. **Kelola Daftar, Edit, Status Pesanan & Pembayaran (`/admin/orders`, `/admin/orders/:orderCode`, & `/admin/orders/:orderCode/edit`):**
    - Cari pesanan berdasarkan nama pelanggan, kode pesanan, atau nomor WhatsApp, serta saring berdasarkan status pesanan, status pembayaran, dan rentang tanggal.

@@ -1,7 +1,7 @@
 // Generates design/sumoyaki-ui.script.json, then: figcraft-cli run <script> --out design/sumoyaki-ui.figcraft
 import fs from 'node:fs';
 import { ordersDesktop, ordersMobile, orderDetailDesktop } from './orders.mjs';
-import { dashboardDesktop, dashboardMobile, dashboardAnalyticsErrorDesktop } from './dashboard.mjs';
+import { dashboardDesktop, dashboardMobile, analyticsDesktop, dashboardAnalyticsErrorDesktop } from './dashboard.mjs';
 import {
   createOrderDesktop,
   aiExtractDesktop,
@@ -52,7 +52,8 @@ emit(editOrderDesktop(3650, 0));
 page('03 Admin - Dashboard (admin/dashboard)');
 emit(dashboardDesktop(0, 0));
 emit(dashboardMobile(1560, 0));
-emit(dashboardAnalyticsErrorDesktop(2090, 0));
+emit(analyticsDesktop(2090, 0));
+emit(dashboardAnalyticsErrorDesktop(3650, 0));
 
 page('04 Catat Pesanan & Input Chat AI');
 emit(createOrderDesktop(0, 0));

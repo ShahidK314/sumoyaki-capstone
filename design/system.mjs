@@ -95,12 +95,12 @@ export function systemPage(x, y) {
         note('Desktop ≥ 1280 px', 'Sidebar merah 248 px + header merah 76 px (profil Admin + Keluar Akun). Konten max-w-6xl terpusat.'),
         note('Tablet 768–1279 px', 'Topbar ringkas + bottom navigation 5 menu. Grid kartu pesanan & dashboard 2 kolom tanpa overflow horizontal.'),
         note('Mobile 390 px', 'Topbar ringkas + bottom navigation 5 menu (pill aktif kuning). Semua kontrol memiliki tinggi sentuh ≥ 44 px.'),
-        note('Rute Web', '/ · /login · /lacak · /admin/dashboard · /admin/orders · /admin/orders/new · /admin/orders/:orderCode · /admin/ai-extract · /admin/analytics'),
+        note('Rute Web', '/ · /login · /lacak · /admin/dashboard (Operasional) · /admin/analytics (Analisis) · /admin/orders · /admin/orders/new · /admin/orders/:orderCode · /admin/ai-extract'),
       ]),
     ]),
     F('s-chart', { dir: 'v', gap: 8, w: 1312 }, [
-      h2('Catatan Recharts'),
-      T('Grafik Tren Permintaan Mingguan: AreaChart 2 kolom di bawah kartu Kecil & Sedang, garis #AE3024 3 px, area #AE3024 opacity 12%, grid putus-putus #F1E6D7, tooltip gelap #2B1A10.', { s: 14, c: C.muted, width: 1150, lh: '150%' }),
+      h2('Catatan Struktur Dashboard vs Analisis & Recharts'),
+      T('Dashboard (/admin/dashboard) berfokus operasional harian: Rekap Permintaan, Status Pembayaran, serta Ringkasan Produksi & Pintasan Cepat. Halaman Analisis (/admin/analytics) menampilkan Grafik Tren Permintaan Mingguan lebar penuh (Recharts AreaChart, garis #AE3024 3 px, area 12%, grid #F1E6D7, tooltip #2B1A10) beserta ringkasan metrik tren, 3 kartu ukuran Takoyaki (Kecil/Sedang/Besar), kartu Okonomiyaki (1 pcs/box), dan Proporsi Topping & Rekomendasi Stok.', { s: 14, c: C.muted, width: 1220, lh: '150%' }),
     ]),
   ]);
 }

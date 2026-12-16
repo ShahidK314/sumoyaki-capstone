@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
 import DashboardPage from '../pages/DashboardPage';
+import AnalyticsPage from '../pages/AnalyticsPage';
 
 vi.mock('recharts', async () => {
   const actual = await vi.importActual('recharts');
@@ -18,13 +19,17 @@ vi.mock('recharts', async () => {
   };
 });
 
-describe('Halaman Dashboard Admin (Task 1)', () => {
-  it('merender rute /admin/dashboard dengan tata letak bento grid 3 baris tanpa field harga maupun Polos/Sosis', () => {
+describe('Halaman Dashboard & Analisis Admin (Task 1)', () => {
+  it('merender rute /admin/dashboard berfokus operasional harian dengan Ringkasan Produksi & Pintasan Cepat tanpa field harga maupun Polos/Sosis', () => {
     render(
       <MemoryRouter initialEntries={['/admin/dashboard']}>
         <AppRoutes />
       </MemoryRouter>
     );
+
+    expect(
+      screen.getAllByText('Ringkasan operasional & status pesanan Sumoyaki').length
+    ).toBeGreaterThan(0);
 
     const grid = screen.getByTestId('dashboard-bento-grid');
     expect(grid.className).toContain('grid-cols-1');
@@ -33,11 +38,84 @@ describe('Halaman Dashboard Admin (Task 1)', () => {
 
     expect(screen.getByRole('article', { name: 'Kartu Rekap Permintaan' })).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Kartu Status Pembayaran' })).toBeInTheDocument();
+
+    const prodCard = screen.getByRole('article', {
+      name: 'Kartu Ringkasan Produksi dan Pintasan Cepat',
+    });
+    expect(prodCard).toBeInTheDocument();
+    expect(within(prodCard).getByText('412')).toBeInTheDocument();
+    expect(within(prodCard).getByText('3.228')).toBeInTheDocument();
+    expect(within(prodCard).getByText('Takoyaki Sedang (10 pcs)')).toBeInTheDocument();
+
+    expect(within(prodCard).getByRole('link', { name: /Daftar Pesanan/i })).toHaveAttribute(
+      'href',
+      '/admin/orders'
+    );
+    expect(within(prodCard).getByRole('link', { name: /Catat Pesanan/i })).toHaveAttribute(
+      'href',
+      '/admin/orders/new'
+    );
+    expect(within(prodCard).getByRole('link', { name: /Input Cepat Chat AI/i })).toHaveAttribute(
+      'href',
+      '/admin/ai-extract'
+    );
+    expect(within(prodCard).getByRole('link', { name: /Analisis Lengkap/i })).toHaveAttribute(
+      'href',
+      '/admin/analytics'
+    );
+
+    // Bagian analitik mendalam hanya tampil di /admin/analytics
+    expect(screen.queryByRole('article', { name: 'Kartu Kecil' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: 'Kartu Okonomiyaki' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('article', { name: 'Grafik Tren Permintaan Mingguan' })
+    ).not.toBeInTheDocument();
+
+    const bodyText = document.body.textContent || '';
+    expect(bodyText).not.toMatch(/Rp\s?\d|price_per_box|total_price|Polos|Sosis/i);
+  });
+
+  it('merender rute /admin/analytics berfokus analitik mendalam: tren mingguan penuh, 3 ukuran Takoyaki, Okonomiyaki, dan Proporsi Topping & Rekomendasi Stok', () => {
+    render(
+      <MemoryRouter initialEntries={['/admin/analytics']}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getAllByText('Analisis Permintaan').length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText('Distribusi ukuran box, rincian topping, dan tren mingguan Sumoyaki')
+        .length
+    ).toBeGreaterThan(0);
+
+    const grid = screen.getByTestId('analytics-bento-grid');
+    expect(grid.className).toContain('xl:grid-cols-3');
+
+    const trendCard = screen.getByRole('article', { name: 'Grafik Tren Permintaan Mingguan' });
+    expect(trendCard).toHaveClass('xl:col-span-3');
+    expect(within(trendCard).getByText('8 minggu')).toBeInTheDocument();
+    expect(within(trendCard).getByText(/12,5 pesanan/i)).toBeInTheDocument();
+    expect(within(trendCard).getByText('Mgg 6')).toBeInTheDocument();
+
     expect(screen.getByRole('article', { name: 'Kartu Kecil' })).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Kartu Sedang' })).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Kartu Besar' })).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: 'Kartu Okonomiyaki' })).toBeInTheDocument();
-    expect(screen.getByRole('article', { name: 'Grafik Tren Permintaan Mingguan' })).toBeInTheDocument();
+
+    const okoCard = screen.getByRole('article', { name: 'Kartu Okonomiyaki' });
+    expect(within(okoCard).getByText('1 pcs / box')).toBeInTheDocument();
+    expect(within(okoCard).getByText('Porsi Produk')).toBeInTheDocument();
+
+    const toppingRecCard = screen.getByRole('article', {
+      name: 'Kartu Proporsi Topping dan Rekomendasi Stok',
+    });
+    expect(toppingRecCard).toBeInTheDocument();
+    expect(
+      within(toppingRecCard).getByText('Rekomendasi Prioritas Stok Bahan Baku')
+    ).toBeInTheDocument();
+    expect(within(toppingRecCard).getByText('Octopus')).toHaveStyle({
+      backgroundColor: '#E8EEF7',
+      color: '#1E3A8A',
+    });
 
     const bodyText = document.body.textContent || '';
     expect(bodyText).not.toMatch(/Rp\s?\d|price_per_box|total_price|Polos|Sosis/i);
@@ -61,7 +139,7 @@ describe('Halaman Dashboard Admin (Task 1)', () => {
     ).toBeInTheDocument();
   });
 
-  it('menerapkan token warna topping Octopus #1E3A8A dan latar badge #E8EEF7 serta kartu Okonomiyaki 1 pcs/box', () => {
+  it('menerapkan token warna topping Octopus #1E3A8A dan latar badge #E8EEF7 serta status pembayaran mencakup pesanan Dibatalkan', () => {
     render(
       <MemoryRouter>
         <DashboardPage />
@@ -75,21 +153,24 @@ describe('Halaman Dashboard Admin (Task 1)', () => {
       color: '#1E3A8A',
     });
 
-    const okoCard = screen.getByRole('article', { name: 'Kartu Okonomiyaki' });
-    expect(within(okoCard).getByText('1 pcs / box')).toBeInTheDocument();
-    expect(within(okoCard).getByText('Porsi Produk')).toBeInTheDocument();
-
     const paymentCard = screen.getByRole('article', { name: 'Kartu Status Pembayaran' });
     expect(within(paymentCard).getByText(/termasuk 4 Dibatalkan/i)).toBeInTheDocument();
   });
 
-  it('menampilkan skeleton loading saat isLoading bernilai true', () => {
-    render(
+  it('menampilkan skeleton loading saat isLoading bernilai true pada Dashboard maupun Analisis', () => {
+    const { unmount } = render(
       <MemoryRouter>
         <DashboardPage isLoading />
       </MemoryRouter>
     );
+    expect(screen.getByRole('status', { name: 'Memuat ringkasan dashboard' })).toBeInTheDocument();
+    unmount();
 
+    render(
+      <MemoryRouter>
+        <AnalyticsPage isLoading />
+      </MemoryRouter>
+    );
     expect(screen.getByRole('status', { name: 'Memuat ringkasan dashboard' })).toBeInTheDocument();
   });
 

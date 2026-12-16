@@ -1,99 +1,28 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import AdminShell from '../components/layout/AdminShell';
 import {
   DashboardFilterBar,
   DashboardSkeleton,
   DemandRecapCard,
-  OkonomiyakiCard,
   PaymentStatusCard,
-  ProductPortionCard,
-  WeeklyTrendCard,
+  ProductionQuickActionsCard,
 } from '../components/dashboard/DashboardCards';
 import { DashboardEmptyState, DashboardErrorState } from '../components/dashboard/DashboardStates';
-import { fetchDashboardAnalytics } from '../api/dashboardApi';
-import { getMockDashboardData } from '../utils/mockDashboardService';
+import { useDashboardAnalytics } from '../hooks/useDashboardAnalytics';
 
-const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
-
-export default function DashboardPage({
-  initialData = null,
-  isLoading = false,
-  error = null,
-  onRetry = null,
-  onFilterChange = null,
-  useApi = DEFAULT_USE_API,
-}) {
-  const shouldFetchFromApi = Boolean(useApi) && !initialData && !error;
-  const [month, setMonth] = useState('ALL');
-  const [year, setYear] = useState('2026');
-  const [apiData, setApiData] = useState(null);
-  const [apiLoading, setApiLoading] = useState(shouldFetchFromApi);
-  const [apiError, setApiError] = useState(null);
-
-  const loadAnalytics = useCallback(
-    async (activeFilters, isCancelled = () => false) => {
-      if (!shouldFetchFromApi) return;
-      setApiLoading(true);
-      setApiError(null);
-      try {
-        const result = await fetchDashboardAnalytics(activeFilters);
-        if (isCancelled()) return;
-        setApiData(result);
-      } catch (err) {
-        if (isCancelled()) return;
-        setApiError(
-          err?.normalized || {
-            status: err?.response?.status || null,
-            code: err?.response?.data?.error?.code || err?.code || 'ANALYTICS_UNAVAILABLE',
-            message:
-              err?.response?.data?.error?.message ||
-              err?.message ||
-              'Layanan analisis tidak tersedia.',
-          }
-        );
-      } finally {
-        if (!isCancelled()) {
-          setApiLoading(false);
-        }
-      }
-    },
-    [shouldFetchFromApi]
-  );
-
-  useEffect(() => {
-    if (!shouldFetchFromApi) return undefined;
-    let cancelled = false;
-    loadAnalytics({ month, year }, () => cancelled);
-    return () => {
-      cancelled = true;
-    };
-  }, [shouldFetchFromApi, loadAnalytics, month, year]);
-
-  const dashboardData = useMemo(() => {
-    if (initialData) {
-      return initialData;
-    }
-    if (shouldFetchFromApi) {
-      return apiData;
-    }
-    return getMockDashboardData({ month, year });
-  }, [initialData, shouldFetchFromApi, apiData, month, year]);
-
-  const handleMonthChange = (nextMonth) => {
-    setMonth(nextMonth);
-    onFilterChange?.({ month: nextMonth, year });
-  };
-
-  const handleYearChange = (nextYear) => {
-    setYear(nextYear);
-    onFilterChange?.({ month, year: nextYear });
-  };
-
-  const handleReset = () => {
-    setMonth('ALL');
-    setYear('2026');
-    onFilterChange?.({ month: 'ALL', year: '2026' });
-  };
+export default function DashboardPage(props) {
+  const {
+    month,
+    year,
+    dashboardData,
+    effectiveLoading,
+    effectiveError,
+    handleMonthChange,
+    handleYearChange,
+    handleReset,
+    handleEffectiveRetry,
+    isEmpty,
+  } = useDashboardAnalytics(props);
 
   const summary = dashboardData?.summary || {};
   const takoyakiSizes = Array.isArray(dashboardData?.takoyaki_sizes)
@@ -101,13 +30,8 @@ export default function DashboardPage({
     : [];
   const okonomiyaki = dashboardData?.okonomiyaki || {};
 
-  const effectiveLoading = isLoading || apiLoading;
-  const effectiveError = error || apiError;
-  const handleEffectiveRetry = onRetry || (() => loadAnalytics({ month, year }));
-  const isEmpty = Boolean(dashboardData?.meta?.empty);
-
   return (
-    <AdminShell title="Halo, Admin" subtitle="Ringkasan permintaan Sumoyaki">
+    <AdminShell title="Halo, Admin" subtitle="Ringkasan operasional & status pesanan Sumoyaki">
       {effectiveLoading ? (
         <DashboardSkeleton />
       ) : (
@@ -142,28 +66,13 @@ export default function DashboardPage({
                 cancelledCount={summary.by_status?.DIBATALKAN ?? 0}
               />
 
-              {/* Row 2: Three Takoyaki portion size cards */}
-              {takoyakiSizes.map((size) => (
-                <ProductPortionCard
-                  key={size.key}
-                  title={size.title}
-                  piecesPerBox={size.pieces_per_box}
-                  categoryLabel="Takoyaki"
-                  portionLabel="Porsi dari Takoyaki"
-                  orderCount={size.order_count}
-                  boxQuantity={size.box_quantity}
-                  qtyPcs={size.qty_pcs}
-                  sharePct={size.share_pct}
-                  toppings={size.toppings}
-                />
-              ))}
-
-              {/* Row 3: Weekly Trend (2 cols below Kecil & Sedang on desktop, last on mobile) + Okonomiyaki (1 col) */}
-              <WeeklyTrendCard
-                data={dashboardData?.weekly_trends}
-                className="md:col-span-2 xl:col-span-2 order-last xl:order-none"
+              {/* Row 2: Ringkasan Produksi & Pintasan Cepat (full 3 cols) */}
+              <ProductionQuickActionsCard
+                takoyakiSizes={takoyakiSizes}
+                okonomiyaki={okonomiyaki}
+                toppings={dashboardData?.toppings}
+                totalOrders={summary.total_orders}
               />
-              <OkonomiyakiCard data={okonomiyaki} />
             </div>
           )}
         </div>

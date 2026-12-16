@@ -9,6 +9,7 @@ import OrderTrackingPage from './pages/OrderTrackingPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
+import AnalyticsPage from './pages/AnalyticsPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AppErrorBoundary from './components/layout/AppErrorBoundary';
 import AdminAuthGuard from './components/layout/AdminAuthGuard';
@@ -43,7 +44,7 @@ export function AppRoutes({
           <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="/admin/orders" element={<OrdersPage />} />
           <Route path="/admin/dashboard" element={<DashboardPage />} />
-          <Route path="/admin/analytics" element={<DashboardPage />} />
+          <Route path="/admin/analytics" element={<AnalyticsPage />} />
           <Route path="/admin/analysis" element={<Navigate to="/admin/analytics" replace />} />
           <Route path="/admin/analisis" element={<Navigate to="/admin/analytics" replace />} />
           <Route path="/admin/orders/new" element={<CreateOrderPage />} />
