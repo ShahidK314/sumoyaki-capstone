@@ -185,10 +185,10 @@ test.describe('04 - Input Cepat Chat AI (/admin/ai-extract)', () => {
       el.click();
     });
 
-    const confirmedCard = page.getByTestId('confirmed-order-card');
-    await expect(confirmedCard).toBeVisible();
-    await expect(confirmedCard).toContainText('SMY-20261210-BDI99X');
-    await expect(confirmedCard).toContainText('DIPROSES');
+    const successToast = page.getByTestId('ai-extract-success-toast');
+    await expect(successToast).toBeVisible();
+    await expect(successToast).toContainText('SMY-20261210-BDI99X');
+    await expect(successToast).toContainText('DIPROSES');
     expect(confirmCalls).toBe(1);
   });
 });

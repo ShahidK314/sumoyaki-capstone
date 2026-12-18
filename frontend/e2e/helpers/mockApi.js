@@ -329,6 +329,232 @@ export async function mockDashboardApi(page, { onRequest } = {}) {
   });
 }
 
+export async function mockOrdersApi(page) {
+  const ordersStore = [
+    {
+      id: 'ord-e2e-1',
+      order_code: 'SMY-20261206-K3M9QX',
+      customer_name: 'Rina Maharani',
+      customer_whatsapp: '081200001201',
+      fulfillment_date: '2026-12-06',
+      status: 'DIPROSES',
+      payment_status: 'BELUM_DIBAYAR',
+      source: 'MANUAL',
+      notes: 'Tanpa saos pedas',
+      created_at: '2026-12-05T08:30:00.000Z',
+      items: [
+        {
+          id: 'item-e2e-1',
+          product_type: 'TAKOYAKI',
+          pieces_per_box: 10,
+          box_quantity: 2,
+          qty_pcs: 20,
+          topping_option: 'OCTOPUS',
+        },
+      ],
+      status_logs: [
+        {
+          id: 'log-e2e-1',
+          previous_status: null,
+          new_status: 'DIPROSES',
+          changed_at: '2026-12-05T08:30:00.000Z',
+          notes: 'Pesanan dicatat',
+        },
+      ],
+    },
+    {
+      id: 'ord-e2e-2',
+      order_code: 'SMY-20261205-T7B2LD',
+      customer_name: 'Budi Santoso',
+      customer_whatsapp: '081300002284',
+      fulfillment_date: '2026-12-05',
+      status: 'SELESAI',
+      payment_status: 'LUNAS',
+      source: 'MANUAL',
+      notes: '',
+      created_at: '2026-12-04T10:15:00.000Z',
+      items: [
+        {
+          id: 'item-e2e-2',
+          product_type: 'OKONOMIYAKI',
+          pieces_per_box: 1,
+          box_quantity: 2,
+          qty_pcs: 2,
+          topping_option: 'CAMPUR',
+        },
+      ],
+      status_logs: [
+        {
+          id: 'log-e2e-2',
+          previous_status: 'DIPROSES',
+          new_status: 'SELESAI',
+          changed_at: '2026-12-05T15:00:00.000Z',
+          notes: 'Pesanan selesai',
+        },
+      ],
+    },
+  ];
+
+  await page.route(/\/api\/v1\/orders(\/.*|\?.*)?$/, async (route) => {
+    const req = route.request();
+    const method = req.method();
+    const url = new URL(req.url());
+    const pathname = url.pathname;
+
+    // Collection: GET /api/v1/orders or POST /api/v1/orders
+    if (pathname.endsWith('/api/v1/orders')) {
+      if (method === 'GET') {
+        const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+        const status = url.searchParams.get('status') || '';
+        const paymentStatus = url.searchParams.get('payment_status') || '';
+        const filtered = ordersStore.filter((ord) => {
+          if (status && ord.status !== status) return false;
+          if (paymentStatus && ord.payment_status !== paymentStatus) return false;
+          if (q) {
+            const match =
+              ord.customer_name.toLowerCase().includes(q) ||
+              ord.order_code.toLowerCase().includes(q) ||
+              ord.customer_whatsapp.includes(q);
+            if (!match) return false;
+          }
+          return true;
+        });
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: filtered,
+            meta: { page: 1, per_page: 20, total: filtered.length },
+          }),
+        });
+        return;
+      }
+
+      if (method === 'POST') {
+        const body = req.postDataJSON() || {};
+        const dateCompact = String(body.fulfillment_date || '2026-12-15').replace(/-/g, '');
+        const newOrder = {
+          id: `ord-e2e-${Date.now()}`,
+          order_code: `SMY-${dateCompact}-E2E99A`,
+          customer_name: body.customer_name,
+          customer_whatsapp: body.customer_whatsapp,
+          fulfillment_date: body.fulfillment_date,
+          status: 'DIPROSES',
+          payment_status: 'BELUM_DIBAYAR',
+          source: 'MANUAL',
+          notes: body.notes || '',
+          created_at: new Date().toISOString(),
+          items: (body.items || []).map((item, idx) => ({
+            id: `item-new-${idx}`,
+            ...item,
+            qty_pcs: Number(item.box_quantity) * Number(item.pieces_per_box),
+          })),
+          status_logs: [
+            {
+              id: 'log-new-1',
+              previous_status: null,
+              new_status: 'DIPROSES',
+              changed_at: new Date().toISOString(),
+              notes: 'Pesanan dicatat',
+            },
+          ],
+        };
+        ordersStore.unshift(newOrder);
+        await route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: newOrder }),
+        });
+        return;
+      }
+    }
+
+    // Sub-resources: /api/v1/orders/:code[/status|/payment-status]
+    const subMatch = pathname.match(/\/api\/v1\/orders\/([^/]+?)(?:\/(status|payment-status))?$/);
+    if (subMatch) {
+      const code = decodeURIComponent(subMatch[1]);
+      const action = subMatch[2] || null;
+      const target = ordersStore.find((o) => o.order_code === code || o.id === code);
+
+      if (!target) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            error: { code: 'ORDER_NOT_FOUND', message: 'Pesanan tidak ditemukan.' },
+          }),
+        });
+        return;
+      }
+
+      if (method === 'GET' && !action) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: target }),
+        });
+        return;
+      }
+
+      if (method === 'PATCH' && !action) {
+        const body = req.postDataJSON() || {};
+        target.customer_name = body.customer_name ?? target.customer_name;
+        target.customer_whatsapp = body.customer_whatsapp ?? target.customer_whatsapp;
+        target.fulfillment_date = body.fulfillment_date ?? target.fulfillment_date;
+        target.notes = body.notes ?? target.notes;
+        if (Array.isArray(body.items)) {
+          target.items = body.items.map((item, idx) => ({
+            id: `item-upd-${idx}`,
+            ...item,
+            qty_pcs: Number(item.box_quantity) * Number(item.pieces_per_box),
+          }));
+        }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: target }),
+        });
+        return;
+      }
+
+      if (method === 'PATCH' && action === 'payment-status') {
+        const body = req.postDataJSON() || {};
+        target.payment_status = body.payment_status || target.payment_status;
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: target }),
+        });
+        return;
+      }
+
+      if (method === 'PATCH' && action === 'status') {
+        const body = req.postDataJSON() || {};
+        const prev = target.status;
+        target.status = body.status || target.status;
+        target.status_logs = [
+          ...(target.status_logs || []),
+          {
+            id: `log-${Date.now()}`,
+            previous_status: prev,
+            new_status: target.status,
+            changed_at: new Date().toISOString(),
+            notes: body.notes || '',
+          },
+        ];
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ data: target }),
+        });
+        return;
+      }
+    }
+
+    await route.continue();
+  });
+}
+
 export async function assertNoHorizontalOverflow(page) {
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,

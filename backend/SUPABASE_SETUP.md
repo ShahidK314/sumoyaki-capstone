@@ -2,8 +2,8 @@
 
 ## 1. Penyiapan Proyek Supabase & Migrasi Skema
 
-1. Buat proyek baru di [Supabase Dashboard](https://supabase.com/dashboard) (region terdekat, mis. `ap-southeast-1` Singapore).
-2. Salin connection string PostgreSQL ke environment variable server (`backend/.env` untuk lokal atau Render Environment Variables):
+1. Buat proyek baru di [Supabase Dashboard](https://supabase.com/dashboard) (region produksi aktif: `ap-southeast-1` Singapore).
+2. Salin connection string PostgreSQL ke environment variable server (`backend/.env` untuk lokal, Railway Variables di produksi aktif, atau Render Environment Variables untuk backup):
    - `DATABASE_URL=postgresql://postgres:<PASSWORD>@db.<PROJECT_REF>.supabase.co:5432/postgres?sslmode=require`
    - **Larangan keras:** Jangan pernah menaruh `DATABASE_URL` atau kredensial Supabase di `frontend/` (`VITE_*`) maupun melakukan commit file `.env`.
 3. Jalankan generasi Prisma Client 7.x dan dorong skema (`admin_users`, `orders`, `order_items`, `order_status_logs`, `ai_extraction_drafts`):

@@ -1,5 +1,7 @@
 # EXECUTION_ORDER.md
 
+> **Arsip Historis:** Dokumen ini adalah **arsip baseline perencanaan v1.0** dari fase awal pengembangan (sebelum pembaruan dataset ke `docs/DATA_FINAL.xlsx`, penyederhanaan status pesanan 3 tahap, dan pemindahan deployment aktif ke Railway). Untuk status implementasi dan konfigurasi terkini, rujuk [README.md](../README.md), [docs/PRD.md](./PRD.md), dan [docs/TEST_REPORT.md](./TEST_REPORT.md).
+
 **Proyek:** Aplikasi Pesanan Sumoyaki (Capstone Asah 2026 — A26-CS270)  
 **Versi dokumen:** 1.0 (Baseline Final — selaras dengan PRD v19 dan 7 dokumen fitur terbaru)  
 **Tujuan:** Menentukan urutan eksekusi 116 task berdasarkan dependensi teknis dan alur produk, tanpa mengubah fase induk, ID, status, prioritas, atau PIC resmi pada Task Board.

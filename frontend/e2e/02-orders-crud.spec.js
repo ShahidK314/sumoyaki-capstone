@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { assertNoHorizontalOverflow, mockAdminAuth } from './helpers/mockApi';
+import { assertNoHorizontalOverflow, mockAdminAuth, mockOrdersApi } from './helpers/mockApi';
 
 test.describe('02 - Pencatatan Pesanan Manual, Pencarian/Filter, Edit & Status Terpisah', () => {
   test.beforeEach(async ({ page }) => {
     await mockAdminAuth(page, { initiallyAuthenticated: true });
+    await mockOrdersApi(page);
   });
 
   test('TS-01 & TS-02: Catat pesanan manual sesuai aturan domain (CAMPUR utuh, tanpa Polos/Sosis, Okonomiyaki 1 pcs/box, warna Octopus #1E3A8A, tanpa harga)', async ({ page }) => {
@@ -90,10 +91,10 @@ test.describe('02 - Pencatatan Pesanan Manual, Pencarian/Filter, Edit & Status T
     await nameInput.fill('Rina Maharani Updated');
     await page.getByRole('button', { name: /Simpan Perubahan/i }).click();
 
-    const successBanner = page.getByTestId('edit-order-success');
-    await expect(successBanner).toBeVisible();
-    await expect(successBanner).toContainText('SMY-20261206-K3M9QX');
-    await expect(successBanner).toContainText('Rina Maharani Updated');
+    await expect(page).toHaveURL(/\/admin\/orders\/SMY-20261206-K3M9QX$/);
+    await expect(page.getByTestId('status-summary-card')).toBeVisible();
+    await expect(page.getByText('SMY-20261206-K3M9QX').locator('visible=true').first()).toBeVisible();
+    await expect(page.getByText('Rina Maharani Updated').locator('visible=true').first()).toBeVisible();
   });
 
   test('TS-05: Status pesanan dan status pembayaran dikelola terpisah serta status terminal terkunci', async ({ page }) => {

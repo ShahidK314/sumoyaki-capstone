@@ -21,7 +21,7 @@ test.describe('05 - Dashboard & Analisis Permintaan (/admin)', () => {
     const grid = page.getByTestId('dashboard-bento-grid');
     await expect(grid).toBeVisible();
     await expect(
-      page.getByText('Ringkasan operasional & status pesanan Sumoyaki').first()
+      page.getByText('Ringkasan operasional & status pesanan Sumoyaki').locator('visible=true').first()
     ).toBeVisible();
 
     // TS-18: Filter Dashboard HANYA Bulan, Tahun, dan Reset (dilarang ada dropdown Produk/Topping)
@@ -71,7 +71,9 @@ test.describe('05 - Dashboard & Analisis Permintaan (/admin)', () => {
 
     const analyticsGrid = page.getByTestId('analytics-bento-grid');
     await expect(analyticsGrid).toBeVisible();
-    await expect(page.getByText('Analisis Permintaan').first()).toBeVisible();
+    await expect(
+      page.getByText('Analisis Permintaan').locator('visible=true').first()
+    ).toBeVisible();
 
     // TS-26: Grafik Tren Mingguan lebar penuh, 3 kartu ukuran Takoyaki, Okonomiyaki (1 pcs/box), dan Proporsi Topping & Rekomendasi Stok
     const weeklyTrendCard = page.getByRole('article', {

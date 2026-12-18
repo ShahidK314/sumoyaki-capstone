@@ -21,7 +21,7 @@ flowchart LR
     FE_ADM --> FE_API
   end
 
-  subgraph Backend["Backend Utama Express.js (Render)"]
+  subgraph Backend["Backend Utama Express.js (Railway / Backup Render)"]
     MW_SEC["securityMiddleware\n(CORS Origin Guard, Headers, Request-Id)"]
     MW_AUTH["authMiddleware + sessionStore\n(Cookie HttpOnly / Secure / SameSite)"]
     MW_RL["Rate Limiters\n(loginRateLimiter & trackingRateLimiter)"]
@@ -56,7 +56,7 @@ flowchart LR
     RT_AI -.-> ERR
   end
 
-  subgraph AI["Internal AI Service FastAPI (Render Private/Internal)"]
+  subgraph AI["Internal AI Service FastAPI (Railway / Backup Render)"]
     AI_SEC["verify_internal_secret\n(X-Internal-Secret / hmac.compare_digest)"]
     AI_API["/internal/v1/health, /models, /extractions"]
     AI_SVC["gemini_service\n(extract_order_with_gemini, _validate_domain_rules)"]

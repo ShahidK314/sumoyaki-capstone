@@ -23,11 +23,11 @@ Aplikasi web responsif untuk memusatkan pencatatan, pengelolaan status, pelacaka
 [Frontend: React 19 + Vite + Tailwind CSS + Recharts]  ──(Netlify)
           │ REST API /api/v1/* (API-01..API-19)
           ▼
-[Backend: Node.js + Express.js + Joi + Prisma ORM 7]   ──(Render)
-   ├──▶ PostgreSQL terkelola (Supabase, via @prisma/adapter-pg + pg)
+[Backend: Node.js + Express.js + Joi + Prisma ORM 7]   ──(Railway)
+   ├──▶ PostgreSQL terkelola (Supabase ap-southeast-1, via @prisma/adapter-pg + pg)
    └──▶ HTTP Internal (X-Internal-Secret, /internal/v1/*)
            ▼
-        [Internal AI Service: Python + FastAPI]        ──(Render)
+        [Internal AI Service: Python + FastAPI]        ──(Railway)
            └──▶ Google Gemini Developer API (gemini-3.5-flash-lite)
 
 [Data Science: Python + Pandas + NumPy] ──(baca-saja PostgreSQL)──▶ [DATA_FINAL.xlsx / Cleaning & Analisis]
@@ -42,6 +42,20 @@ Aplikasi web responsif untuk memusatkan pencatatan, pengelolaan status, pelacaka
 | **Data Science** | Python, Pandas, NumPy, OpenPyXL | Pipeline pembersihan & validasi `docs/DATA_FINAL.xlsx` (`SMY-001..SMY-948`). |
 | **Testing** | Vitest, React Testing Library, Supertest, Pytest, Playwright | Laporan pemetaan skenario `TS-01..TS-27` tersedia di [docs/TEST_REPORT.md](docs/TEST_REPORT.md). |
 
+### Tautan Produksi Aktif & Dokumentasi API
+
+| Layanan | Platform / Region | Tautan Aktif |
+|---|---|---|
+| **Frontend Web App** | Netlify | https://sumoyaki-capstone.netlify.app |
+| **Backend Utama (Health)** | Railway | https://sumoyaki-backend-production.up.railway.app/api/v1/health |
+| **Swagger API Utama (`API-01..19`)** | Railway | https://sumoyaki-backend-production.up.railway.app/api/v1/docs (skema: `/api/v1/docs/openapi.json`) |
+| **Internal AI Service (Health)** | Railway | https://sumoyaki-ai-service-production.up.railway.app/internal/v1/health |
+| **Swagger Internal AI (`GEN-01..03`)** | Railway | https://sumoyaki-ai-service-production.up.railway.app/docs (skema: `/openapi.json`) |
+| **Database PostgreSQL** | Supabase (`ap-southeast-1`) | Terkelola privat; akses aplikasi via `DATABASE_URL` |
+| **Model Generative AI Aktif** | Google Gemini Developer API | `gemini-3.5-flash-lite` (dikonfigurasi via `GEMINI_MODEL`) |
+
+> **Catatan Deployment Backup:** Produksi aktif backend & AI service berjalan di **Railway**, sedangkan `render.yaml` dan [docs/RENDER_COLD_START.md](docs/RENDER_COLD_START.md) dipertahankan sebagai konfigurasi *backup*/alternatif sesuai mitigasi `R-03`/`R-18`.
+
 ---
 
 ## 3. Struktur Folder
@@ -54,23 +68,25 @@ sumoyaki-capstone/
 │   ├── src/__tests__/         # Unit & component tests (Vitest + RTL)
 │   ├── e2e/                   # Uji browser end-to-end (Playwright)
 │   └── DEPLOYMENT.md          # Panduan deploy Netlify
-├── backend/                   # REST API Express.js + Joi + Prisma ORM 7 (Render)
+├── backend/                   # REST API Express.js + Joi + Prisma ORM 7 (Railway; backup Render)
 │   ├── prisma/                # schema.prisma, migrations/, seed.js, sql/
 │   ├── scripts/               # export-openapi.mjs & measure-cold-start.mjs
 │   ├── src/                   # config, db, docs, middleware, routes, services, utils, validators
 │   ├── openapi.json           # Snapshot OpenAPI 3.0.3 API Utama (API-01..API-19)
-│   ├── DEPLOYMENT.md          # Panduan deploy Render
+│   ├── DEPLOYMENT.md          # Panduan deploy Railway (& backup Render)
 │   └── SUPABASE_SETUP.md      # Setup Supabase & prosedur backup manual
-├── ai-service/                # Internal AI Service FastAPI + Gemini (Render terpisah)
+├── ai-service/                # Internal AI Service FastAPI + Gemini (Railway terpisah; backup Render)
 │   ├── app/                   # main.py, config.py, schemas.py, gemini_service.py, evaluasi & split
 │   ├── data/splits/           # Split 70:15:15 bebas leakage (development, validation, held_out_test)
 │   ├── openapi.json           # Snapshot OpenAPI layanan AI internal (GEN-01..GEN-03)
+│   ├── README.md              # Ringkasan layanan AI & tautan laporan evaluasi
 │   ├── INTERNAL_API.md        # Kontrak API internal Express <-> FastAPI
 │   ├── EVALUATION_REPORT.md   # Protokol & laporan evaluasi model (Q-08, Q-18)
-│   └── DEPLOYMENT.md          # Panduan deploy Render ai-service
+│   └── DEPLOYMENT.md          # Panduan deploy Railway ai-service (& backup Render)
 ├── data-science/              # Pipeline cleaning & validasi deskriptif Pandas/NumPy
+│   ├── README.md              # Ringkasan pipeline Data Science & dataset master
 │   ├── src/                   # cleaning_pipeline.py
-│   ├── output/                # Hasil CSV & report JSON pembersihan
+│   ├── output/                # Hasil CSV (gitignored) & report JSON pembersihan
 │   └── tests/                 # Pytest cleaning pipeline
 ├── design/                    # Desain UI FigCraft (design/sumoyaki-ui.figcraft)
 ├── docs/                      # Dokumentasi proyek & deliverables
@@ -78,10 +94,11 @@ sumoyaki-capstone/
 │   ├── DATA_FINAL.xlsx        # Dataset tunggal 997 baris / 948 kode pesanan (SMY-001..SMY-948)
 │   ├── DATA_DICTIONARY.md     # Kamus data & definisi metrik
 │   ├── TEST_REPORT.md         # Laporan pengujian aktual TS-01..TS-27 (DEL-09)
-│   ├── RENDER_COLD_START.md   # Catatan uji cold start Render
+│   ├── RENDER_COLD_START.md   # Catatan uji cold start (backup Render)
 │   ├── architecture/          # ARCHITECTURE.md & dependency graph
 │   ├── features/              # Spesifikasi detail per fase (01..07)
 │   └── screenshots/           # Tangkapan layar aplikasi untuk Panduan Penggunaan
+├── render.yaml                # Blueprint backup/alternatif deployment Render
 └── README.md                  # Dokumentasi utama proyek (DEL-10 & DEL-11)
 ```
 
@@ -190,13 +207,14 @@ Buka tiga terminal terpisah:
 Sesuai `FS-17`, `AI-18`, dan `INT-10`, sistem menyediakan **dua** dokumentasi Swagger/OpenAPI yang terpisah:
 
 1. **API Utama Express.js (`API-01..API-19`):**
-   - Swagger UI (interaktif): `http://localhost:3000/api/v1/docs` (atau `<BACKEND_URL>/api/v1/docs`)
-   - OpenAPI 3.0.3 JSON (runtime): `http://localhost:3000/api/v1/docs/openapi.json`
+   - Swagger UI Produksi (Railway): https://sumoyaki-backend-production.up.railway.app/api/v1/docs
+   - OpenAPI 3.0.3 JSON Produksi: https://sumoyaki-backend-production.up.railway.app/api/v1/docs/openapi.json
+   - Lokal: `http://localhost:3000/api/v1/docs` dan `http://localhost:3000/api/v1/docs/openapi.json`
    - Snapshot statis OpenAPI: [backend/openapi.json](backend/openapi.json)
 2. **API Internal Layanan GenAI FastAPI (`GEN-01..GEN-03`):**
-   - Swagger UI (interaktif): `http://localhost:8000/docs` (atau `<AI_SERVICE_URL>/docs`)
-   - ReDoc: `http://localhost:8000/redoc`
-   - OpenAPI JSON (runtime): `http://localhost:8000/openapi.json`
+   - Swagger UI Produksi (Railway): https://sumoyaki-ai-service-production.up.railway.app/docs
+   - OpenAPI JSON Produksi: https://sumoyaki-ai-service-production.up.railway.app/openapi.json
+   - Lokal: `http://localhost:8000/docs`, `http://localhost:8000/redoc`, `http://localhost:8000/openapi.json`
    - Snapshot statis OpenAPI: [ai-service/openapi.json](ai-service/openapi.json)
    - Kontrak tertulis: [ai-service/INTERNAL_API.md](ai-service/INTERNAL_API.md)
 
@@ -305,5 +323,5 @@ cd ..\ai-service; .\.venv\Scripts\python.exe -m pytest
 cd ..\data-science; py -3.13 -m pytest tests/test_cleaning_pipeline.py
 ```
 
-- **Supabase Free Plan:** Kapasitas database maks **500 MB**, **5 GB** egress/bulan, proyek dapat **terjeda (paused)** setelah **7 hari** tidak aktif, dan tanpa backup otomatis. Lakukan **backup manual** `pg_dump` secara berkala (lihat [backend/SUPABASE_SETUP.md](backend/SUPABASE_SETUP.md)).
-- **Render Free Plan:** Layanan tidur setelah **~15 menit** tidak aktif (*cold start* **±1 menit**), kuota **750 instance hours/bulan**, dan filesystem **ephemeral**. Jalankan `npm run check:cold-start` di `backend/` sebelum demo (lihat [docs/RENDER_COLD_START.md](docs/RENDER_COLD_START.md)).
+- **Supabase Free Plan (`ap-southeast-1`):** Kapasitas database maks **500 MB**, **5 GB** egress/bulan, proyek dapat **terjeda (paused)** setelah **7 hari** tidak aktif, dan tanpa backup otomatis. Lakukan **backup manual** `pg_dump` secara berkala (lihat [backend/SUPABASE_SETUP.md](backend/SUPABASE_SETUP.md)).
+- **Railway (Produksi Aktif) & Render Free (Backup):** Backend Express.js dan Internal AI Service FastAPI aktif berjalan di **Railway** dengan filesystem **ephemeral** (seluruh data persisten disimpan di Supabase PostgreSQL). Konfigurasi alternatif **Render Free** tetap disimpan pada `render.yaml` (catatan *sleep* ~15 menit, *cold start* ±1 menit, dan skrip `npm run check:cold-start` di [docs/RENDER_COLD_START.md](docs/RENDER_COLD_START.md)).

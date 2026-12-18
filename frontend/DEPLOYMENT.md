@@ -11,13 +11,13 @@
 
 Set variabel berikut pada **Site configuration -> Environment variables**:
 
-- `VITE_API_BASE_URL`: URL penuh backend Render, mis. `https://sumoyaki-backend.onrender.com/api/v1`
-- `VITE_API_TIMEOUT_MS`: `90000` (90 detik, menyesuaikan cold start Render Free)
+- `VITE_API_BASE_URL`: URL penuh backend Railway aktif, yaitu `https://sumoyaki-backend-production.up.railway.app/api/v1` (untuk backup Render: `https://<service>.onrender.com/api/v1`)
+- `VITE_API_TIMEOUT_MS`: `90000` (90 detik, sesuai usulan `Q-28`)
 
-> **Keamanan Bundle:** Jangan pernah menambahkan `GEMINI_API_KEY`, `DATABASE_URL`, `SESSION_SECRET`, atau `AI_INTERNAL_SHARED_SECRET` ke variabel `VITE_*`.
+> **Keamanan Bundle:** Jangan pernah menambahkan `GEMINI_API_KEY`, `DATABASE_URL`, `SESSION_SECRET`, atau `INTERNAL_AI_SERVICE_SECRET` ke variabel `VITE_*`.
 
-## 3. Penyelarasan Backend (Render)
+## 3. Penyelarasan Backend (Railway & Backup Render)
 
-Pastikan backend Render mengatur:
-- `CORS_ORIGIN` = URL domain Netlify (mis. `https://sumoyaki-app.netlify.app`)
+Pastikan backend produksi di Railway (atau backup di Render) mengatur:
+- `CORS_ORIGIN=https://sumoyaki-capstone.netlify.app`
 - `SESSION_COOKIE_SECURE=true` (wajib HTTPS agar cookie sesi `HttpOnly; Secure; SameSite=None` dikirim lintas origin).
