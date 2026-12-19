@@ -18,15 +18,21 @@ export default function PublicShell({
       </a>
 
       <header className="bg-[#AE3024] text-white border-b border-[#8F241A]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-[76px] flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-10 h-16 sm:h-[76px] flex items-center justify-between gap-2 sm:gap-3">
           <Link
             to="/"
             aria-label="Beranda Sumoyaki"
-            className="inline-flex items-center min-h-[44px] rounded-xl focus-visible:outline-[#F9CB4B]"
+            className="inline-flex items-center min-h-[44px] shrink-0 rounded-xl focus-visible:outline-[#F9CB4B]"
           >
-            <LogoLockup size={38} textClass="text-[#F9CB4B] text-[20px] sm:text-[21px]" />
+            <LogoLockup
+              size={38}
+              iconClass="w-8 h-8 sm:w-[38px] sm:h-[38px]"
+              textClass="text-[#F9CB4B] text-[18px] sm:text-[21px]"
+            />
           </Link>
-          {headerAction}
+          {headerAction && (
+            <div className="min-w-0 flex items-center justify-end">{headerAction}</div>
+          )}
         </div>
       </header>
 

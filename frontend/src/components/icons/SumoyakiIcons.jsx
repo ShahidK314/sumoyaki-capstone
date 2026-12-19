@@ -50,14 +50,14 @@ export function Icon({ name, size = 20, className = '', strokeWidth = 1.9 }) {
   );
 }
 
-export function LogoMark({ size = 36 }) {
+export function LogoMark({ size = 36, className = '' }) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 36 36"
       fill="none"
-      className="shrink-0 rounded-full"
+      className={`shrink-0 rounded-full ${className}`}
       aria-hidden="true"
     >
       <circle cx="18" cy="18" r="18" fill="#F9CB4B" />
@@ -72,11 +72,18 @@ export function LogoMark({ size = 36 }) {
   );
 }
 
-export function LogoLockup({ size = 36, textClass = 'text-[#F9CB4B] text-[19px]' }) {
+export function LogoLockup({
+  size = 36,
+  textClass = 'text-[#F9CB4B] text-[19px]',
+  iconClass = '',
+  className = '',
+}) {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <LogoMark size={size} />
-      <span className={`font-heading font-bold tracking-tight ${textClass}`}>Sumoyaki</span>
+    <span className={`inline-flex items-center gap-2 sm:gap-2.5 ${className}`}>
+      <LogoMark size={size} className={iconClass} />
+      <span className={`font-heading font-bold tracking-tight whitespace-nowrap ${textClass}`}>
+        Sumoyaki
+      </span>
     </span>
   );
 }

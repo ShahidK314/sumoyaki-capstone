@@ -562,3 +562,106 @@ export async function assertNoHorizontalOverflow(page) {
   }));
   return overflow;
 }
+
+export async function inspectHeaderBounds(page) {
+  return page.evaluate(() => {
+    const header = document.querySelector('header');
+    if (!header) {
+      return { found: false, viewportWidth: window.innerWidth, elements: [], violations: ['<header> tidak ditemukan'] };
+    }
+
+    const headerRect = header.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const allElements = [header, ...header.querySelectorAll('*')];
+    const elements = [];
+    const violations = [];
+
+    for (const el of allElements) {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
+        continue;
+      }
+
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) {
+        continue;
+      }
+
+      const tag = el.tagName.toLowerCase();
+      const label = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      const item = {
+        tag,
+        label,
+        left: Number(rect.left.toFixed(2)),
+        right: Number(rect.right.toFixed(2)),
+        top: Number(rect.top.toFixed(2)),
+        bottom: Number(rect.bottom.toFixed(2)),
+        width: Number(rect.width.toFixed(2)),
+        height: Number(rect.height.toFixed(2)),
+      };
+      elements.push(item);
+
+      if (rect.left < headerRect.left - 0.5 || rect.left < -0.5) {
+        violations.push(`${tag} ("${label}") left=${item.left} < headerLeft=${headerRect.left.toFixed(2)}`);
+      }
+      if (rect.right > headerRect.right + 0.5) {
+        violations.push(`${tag} ("${label}") right=${item.right} > headerRight=${headerRect.right.toFixed(2)}`);
+      }
+      if (rect.right > viewportWidth + 0.5) {
+        violations.push(`${tag} ("${label}") right=${item.right} > viewportWidth=${viewportWidth}`);
+      }
+      if (rect.top < headerRect.top - 0.5 || rect.bottom > headerRect.bottom + 0.5) {
+        violations.push(
+          `${tag} ("${label}") vertical [${item.top}, ${item.bottom}] keluar dari header [${headerRect.top.toFixed(2)}, ${headerRect.bottom.toFixed(2)}]`
+        );
+      }
+      if (!(el instanceof SVGElement) && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) {
+        violations.push(`${tag} ("${label}") scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth}`);
+      }
+    }
+
+    const row = header.firstElementChild;
+    const directChildren = row
+      ? Array.from(row.children)
+          .map((child) => {
+            const r = child.getBoundingClientRect();
+            return {
+              text: (child.textContent || '').replace(/\s+/g, ' ').trim(),
+              left: Number(r.left.toFixed(2)),
+              right: Number(r.right.toFixed(2)),
+              top: Number(r.top.toFixed(2)),
+              bottom: Number(r.bottom.toFixed(2)),
+              width: Number(r.width.toFixed(2)),
+              height: Number(r.height.toFixed(2)),
+            };
+          })
+          .filter((c) => c.width > 0 && c.height > 0)
+      : [];
+
+    if (directChildren.length >= 2) {
+      const [leftEl, rightEl] = directChildren;
+      if (leftEl.right > rightEl.left + 0.5) {
+        violations.push(
+          `Elemen kiri ("${leftEl.text}", right=${leftEl.right}) bertabrakan dengan elemen kanan ("${rightEl.text}", left=${rightEl.left})`
+        );
+      }
+    }
+
+    return {
+      found: true,
+      viewportWidth,
+      headerRect: {
+        left: Number(headerRect.left.toFixed(2)),
+        right: Number(headerRect.right.toFixed(2)),
+        top: Number(headerRect.top.toFixed(2)),
+        bottom: Number(headerRect.bottom.toFixed(2)),
+        width: Number(headerRect.width.toFixed(2)),
+        height: Number(headerRect.height.toFixed(2)),
+      },
+      directChildren,
+      elementCount: elements.length,
+      maxRight: Math.max(...elements.map((e) => e.right), 0),
+      violations,
+    };
+  });
+}

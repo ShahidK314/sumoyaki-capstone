@@ -111,9 +111,10 @@ export default function OrderTrackingPage({ onVerifyTracking = null }) {
   return (
     <PublicShell
       headerAction={
-        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[12px] font-bold shrink-0">
+        <span className="inline-flex items-center gap-1.5 max-w-full px-2.5 sm:px-3 py-1.5 rounded-full bg-[#8F241A] border border-[#F9CB4B]/80 text-[#F9CB4B] text-[11px] sm:text-xs font-bold whitespace-nowrap">
           <Icon name="lock" size={13} />
-          <span>Mode Pelanggan · Baca-Saja</span>
+          <span className="sm:hidden">Baca-Saja</span>
+          <span className="hidden sm:inline">Mode Pelanggan · Baca-Saja</span>
         </span>
       }
       footerNote="Sumoyaki · Pelacakan Pesanan Pelanggan (Baca-Saja)"

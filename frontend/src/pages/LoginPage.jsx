@@ -103,9 +103,9 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
       headerAction={
         <Link
           to="/"
-          className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[13px] font-bold hover:bg-[#7A1E15] transition-colors focus-visible:outline-[#F9CB4B]"
+          className="inline-flex items-center gap-1.5 sm:gap-2 max-w-full min-h-[44px] px-2.5 sm:px-3.5 py-2 rounded-xl bg-[#8F241A] border border-[#F9CB4B] text-[#F9CB4B] text-[12px] sm:text-[13px] font-bold whitespace-nowrap hover:bg-[#7A1E15] transition-colors focus-visible:outline-[#F9CB4B]"
         >
-          <Icon name="home" size={16} />
+          <Icon name="home" size={15} />
           <span>Beranda</span>
         </Link>
       }
