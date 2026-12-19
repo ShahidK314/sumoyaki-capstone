@@ -32,6 +32,15 @@ describe('Modul API Client Axios Terpusat (NFR-14, Q-07, Q-28)', () => {
     expect(client.defaults.headers['Content-Type']).toBe('application/json');
   });
 
+  it('mendukung relative baseURL /api/v1 untuk proxy same-origin Netlify serta fallback /api/v1 di mode produksi', () => {
+    expect(resolveApiConfig({ VITE_API_BASE_URL: ' /api/v1/ ' }).baseURL).toBe('/api/v1');
+    expect(resolveApiConfig({ PROD: true }).baseURL).toBe('/api/v1');
+
+    const relativeClient = createApiClient({ VITE_API_BASE_URL: '/api/v1' });
+    expect(relativeClient.defaults.baseURL).toBe('/api/v1');
+    expect(relativeClient.defaults.withCredentials).toBe(true);
+  });
+
   it('menangani timeout (ECONNABORTED), network error, dan memicu handler 401 saat sesi kedaluwarsa', async () => {
     const onUnauthorized = vi.fn();
     setUnauthorizedHandler(onUnauthorized);

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
@@ -21,6 +21,7 @@ import {
 } from '../utils/orderFormValidation';
 import { simulateCreateOrder } from '../utils/mockOrderService';
 import { createManualOrder } from '../api/ordersApi';
+import { scrollElementIntoViewOrTop } from '../utils/scrollUtils';
 
 const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 import {
@@ -63,6 +64,18 @@ export default function CreateOrderPage({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [savedOrder, setSavedOrder] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const successBannerRef = useRef(null);
+  const errorBannerRef = useRef(null);
+
+  useEffect(() => {
+    if (!savedOrder) return;
+    scrollElementIntoViewOrTop(successBannerRef.current);
+  }, [savedOrder]);
+
+  useEffect(() => {
+    if (!bannerState.message && bannerState.summaryList.length === 0) return;
+    scrollElementIntoViewOrTop(errorBannerRef.current);
+  }, [bannerState]);
 
   const updateItemField = (localId, updater) => {
     setItems((prev) =>
@@ -341,9 +354,10 @@ export default function CreateOrderPage({
         <form onSubmit={handleSubmit} noValidate className="p-5 sm:p-7 space-y-7">
           {savedOrder && (
             <div
+              ref={successBannerRef}
               role="status"
               data-testid="order-save-success"
-              className="rounded-xl border border-[#B7DFB9] bg-[#E3F2E1] p-4 sm:p-5 text-[#2B1A10] space-y-3"
+              className="scroll-mt-4 rounded-xl border border-[#B7DFB9] bg-[#E3F2E1] p-4 sm:p-5 text-[#2B1A10] space-y-3"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
@@ -428,6 +442,7 @@ export default function CreateOrderPage({
           )}
 
           <FormErrorBanner
+            containerRef={errorBannerRef}
             title={bannerState.title}
             message={bannerState.message}
             summaryList={bannerState.summaryList}

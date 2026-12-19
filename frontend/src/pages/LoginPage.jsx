@@ -109,7 +109,7 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
           <span>Beranda</span>
         </Link>
       }
-      mainClassName="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-11 flex items-center justify-center"
+      mainClassName="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:py-11 flex items-center justify-center"
     >
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 rounded-[24px] bg-white border border-[#EADCCB] shadow-md overflow-hidden">
         {/* Left Culinary Brand Panel (Desktop) */}
@@ -205,7 +205,11 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
                   id="admin-email"
                   name="email"
                   type="email"
+                  inputMode="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -213,6 +217,7 @@ export default function LoginPage({ onLogin = null, onLoginSuccess = null }) {
                       setFieldErrors((prev) => ({ ...prev, email: '' }));
                     }
                   }}
+                  onBlur={() => setEmail((prev) => prev.trim())}
                   placeholder="admin@sumoyaki.id"
                   aria-invalid={Boolean(fieldErrors.email)}
                   aria-describedby={fieldErrors.email ? 'admin-email-error' : undefined}

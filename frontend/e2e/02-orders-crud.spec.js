@@ -53,7 +53,10 @@ test.describe('02 - Pencatatan Pesanan Manual, Pencarian/Filter, Edit & Status T
     // Simpan pesanan manual
     await page.getByRole('button', { name: /Simpan Pesanan/i }).click();
 
-    // Verifikasi hasil penyimpanan dengan format SMY-YYYYMMDD-XXXXXX
+    // Verifikasi hasil penyimpanan dengan format SMY-YYYYMMDD-XXXXXX serta banner sukses terlihat di viewport (auto-scroll)
+    const successBanner = page.getByTestId('order-save-success');
+    await expect(successBanner).toBeVisible();
+    await expect(successBanner).toBeInViewport();
     await expect(page.getByText(/Pesanan berhasil disimpan/i).first()).toBeVisible();
     await expect(page.getByTestId('mock-order-code')).toHaveText(/^SMY-20261215-[A-Z0-9]{6}$/);
 

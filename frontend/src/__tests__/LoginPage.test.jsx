@@ -142,4 +142,38 @@ describe('Halaman Login Admin dengan Validasi', () => {
       expect(screen.getByText(/Server sedang mengalami gangguan sementara/i)).toBeInTheDocument();
     });
   });
+
+  it('mengatur atribut input email ramah iOS (autoCapitalize, autoCorrect, trim) saat mengetik dan submit', async () => {
+    const onLogin = vi.fn().mockResolvedValue({ id: 'adm-1', name: 'Pemilik Sumoyaki' });
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<LoginPage onLogin={onLogin} />} />
+          <Route path="/admin/dashboard" element={<div>Area Dashboard Admin</div>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const emailInput = screen.getByLabelText(/Email Admin/i);
+    expect(emailInput).toHaveAttribute('autocapitalize', 'none');
+    expect(emailInput).toHaveAttribute('autocorrect', 'off');
+    expect(emailInput).toHaveAttribute('inputmode', 'email');
+
+    fireEvent.change(emailInput, { target: { value: '  admin@sumoyaki.id  ' } });
+    fireEvent.blur(emailInput);
+    expect(emailInput).toHaveValue('admin@sumoyaki.id');
+
+    fireEvent.change(screen.getByLabelText(/^Kata Sandi$/i), {
+      target: { value: 'rahasia123' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Masuk ke Area Admin/i }));
+
+    await waitFor(() => {
+      expect(onLogin).toHaveBeenCalledWith({
+        email: 'admin@sumoyaki.id',
+        password: 'rahasia123',
+      });
+    });
+  });
 });

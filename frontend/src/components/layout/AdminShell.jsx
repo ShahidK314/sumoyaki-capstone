@@ -105,8 +105,8 @@ export default function AdminShell({ title, subtitle, children }) {
       </aside>
 
       {/* Mobile Topbar */}
-      <header className="xl:hidden flex items-center justify-between gap-2 h-16 px-4 bg-[#AE3024] border-b border-[#8F241A]">
-        <div className="flex items-center gap-2 min-w-0 shrink-0">
+      <header className="xl:hidden relative z-20 shrink-0 w-full flex items-center justify-between gap-2 min-h-16 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 px-3 sm:px-4 bg-[#AE3024] border-b border-[#8F241A]">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(true)}
@@ -116,14 +116,14 @@ export default function AdminShell({ title, subtitle, children }) {
           >
             <Icon name="menu" size={20} />
           </button>
-          <LogoLockup size={32} textClass="text-[#F9CB4B] text-[18px]" />
+          <LogoLockup size={30} textClass="text-[#F9CB4B] text-[17px] sm:text-[18px] truncate" />
         </div>
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#8F241A] border border-[#F9CB4B]/80 pl-1.5 pr-2.5 py-1 text-[#F9CB4B] min-w-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#8F241A] border border-[#F9CB4B]/80 pl-1.5 pr-2.5 py-1 text-[#F9CB4B] min-w-0">
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#AE3024] border border-[#F9CB4B] text-[10px] font-bold shrink-0">
               AD
             </span>
-            <span className="hidden sm:inline text-[12px] font-semibold truncate max-w-[140px]">
+            <span className="text-[12px] font-semibold truncate max-w-[140px]">
               {admin?.name || 'Admin Sumoyaki'}
             </span>
           </div>
@@ -141,7 +141,7 @@ export default function AdminShell({ title, subtitle, children }) {
       </header>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pb-24 xl:pb-0">
+      <div className="flex-1 flex flex-col min-w-0 pb-[calc(8rem+env(safe-area-inset-bottom))] xl:pb-0">
         {/* Desktop Header */}
         <header className="hidden xl:flex items-center justify-between h-[76px] px-7 bg-[#AE3024] border-b border-[#8F241A]">
           <div>
@@ -173,11 +173,15 @@ export default function AdminShell({ title, subtitle, children }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="flex-1 p-4 sm:p-6 xl:p-7 max-w-6xl w-full mx-auto focus:outline-none"
+          className="flex-1 px-4 pt-5 pb-6 sm:p-6 xl:p-7 max-w-6xl w-full mx-auto focus:outline-none"
         >
-          <div className="xl:hidden mb-4">
-            <h1 className="font-heading text-[22px] font-semibold text-[#2B1A10] leading-tight">{title}</h1>
-            {subtitle && <p className="text-[13px] text-[#6F5A4A] mt-0.5">{subtitle}</p>}
+          <div className="xl:hidden mb-4 space-y-1">
+            <h1 className="font-heading text-[22px] font-semibold text-[#2B1A10] leading-tight break-words">
+              {title}
+            </h1>
+            {subtitle && (
+              <p className="text-[13px] text-[#6F5A4A] leading-snug break-words">{subtitle}</p>
+            )}
           </div>
           {children}
         </main>
@@ -206,6 +210,16 @@ export default function AdminShell({ title, subtitle, children }) {
                 >
                   <Icon name="x" size={18} />
                 </button>
+              </div>
+
+              <div className="flex items-center gap-2.5 rounded-xl bg-[#8F241A]/85 border border-[#F9CB4B]/60 px-3 py-2 text-[#F9CB4B]">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#AE3024] border border-[#F9CB4B] text-[11px] font-bold shrink-0">
+                  AD
+                </span>
+                <div className="min-w-0 leading-tight">
+                  <p className="text-[13px] font-bold truncate">{admin?.name || 'Admin Sumoyaki'}</p>
+                  <p className="text-[11px] text-[#FFE9D9]">Pemilik Usaha</p>
+                </div>
               </div>
 
               <nav className="space-y-1.5">
@@ -246,7 +260,7 @@ export default function AdminShell({ title, subtitle, children }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Navigasi Bawah Mobile"
-        className="xl:hidden fixed bottom-0 inset-x-0 min-h-[70px] bg-[#AE3024] border-t border-[#8F241A] px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1 z-20"
+        className="xl:hidden fixed bottom-0 inset-x-0 min-h-[70px] bg-[#AE3024] border-t border-[#8F241A] px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1 z-30"
       >
         {ADMIN_NAV_ITEMS.map((item) => (
           <NavLink

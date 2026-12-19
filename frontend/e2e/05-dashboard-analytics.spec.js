@@ -24,6 +24,24 @@ test.describe('05 - Dashboard & Analisis Permintaan (/admin)', () => {
       page.getByText('Ringkasan operasional & status pesanan Sumoyaki').locator('visible=true').first()
     ).toBeVisible();
 
+    // Cek pada viewport mobile (<1280px): tombol menu kiri atas dan topbar tidak menumpuk di atas judul "Halo, Admin"
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width < 1280) {
+      const mobileMenuBtn = page.getByRole('button', { name: /Buka menu navigasi/i });
+      const mobileTitle = page.getByRole('heading', { name: 'Halo, Admin' }).locator('visible=true').first();
+      const logoutBtn = page.getByRole('button', { name: /Keluar Akun/i }).locator('visible=true').first();
+      const [menuBox, titleBox, logoutBox] = await Promise.all([
+        mobileMenuBtn.boundingBox(),
+        mobileTitle.boundingBox(),
+        logoutBtn.boundingBox(),
+      ]);
+      expect(menuBox).not.toBeNull();
+      expect(titleBox).not.toBeNull();
+      expect(logoutBox).not.toBeNull();
+      expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(titleBox.y);
+      expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(logoutBox.x);
+    }
+
     // TS-18: Filter Dashboard HANYA Bulan, Tahun, dan Reset (dilarang ada dropdown Produk/Topping)
     const filterSection = page.getByRole('region', { name: /Filter Dashboard/i });
     await expect(filterSection.locator('select')).toHaveCount(2);

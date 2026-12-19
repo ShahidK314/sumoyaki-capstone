@@ -34,7 +34,7 @@ export default function PublicShell({
         {children}
       </main>
 
-      <footer className="border-t border-[#EADCCB] bg-[#FFF6EC] py-4 px-4 sm:px-6 lg:px-10">
+      <footer className="border-t border-[#EADCCB] bg-[#FFF6EC] pt-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:py-4 px-4 sm:px-6 lg:px-10">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[12px] font-semibold text-[#6F5A4A]">
           <p>{footerNote}</p>
           <p className="text-[#6F5A4A]">Takoyaki 5 / 10 / 15 pcs · Okonomiyaki 1 pcs</p>

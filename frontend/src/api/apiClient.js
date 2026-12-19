@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const DEFAULT_BASE_URL = 'http://localhost:3000/api/v1';
+const DEFAULT_DEV_BASE_URL = 'http://localhost:3000/api/v1';
+const DEFAULT_PROD_BASE_URL = '/api/v1';
 const DEFAULT_TIMEOUT_MS = 90000; // Q-28: Axios default 90s, overridable via VITE_API_TIMEOUT_MS
 
 let unauthorizedHandler = null;
@@ -11,8 +12,14 @@ export function setUnauthorizedHandler(handler) {
 
 export function resolveApiConfig(env = import.meta.env || {}) {
   const parsedTimeout = Number(env.VITE_API_TIMEOUT_MS);
+  const rawBaseUrl = typeof env.VITE_API_BASE_URL === 'string' ? env.VITE_API_BASE_URL.trim() : '';
+  const fallbackBaseUrl = env?.PROD === true ? DEFAULT_PROD_BASE_URL : DEFAULT_DEV_BASE_URL;
+  const normalizedBaseUrl = rawBaseUrl
+    ? rawBaseUrl.replace(/\/+$/, '') || '/'
+    : fallbackBaseUrl;
+
   return {
-    baseURL: env.VITE_API_BASE_URL || DEFAULT_BASE_URL,
+    baseURL: normalizedBaseUrl,
     timeout: Number.isFinite(parsedTimeout) && parsedTimeout > 0 ? parsedTimeout : DEFAULT_TIMEOUT_MS,
   };
 }

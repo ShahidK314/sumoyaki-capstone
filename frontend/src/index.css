@@ -36,7 +36,7 @@
 
 @layer base {
   html {
-    scroll-padding-bottom: 5.5rem;
+    scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
     -webkit-tap-highlight-color: transparent;
   }
 

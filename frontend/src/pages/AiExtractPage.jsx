@@ -9,6 +9,7 @@ import { PRODUCTS, buildOrderItemPayload } from '../constants/orderDomain';
 import { normalizeWhatsappNumber } from '../utils/whatsappUtils';
 import { validateFullOrderForm, mapApiErrorToFormState } from '../utils/orderFormValidation';
 import { simulateCreateOrder } from '../utils/mockOrderService';
+import { scrollElementIntoViewOrTop } from '../utils/scrollUtils';
 import apiClient from '../api/apiClient';
 import {
   MAX_CHAT_LENGTH,
@@ -79,6 +80,18 @@ export default function AiExtractPage({
   const [successToast, setSuccessToast] = useState(null);
   const confirmLockRef = useRef(false);
   const extractAbortRef = useRef(null);
+  const successToastRef = useRef(null);
+  const confirmBannerRef = useRef(null);
+
+  useEffect(() => {
+    if (!successToast) return;
+    scrollElementIntoViewOrTop(successToastRef.current);
+  }, [successToast]);
+
+  useEffect(() => {
+    if (!confirmBanner.message && confirmBanner.summaryList.length === 0) return;
+    scrollElementIntoViewOrTop(confirmBannerRef.current);
+  }, [confirmBanner]);
 
   const cancelInFlightExtraction = () => {
     if (extractAbortRef.current) {
@@ -313,10 +326,11 @@ export default function AiExtractPage({
     >
       {successToast && (
         <div
+          ref={successToastRef}
           role="status"
           aria-live="polite"
           data-testid="ai-extract-success-toast"
-          className="mb-5 rounded-2xl bg-[#E3F2E1] border border-[#9CC997] px-4 py-3.5 text-[#1E4628] shadow-xs flex flex-wrap items-center justify-between gap-3"
+          className="scroll-mt-4 mb-5 rounded-2xl bg-[#E3F2E1] border border-[#9CC997] px-4 py-3.5 text-[#1E4628] shadow-xs flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-start gap-2.5 min-w-0">
             <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2F6B3F] text-white mt-0.5">
@@ -595,6 +609,7 @@ export default function AiExtractPage({
           ) : (
             <>
               <FormErrorBanner
+                containerRef={confirmBannerRef}
                 title={confirmBanner.title}
                 message={confirmBanner.message}
                 summaryList={confirmBanner.summaryList}

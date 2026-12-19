@@ -6,6 +6,7 @@ export default function FormErrorBanner({
   message = '',
   summaryList = [],
   onDismiss,
+  containerRef = null,
 }) {
   if (!message && (!Array.isArray(summaryList) || summaryList.length === 0)) {
     return null;
@@ -13,9 +14,10 @@ export default function FormErrorBanner({
 
   return (
     <div
+      ref={containerRef}
       role="alert"
       data-testid="form-error-banner"
-      className="rounded-xl border border-[#E7B4AE] bg-[#FDE7E4] p-4 text-[#B42318] space-y-2"
+      className="scroll-mt-4 rounded-xl border border-[#E7B4AE] bg-[#FDE7E4] p-4 text-[#B42318] space-y-2"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">

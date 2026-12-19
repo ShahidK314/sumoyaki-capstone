@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { AppRoutes } from '../App';
@@ -425,5 +425,43 @@ describe('Halaman Formulir Catat Pesanan (Tasks 1-4)', () => {
     const submitBtn = screen.getByRole('button', { name: /Simpan Pesanan/i });
     expect(submitBtn.className).toContain('min-h-[46px]');
     expect(screen.getByLabelText(/Nama pelanggan/i).className).toContain('min-h-[44px]');
+  });
+
+  it('menggulir otomatis ke banner error validasi dan banner sukses simpan pesanan secara aman di jsdom', async () => {
+    const scrollIntoViewMock = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+
+    try {
+      render(
+        <MemoryRouter initialEntries={['/admin/orders/new']}>
+          <AppRoutes />
+        </MemoryRouter>
+      );
+
+      // 1) Submit saat form kosong -> auto-scroll ke banner error validasi
+      fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+      expect(screen.getByTestId('form-error-banner')).toBeInTheDocument();
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+
+      scrollIntoViewMock.mockClear();
+
+      // 2) Isi form valid lalu submit -> auto-scroll ke banner hijau sukses
+      fireEvent.change(screen.getByLabelText(/Nama pelanggan/i), {
+        target: { value: 'Rina Maharani' },
+      });
+      fireEvent.change(screen.getByLabelText(/Nomor WhatsApp/i), {
+        target: { value: '0812-0000-1201' },
+      });
+      fireEvent.change(screen.getByLabelText(/Tanggal pemenuhan/i), {
+        target: { value: '2026-12-06' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Simpan Pesanan/i }));
+
+      await screen.findByTestId('order-save-success');
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
   });
 });

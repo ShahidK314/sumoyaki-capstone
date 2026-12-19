@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import AdminShell from '../components/layout/AdminShell';
 import CustomerIdentityFields from '../components/orders/CustomerIdentityFields';
@@ -9,6 +9,7 @@ import FormErrorBanner from '../components/orders/FormErrorBanner';
 import OrderSummaryPreviewCard from '../components/orders/OrderSummaryPreviewCard';
 import { Icon } from '../components/icons/SumoyakiIcons';
 import { fetchOrderDetail, updateOrder as updateOrderApi } from '../api/ordersApi';
+import { scrollElementIntoViewOrTop } from '../utils/scrollUtils';
 
 const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 import {
@@ -54,6 +55,18 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder, redirectOnSuccess
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [updatedOrder, setUpdatedOrder] = useState(null);
+  const successBannerRef = useRef(null);
+  const errorBannerRef = useRef(null);
+
+  useEffect(() => {
+    if (!updatedOrder || redirectOnSuccess) return;
+    scrollElementIntoViewOrTop(successBannerRef.current);
+  }, [updatedOrder, redirectOnSuccess]);
+
+  useEffect(() => {
+    if (!bannerState.message && bannerState.summaryList.length === 0) return;
+    scrollElementIntoViewOrTop(errorBannerRef.current);
+  }, [bannerState]);
 
   const updateItemField = (localId, updater) => {
     setItems((prev) =>
@@ -183,9 +196,10 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder, redirectOnSuccess
 
       {updatedOrder && (
         <div
+          ref={successBannerRef}
           role="status"
           data-testid="edit-order-success"
-          className="rounded-2xl border border-[#B8DEC0] bg-[#E3F2E1] p-4 sm:p-5 text-[#215730] space-y-3"
+          className="scroll-mt-4 rounded-2xl border border-[#B8DEC0] bg-[#E3F2E1] p-4 sm:p-5 text-[#215730] space-y-3"
         >
           <div className="flex items-start gap-3">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2F6B3F] text-white">
@@ -218,6 +232,7 @@ function EditOrderForm({ existingOrder, orders, onUpdateOrder, redirectOnSuccess
       )}
 
       <FormErrorBanner
+        containerRef={errorBannerRef}
         title={bannerState.title}
         message={bannerState.message}
         summaryList={bannerState.summaryList}
