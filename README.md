@@ -39,7 +39,7 @@ Aplikasi web responsif untuk memusatkan pencatatan, pengelolaan status, pelacaka
 | **Backend Utama** | Node.js >= 20, Express.js, Joi, Prisma ORM 7.x (`@prisma/adapter-pg` + `pg`) | Satu-satunya jalur penulisan database (`orderService.createOrder`), server-side session, rate limiter. |
 | **Database** | PostgreSQL (Supabase) | Managed PostgreSQL; kredensial baca-saja terpisah untuk Data Science. |
 | **Internal AI Service** | Python >= 3.11, FastAPI, Google GenAI SDK (`google-genai`) | Layanan terpisah untuk kontrak internal `GEN-01..GEN-03`; tidak terhubung ke DB. |
-| **Data Science** | Python, Pandas, NumPy, OpenPyXL | Pipeline pembersihan & validasi `docs/DATA_FINAL.xlsx` (`SMY-001..SMY-948`). |
+| **Data Science** | Python, Pandas, NumPy, OpenPyXL | Pipeline pembersihan & validasi `docs/DATA_FINAL.xlsx` (`SMY-001..SMY-948`), notebook EDA [ANALISIS_SUMOYAKI.ipynb](data-science/notebook/ANALISIS_SUMOYAKI.ipynb), dan [DATA_DICTIONARY_DS.md](data-science/DATA_DICTIONARY_DS.md). |
 | **Testing** | Vitest, React Testing Library, Supertest, Pytest, Playwright | Laporan pemetaan skenario `TS-01..TS-27` tersedia di [docs/TEST_REPORT.md](docs/TEST_REPORT.md). |
 
 ### Tautan Produksi Aktif & Dokumentasi API
@@ -83,8 +83,10 @@ sumoyaki-capstone/
 │   ├── INTERNAL_API.md        # Kontrak API internal Express <-> FastAPI
 │   ├── EVALUATION_REPORT.md   # Protokol & laporan evaluasi model (Q-08, Q-18)
 │   └── DEPLOYMENT.md          # Panduan deploy Railway ai-service (& backup Render)
-├── data-science/              # Pipeline cleaning & validasi deskriptif Pandas/NumPy
+├── data-science/              # Pipeline cleaning, EDA & validasi deskriptif Pandas/NumPy
 │   ├── README.md              # Ringkasan pipeline Data Science & dataset master
+│   ├── DATA_DICTIONARY_DS.md  # Kamus data DS, ringkasan temuan & alasan tanpa forecasting
+│   ├── notebook/              # ANALISIS_SUMOYAKI.ipynb (55 sel EDA & validasi DATA_FINAL.xlsx)
 │   ├── src/                   # cleaning_pipeline.py
 │   ├── output/                # Hasil CSV (gitignored) & report JSON pembersihan
 │   └── tests/                 # Pytest cleaning pipeline

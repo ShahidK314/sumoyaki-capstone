@@ -26,8 +26,10 @@ py -3.13 -m pytest data-science/tests/test_cleaning_pipeline.py -v
 
 Output CSV (`data-science/output/cleaned_orders.csv`) diabaikan oleh `.gitignore`, sedangkan ringkasan metrik validasi disimpan di [output/cleaning_report.json](./output/cleaning_report.json).
 
-## Dokumen Terkait
+## Dokumen & Notebook Terkait
 
-- [docs/DATA_DICTIONARY.md](../docs/DATA_DICTIONARY.md) — Kamus data 14 kolom, definisi metrik analitik, dan aturan pengecualian `DIBATALKAN`.
+- [notebook/ANALISIS_SUMOYAKI.ipynb](./notebook/ANALISIS_SUMOYAKI.ipynb) — Notebook EDA & validasi lengkap (55 sel) terhadap `docs/DATA_FINAL.xlsx` (948 pesanan unik / 997 baris item, 904 selesai / 949 item valid, komposisi primer vs sintetis, distribusi produk/ukuran/topping, tren mingguan, repeat order, dan metode pembayaran).
+- [DATA_DICTIONARY_DS.md](./DATA_DICTIONARY_DS.md) — Kamus data tim Data Science yang selaras dengan [docs/DATA_DICTIONARY.md](../docs/DATA_DICTIONARY.md), dilengkapi ringkasan temuan deskriptif, keterbatasan data sintetis, dan alasan tidak menerapkan *time-series forecasting*.
+- [docs/DATA_DICTIONARY.md](../docs/DATA_DICTIONARY.md) — Kamus data lintas tim 14 kolom, definisi metrik analitik, dan aturan pengecualian `DIBATALKAN`.
 - [output/cleaning_report.json](./output/cleaning_report.json) — Hasil laporan pembersihan & distribusi produk/topping terbaru.
 - [backend/SUPABASE_SETUP.md](../backend/SUPABASE_SETUP.md) — Panduan koneksi PostgreSQL baca-saja (`sumoyaki_ds_readonly`) dan view bebas-PII `v_ds_order_items`.
