@@ -28,6 +28,7 @@ const ICON_PATHS = {
   logout: 'M 9 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 H 9 M 16 17 L 21 12 L 16 7 M 21 12 H 9',
   trash: 'M 4 7 H 20 M 9 7 V 4 H 15 V 7 M 6 7 L 7 20 H 17 L 18 7 M 10 11 V 16 M 14 11 V 16',
   menu: 'M 4 7 H 20 M 4 12 H 20 M 4 17 H 20',
+  box: 'M 12 3 L 20 7.5 V 16.5 L 12 21 L 4 16.5 V 7.5 Z M 12 12 L 20 7.5 M 12 12 L 4 7.5 M 12 12 V 21',
 };
 
 export function Icon({ name, size = 20, className = '', strokeWidth = 1.9 }) {

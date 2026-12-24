@@ -149,4 +149,50 @@ describe('Admin Server-Side Session Auth (API-01..03, Q-07)', () => {
     const afterLogoutOrders = await request(app).get('/api/v1/orders').set('Cookie', [cookiePair]);
     expect(afterLogoutOrders.status).toBe(401);
   });
+
+  it('mendukung login bersamaan dari 2 perangkat (cookie jar terpisah) tanpa saling menendang dan logout hanya mencabut sesi perangkat tersebut', async () => {
+    const app = setupApp();
+    const sharedWifiIp = '203.0.113.25';
+
+    // Perangkat A & Perangkat B login dengan akun Admin yang sama dari IP Wi-Fi yang sama
+    const loginA = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Forwarded-For', sharedWifiIp)
+      .send({ email: 'admin@sumoyaki.id', password: 'rahasia123' });
+    expect(loginA.status).toBe(200);
+    const cookieA = loginA.headers['set-cookie'][0].split(';')[0];
+
+    const loginB = await request(app)
+      .post('/api/v1/auth/login')
+      .set('X-Forwarded-For', sharedWifiIp)
+      .send({ email: 'admin@sumoyaki.id', password: 'rahasia123' });
+    expect(loginB.status).toBe(200);
+    const cookieB = loginB.headers['set-cookie'][0].split(';')[0];
+
+    // Setiap perangkat mendapatkan sessionId unik
+    expect(cookieA).not.toBe(cookieB);
+
+    // Keduanya tetap aktif bersamaan mengakses endpoint terproteksi
+    const [meA, meB, ordersA, ordersB] = await Promise.all([
+      request(app).get('/api/v1/auth/me').set('Cookie', [cookieA]),
+      request(app).get('/api/v1/auth/me').set('Cookie', [cookieB]),
+      request(app).get('/api/v1/orders').set('Cookie', [cookieA]),
+      request(app).get('/api/v1/orders').set('Cookie', [cookieB]),
+    ]);
+    expect(meA.status).toBe(200);
+    expect(meB.status).toBe(200);
+    expect(ordersA.status).toBe(200);
+    expect(ordersB.status).toBe(200);
+
+    // Logout dari Perangkat B hanya menghapus sesi B; Perangkat A tetap aktif
+    const logoutB = await request(app).post('/api/v1/auth/logout').set('Cookie', [cookieB]);
+    expect(logoutB.status).toBe(200);
+
+    const afterLogoutB = await request(app).get('/api/v1/auth/me').set('Cookie', [cookieB]);
+    expect(afterLogoutB.status).toBe(401);
+
+    const stillActiveA = await request(app).get('/api/v1/auth/me').set('Cookie', [cookieA]);
+    expect(stillActiveA.status).toBe(200);
+    expect(stillActiveA.body.data.admin.id).toBe('admin-uuid-1');
+  });
 });

@@ -4,6 +4,7 @@ import {
   DashboardFilterBar,
   DashboardSkeleton,
   OkonomiyakiCard,
+  PackagingRecommendationCard,
   ProductPortionCard,
   ToppingRecommendationCard,
   WeeklyTrendCard,
@@ -87,6 +88,14 @@ export default function AnalyticsPage(props) {
                 toppings={dashboardData?.toppings}
                 totalOrders={summary.total_orders}
                 className="md:col-span-2 xl:col-span-2"
+              />
+
+              {/* Row 4: Rekomendasi Stok Kardus & Kemasan (full 3 cols) */}
+              <PackagingRecommendationCard
+                takoyakiSizes={takoyakiSizes}
+                okonomiyaki={okonomiyaki}
+                weeklyTrends={dashboardData?.weekly_trends}
+                className="md:col-span-2 xl:col-span-3"
               />
             </div>
           )}

@@ -72,6 +72,7 @@ export default function DashboardPage(props) {
                 okonomiyaki={okonomiyaki}
                 toppings={dashboardData?.toppings}
                 totalOrders={summary.total_orders}
+                weeklyTrends={dashboardData?.weekly_trends}
               />
             </div>
           )}

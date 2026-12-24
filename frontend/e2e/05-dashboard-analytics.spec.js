@@ -60,7 +60,7 @@ test.describe('05 - Dashboard & Analisis Permintaan (/admin)', () => {
     await expect(paymentCard).toContainText('92');
     await expect(paymentCard).toContainText('40');
 
-    // Ringkasan Produksi & Pintasan Cepat di Dashboard
+    // Ringkasan Produksi & Pintasan Cepat di Dashboard (termasuk 4 varian box & kemasan)
     const prodCard = page.getByRole('article', {
       name: /Kartu Ringkasan Produksi dan Pintasan Cepat/i,
     });
@@ -68,6 +68,18 @@ test.describe('05 - Dashboard & Analisis Permintaan (/admin)', () => {
     await expect(prodCard.getByRole('link', { name: /Analisis Lengkap/i })).toHaveAttribute(
       'href',
       '/admin/analytics'
+    );
+    const dashboardBoxSection = prodCard.getByRole('region', {
+      name: /Ringkasan Jumlah Box dan Kemasan per Ukuran/i,
+    });
+    await expect(dashboardBoxSection).toBeVisible();
+    await expect(dashboardBoxSection.getByTestId('dashboard-packaging-TAKOYAKI_5')).toContainText('40');
+    await expect(dashboardBoxSection.getByTestId('dashboard-packaging-TAKOYAKI_10')).toContainText('70');
+    await expect(dashboardBoxSection.getByTestId('dashboard-packaging-TAKOYAKI_15')).toContainText('30');
+    await expect(dashboardBoxSection.getByTestId('dashboard-packaging-OKONOMIYAKI_1')).toContainText('40');
+    await expect(dashboardBoxSection.getByRole('link', { name: /Detail stok kemasan/i })).toHaveAttribute(
+      'href',
+      '/admin/analytics#rekomendasi-stok-kemasan'
     );
 
     // TS-19: Ubah filter Bulan ke Desember (12) -> KPI berubah ke data Desember (18 aktif, 21 pembayaran)
@@ -118,6 +130,16 @@ test.describe('05 - Dashboard & Analisis Permintaan (/admin)', () => {
     await expect(
       page.getByRole('article', { name: /Kartu Proporsi Topping dan Rekomendasi Stok/i })
     ).toBeVisible();
+
+    const packagingCard = page.getByRole('article', {
+      name: /Kartu Rekomendasi Stok Kardus dan Kemasan/i,
+    });
+    await expect(packagingCard).toBeVisible();
+    await expect(packagingCard.getByTestId('packaging-card-TAKOYAKI_5')).toContainText('12');
+    await expect(packagingCard.getByTestId('packaging-card-TAKOYAKI_10')).toContainText('21');
+    await expect(packagingCard.getByTestId('packaging-card-TAKOYAKI_15')).toContainText('9');
+    await expect(packagingCard.getByTestId('packaging-card-OKONOMIYAKI_1')).toContainText('12');
+    await expect(packagingCard).toContainText('bukan prediksi time-series');
 
     const { scrollWidth, innerWidth } = await assertNoHorizontalOverflow(page);
     expect(scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
