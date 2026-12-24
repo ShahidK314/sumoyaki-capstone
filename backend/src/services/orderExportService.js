@@ -54,6 +54,19 @@ export function sanitizeCellText(value) {
   return FORMULA_PREFIX_PATTERN.test(text) ? `'${text}` : text;
 }
 
+/**
+ * Export-only display normalization of WhatsApp numbers to +62 (data in the DB is untouched):
+ * "0853..." -> "+62853...", "62853..." -> "+62853...", "+62..." unchanged, anything else as is.
+ * Only digit-only values are rewritten, so free text is never mangled.
+ */
+export function normalizeWhatsappForExport(value) {
+  if (value === null || value === undefined) return '';
+  const text = String(value).trim();
+  if (/^0\d+$/.test(text)) return `+62${text.slice(1)}`;
+  if (/^62\d+$/.test(text)) return `+${text}`;
+  return text;
+}
+
 function getJakartaDateParts(date) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: EXPORT_TIME_ZONE,
@@ -105,7 +118,7 @@ function buildRow(order, item) {
     textCell(order.order_code),
     dateCell(timestampToJakartaSerial(order.created_at)),
     textCell(order.customer_name),
-    textCell(order.customer_whatsapp),
+    textCell(normalizeWhatsappForExport(order.customer_whatsapp)),
     dateCell(calendarDateToSerial(order.fulfillment_date)),
     textCell(STATUS_LABELS[order.status] || order.status),
     textCell(PAYMENT_LABELS[order.payment_status] || order.payment_status),

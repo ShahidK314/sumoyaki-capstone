@@ -6,6 +6,7 @@ import {
   EXPORT_COLUMNS,
   buildExportFilename,
   calendarDateToSerial,
+  normalizeWhatsappForExport,
   sanitizeCellText,
   timestampToJakartaSerial,
 } from '../services/orderExportService.js';
@@ -317,5 +318,55 @@ describe('orderExportService helpers', () => {
   it('membuat nama file dari tanggal Asia/Jakarta', () => {
     expect(buildExportFilename(new Date('2026-12-24T18:00:00.000Z'))).toBe('sumoyaki-pesanan-20261225.xlsx');
     expect(buildExportFilename(new Date('2026-12-24T09:00:00.000Z'))).toBe('sumoyaki-pesanan-20261224.xlsx');
+  });
+});
+
+describe('Normalisasi No WhatsApp ke format +62 saat export', () => {
+  // Synthetic numbers only.
+  const waOrders = [
+    { phone: '085300001107', expected: '+6285300001107' },
+    { phone: '6285300002208', expected: '+6285300002208' },
+    { phone: '+6285300003309', expected: '+6285300003309' },
+  ].map(({ phone }, idx) => ({
+    id: `wa-${idx}`,
+    order_code: `SMY-90${idx}`,
+    customer_name: `Pelanggan Sintetis ${idx}`,
+    customer_whatsapp: phone,
+    status: 'DIPROSES',
+    payment_status: 'BELUM_DIBAYAR',
+    fulfillment_date: new Date('2026-08-12T00:00:00.000Z'),
+    source: 'MANUAL',
+    created_at: new Date('2026-08-10T03:00:00.000Z'),
+    items: [{ product_type: 'TAKOYAKI', box_quantity: 1, pieces_per_box: 5, topping_option: 'KEJU' }],
+  }));
+
+  it('menyeragamkan awalan 0, 62, dan +62 menjadi +62 sebagai sel teks tanpa apostrof', async () => {
+    const app = createApp({ db: createExportDb(waOrders), requireAdmin: allowAdmin });
+    const res = await getExport(app);
+    const { sheet } = readSheet(res.body);
+    const waCol = col('No WhatsApp');
+
+    const expected = ['+6285300001107', '+6285300002208', '+6285300003309'];
+    expected.forEach((value, idx) => {
+      const cell = sheet[`${waCol}${idx + 2}`];
+      expect(cell.t).toBe('s');
+      expect(cell.v).toBe(value);
+      expect(cell.f).toBeUndefined();
+    });
+  });
+
+  it('normalizeWhatsappForExport hanya mengubah format 0 dan 62, format lain dibiarkan', () => {
+    expect(normalizeWhatsappForExport('085300001107')).toBe('+6285300001107');
+    expect(normalizeWhatsappForExport('6285300001107')).toBe('+6285300001107');
+    expect(normalizeWhatsappForExport('+6285300001107')).toBe('+6285300001107');
+    expect(normalizeWhatsappForExport('+6591234567')).toBe('+6591234567');
+    expect(normalizeWhatsappForExport('0853-0000-1107')).toBe('0853-0000-1107');
+    expect(normalizeWhatsappForExport('tidak ada')).toBe('tidak ada');
+    expect(normalizeWhatsappForExport(null)).toBe('');
+  });
+
+  it('format lain yang berbahaya tetap disanitasi sebagai formula', () => {
+    expect(sanitizeCellText(normalizeWhatsappForExport('=1+1'))).toBe("'=1+1");
+    expect(sanitizeCellText(normalizeWhatsappForExport('085300001107'))).toBe('+6285300001107');
   });
 });
