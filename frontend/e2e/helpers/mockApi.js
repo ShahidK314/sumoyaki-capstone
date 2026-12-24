@@ -329,7 +329,7 @@ export async function mockDashboardApi(page, { onRequest } = {}) {
   });
 }
 
-export async function mockOrdersApi(page) {
+export async function mockOrdersApi(page, { onExport = null, exportDelayMs = 0 } = {}) {
   const ordersStore = [
     {
       id: 'ord-e2e-1',
@@ -400,6 +400,25 @@ export async function mockOrdersApi(page) {
     const method = req.method();
     const url = new URL(req.url());
     const pathname = url.pathname;
+
+    // Export Excel: GET /api/v1/orders/export
+    if (pathname.endsWith('/api/v1/orders/export') && method === 'GET') {
+      const params = Object.fromEntries(url.searchParams.entries());
+      onExport?.(params);
+      if (exportDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, exportDelayMs));
+      }
+      await route.fulfill({
+        status: 200,
+        headers: {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition': 'attachment; filename="sumoyaki-pesanan-20261224.xlsx"',
+          'Access-Control-Expose-Headers': 'Content-Disposition',
+        },
+        body: Buffer.from('PK\x03\x04sumoyaki-mock-xlsx'),
+      });
+      return;
+    }
 
     // Collection: GET /api/v1/orders or POST /api/v1/orders
     if (pathname.endsWith('/api/v1/orders')) {

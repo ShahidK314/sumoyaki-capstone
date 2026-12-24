@@ -159,6 +159,27 @@ describe('Helper Rekomendasi Stok Kardus & Kemasan (+15% cadangan)', () => {
     expect(byKey.OKONOMIYAKI_1.recommendedPerWeek).toBe(6);
   });
 
+  it('tidak memasukkan minggu dengan 0 pesanan aktif ke dalam pembagi activeWeeks', () => {
+    const result = calculatePackagingStock({
+      takoyakiSizes: [
+        { label: 'Kecil', pieces_per_box: 5, order_count: 10, box_quantity: 20, qty_pcs: 100 },
+      ],
+      okonomiyaki: { label: 'Okonomiyaki', pieces_per_box: 1, order_count: 0, box_quantity: 0, qty_pcs: 0 },
+      weeklyTrends: [
+        { week_label: 'Mgg 1', order_count: 0 },
+        { week_label: 'Mgg 2', order_count: 6 },
+        { week_label: 'Mgg 3', order_count: 4 },
+        { week_label: 'Mgg 4', order_count: 0 },
+      ],
+    });
+
+    expect(result.activeWeeks).toBe(2);
+    const kecil = result.items.find((i) => i.key === 'TAKOYAKI_5');
+    // 20 / 2 = 10 -> * 1.15 = 11.5 -> ceil = 12
+    expect(kecil.avgBoxPerWeek).toBe(10);
+    expect(kecil.recommendedPerWeek).toBe(12);
+  });
+
   it('menangani periode kosong atau seluruh pesanan DIBATALKAN tanpa NaN maupun Infinity', () => {
     const result = calculatePackagingStock({
       takoyakiSizes: [],
@@ -193,6 +214,7 @@ describe('Rendering 4 Varian Kemasan di Dashboard & Analisis', () => {
       name: 'Ringkasan Jumlah Box dan Kemasan per Ukuran',
     });
     expect(boxSection).toBeInTheDocument();
+    expect(within(boxSection).getByText(/11 minggu aktif/i)).toBeInTheDocument();
 
     expect(within(boxSection).getByRole('link', { name: /Detail stok kemasan/i })).toHaveAttribute(
       'href',
@@ -203,6 +225,7 @@ describe('Rendering 4 Varian Kemasan di Dashboard & Analisis', () => {
     expect(within(kecil).getByText('Takoyaki Kecil')).toBeInTheDocument();
     expect(within(kecil).getByText('5 pcs')).toBeInTheDocument();
     expect(within(kecil).getByText('262')).toBeInTheDocument();
+    expect(within(kecil).getByText('19% total box')).toBeInTheDocument();
     expect(within(kecil).getByText('28 kardus')).toBeInTheDocument();
 
     const sedang = within(boxSection).getByTestId('dashboard-packaging-TAKOYAKI_10');

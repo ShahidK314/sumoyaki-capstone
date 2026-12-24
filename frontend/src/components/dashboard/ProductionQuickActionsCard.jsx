@@ -254,6 +254,7 @@ export default function ProductionQuickActionsCard({
             </h3>
             <p className="text-[12px] text-[#6F5A4A] mt-0.5">
               Box aktif dan estimasi kardus/minggu (+{packaging.bufferPct}% cadangan) untuk 4 varian kemasan
+              {packaging.hasActiveData ? ` · ${formatInt(packaging.activeWeeks)} minggu aktif` : ''}
             </p>
           </div>
           <Link
@@ -304,15 +305,15 @@ export default function ProductionQuickActionsCard({
                 </div>
 
                 <div>
-                  <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex items-baseline justify-between gap-2 flex-wrap">
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-heading text-[24px] font-semibold leading-none text-[#2B1A10] tabular-nums">
                         {formatInt(item.totalBox)}
                       </span>
                       <span className="text-[12px] font-semibold text-[#6F5A4A]">box</span>
                     </div>
-                    <span className="text-[11px] font-bold text-[#6F5A4A] tabular-nums">
-                      {item.boxSharePct}%
+                    <span className="text-[11px] font-bold text-[#6F5A4A] tabular-nums whitespace-nowrap">
+                      {item.boxSharePct}% total box
                     </span>
                   </div>
                   <p className="text-[11px] text-[#6F5A4A] tabular-nums mt-1">

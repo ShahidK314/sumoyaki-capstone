@@ -121,4 +121,58 @@ test.describe('02 - Pencatatan Pesanan Manual, Pencarian/Filter, Edit & Status T
     await expect(paymentCard).toContainText('Lunas');
     await expect(page.getByText(/Status Final · Tidak Dapat Diubah/i)).toBeVisible();
   });
+
+  test('TS-EXPORT: Tombol Export Excel di /admin/orders mengikuti filter aktif, menampilkan loading/disabled, mengunduh .xlsx tanpa harga, dan rapi di viewport sempit', async ({ page }) => {
+    const exportCalls = [];
+    await mockOrdersApi(page, {
+      onExport: (params) => exportCalls.push(params),
+      exportDelayMs: 250,
+    });
+
+    await page.goto('/admin/orders');
+
+    const exportBtn = page.getByRole('button', { name: /Export Excel/i });
+    await expect(exportBtn).toBeVisible();
+
+    const pageText = await page.locator('main').innerText();
+    expect(pageText).not.toMatch(/\bRp\s?\d|price_per_box|total_price/i);
+
+    // Terapkan filter aktif sebelum klik Export Excel
+    await page.getByLabel(/Filter status pesanan/i).selectOption('SELESAI');
+    await page.getByLabel(/Filter status pembayaran/i).selectOption('LUNAS');
+    await page.getByLabel(/Cari nama pelanggan atau kode pesanan/i).fill('Budi');
+    await expect(page.getByText('SMY-20261205-T7B2LD')).toBeVisible();
+
+    const downloadPromise = page.waitForEvent('download');
+    await exportBtn.click();
+
+    // State loading & disabled saat menyiapkan file
+    const busyBtn = page.getByRole('button', { name: /Menyiapkan file/i });
+    await expect(busyBtn).toBeDisabled();
+    await expect(busyBtn).toHaveAttribute('aria-busy', 'true');
+
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('sumoyaki-pesanan-20261224.xlsx');
+    expect(exportCalls).toHaveLength(1);
+    expect(exportCalls[0]).toEqual({
+      q: 'Budi',
+      status: 'SELESAI',
+      payment_status: 'LUNAS',
+      sort: 'created_at:desc',
+    });
+
+    // Kembali aktif setelah selesai
+    await expect(page.getByRole('button', { name: /Export Excel/i })).toBeEnabled();
+
+    // Cek responsif tombol Export Excel pada viewport sempit 360x800 dan 390x844
+    for (const vp of [
+      { width: 360, height: 800 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(vp);
+      await expect(page.getByRole('button', { name: /Export Excel/i })).toBeVisible();
+      const { scrollWidth, innerWidth } = await assertNoHorizontalOverflow(page);
+      expect(scrollWidth).toBeLessThanOrEqual(innerWidth + 1);
+    }
+  });
 });

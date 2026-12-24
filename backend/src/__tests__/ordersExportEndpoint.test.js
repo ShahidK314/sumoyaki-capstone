@@ -3,9 +3,11 @@ import request from 'supertest';
 import XLSX from 'xlsx';
 import { createApp } from '../app.js';
 import {
+  DEFAULT_EXPORT_MAX_ROWS,
   EXPORT_COLUMNS,
   buildExportFilename,
   calendarDateToSerial,
+  getExportMaxRows,
   normalizeWhatsappForExport,
   sanitizeCellText,
   timestampToJakartaSerial,
@@ -292,16 +294,142 @@ describe('GET /api/v1/orders/export — Export Excel daftar pesanan', () => {
     expect(res.status).toBe(503);
     expect(JSON.stringify(res.body)).not.toContain('Pelanggan Uji Satu');
   });
+
+  it('menghasilkan file xlsx valid dengan hanya 1 baris header saat hasil filter kosong (0 pesanan)', async () => {
+    const app = createApp({ db: createExportDb([]), requireAdmin: allowAdmin });
+    const res = await getExport(app, { status: 'SELESAI' });
+
+    expect(res.status).toBe(200);
+    const { workbook, sheet } = readSheet(res.body);
+    const rows = sheetRows(sheet);
+    expect(workbook.SheetNames).toEqual(['Pesanan']);
+    expect(rows).toEqual([EXPORT_COLUMNS]);
+  });
+
+  it('tetap menulis 1 baris dengan kolom item kosong untuk pesanan tanpa item (items: [])', async () => {
+    const noItemOrder = {
+      id: 'ord-empty-items',
+      order_code: 'SMY-20260815-EMPTY1',
+      customer_name: 'Pelanggan Tanpa Item',
+      customer_whatsapp: '0853-0000-1107',
+      status: 'DIPROSES',
+      payment_status: 'BELUM_DIBAYAR',
+      fulfillment_date: new Date('2026-08-16T00:00:00.000Z'),
+      source: 'MANUAL',
+      created_at: new Date('2026-08-15T10:00:00.000Z'),
+      items: [],
+    };
+    const app = createApp({ db: createExportDb([noItemOrder]), requireAdmin: allowAdmin });
+    const res = await getExport(app);
+
+    expect(res.status).toBe(200);
+    const { sheet } = readSheet(res.body);
+    const rows = sheetRows(sheet);
+    expect(rows).toHaveLength(2);
+    expect(rows[1][0]).toBe('SMY-20260815-EMPTY1');
+    expect(rows[1][3]).toBe('+6285300001107');
+    expect(rows[1].slice(7, 12)).toEqual(['', '', '', '', '']);
+  });
+
+  it('mengekspos header CORS Access-Control-Expose-Headers: Content-Disposition untuk Origin yang diizinkan', async () => {
+    const app = createApp({ db: createExportDb(), requireAdmin: allowAdmin });
+    const res = await request(app)
+      .get('/api/v1/orders/export')
+      .set('Origin', 'http://localhost:5173')
+      .buffer(true)
+      .parse(binaryParser);
+
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+    expect(res.headers['access-control-expose-headers']).toContain('Content-Disposition');
+    expect(res.headers['content-disposition']).toMatch(
+      /^attachment; filename="sumoyaki-pesanan-\d{8}\.xlsx"$/
+    );
+  });
+
+  it('smoke-test membaca ulang buffer .xlsx: sheet Pesanan, 13 kolom tanpa harga, tipe sel angka/teks/tanggal WIB, normalisasi WA +62, label Dibatalkan, dan sanitasi formula berspasi/newline', async () => {
+    const smokeOrders = [
+      {
+        id: 'smoke-1',
+        order_code: 'SMY-20260810-SMK001',
+        customer_name: ' =CMD("calc")',
+        customer_whatsapp: '0853-0000-1107',
+        status: 'DIPROSES',
+        payment_status: 'LUNAS',
+        fulfillment_date: new Date('2026-08-12T00:00:00.000Z'),
+        source: 'MANUAL',
+        // 17:30 UTC 9 Agu = 00:30 WIB 10 Agu
+        created_at: new Date('2026-08-09T17:30:00.000Z'),
+        items: [{ product_type: 'TAKOYAKI', box_quantity: 3, pieces_per_box: 10, topping_option: 'OCTOPUS' }],
+      },
+      {
+        id: 'smoke-2',
+        order_code: 'SMY-20260810-SMK002',
+        customer_name: '\n=1+1',
+        customer_whatsapp: '+62 853 0000 1107',
+        status: 'DIBATALKAN',
+        payment_status: 'BELUM_DIBAYAR',
+        fulfillment_date: new Date('2026-08-13T00:00:00.000Z'),
+        source: 'AI',
+        created_at: new Date('2026-08-10T04:00:00.000Z'),
+        items: [{ product_type: 'OKONOMIYAKI', box_quantity: 2, pieces_per_box: 1, topping_option: 'CAMPUR' }],
+      },
+    ];
+
+    const app = createApp({ db: createExportDb(smokeOrders), requireAdmin: allowAdmin });
+    const res = await getExport(app);
+    expect(res.status).toBe(200);
+
+    const { workbook, sheet } = readSheet(res.body);
+    const rows = sheetRows(sheet);
+
+    expect(workbook.SheetNames).toEqual(['Pesanan']);
+    expect(rows[0]).toEqual(EXPORT_COLUMNS);
+    expect(rows[0]).toHaveLength(13);
+    expect(JSON.stringify(rows)).not.toMatch(/harga|price|rp\b|total_price|price_per_box/i);
+
+    // Baris 1: angka, tanggal WIB dd/mm/yyyy, WA +62 string tanpa formula, nama disanitasi
+    expect(sheet[`${col('Nama Pelanggan')}2`].v).toBe(`' =CMD("calc")`);
+    expect(sheet[`${col('Nama Pelanggan')}2`].f).toBeUndefined();
+    expect(sheet[`${col('No WhatsApp')}2`].t).toBe('s');
+    expect(sheet[`${col('No WhatsApp')}2`].v).toBe('+6285300001107');
+    expect(sheet[`${col('No WhatsApp')}2`].f).toBeUndefined();
+    expect(sheet[`${col('Tanggal Dicatat')}2`].z).toBe('dd/mm/yyyy');
+    expect(sheet[`${col('Tanggal Dicatat')}2`].w).toBe('10/08/2026');
+    for (const numCol of ['Isi per Box', 'Jumlah Box', 'Total Pcs']) {
+      expect(sheet[`${col(numCol)}2`].t).toBe('n');
+    }
+    expect(rows[1].slice(8, 11)).toEqual([10, 3, 30]);
+
+    // Baris 2: newline formula disanitasi, WA +62 berspasi dinormalisasi, label Dibatalkan
+    expect(sheet[`${col('Nama Pelanggan')}3`].v).toBe("'\n=1+1");
+    expect(sheet[`${col('Nama Pelanggan')}3`].f).toBeUndefined();
+    expect(sheet[`${col('No WhatsApp')}3`].t).toBe('s');
+    expect(sheet[`${col('No WhatsApp')}3`].v).toBe('+6285300001107');
+    expect(sheet[`${col('No WhatsApp')}3`].f).toBeUndefined();
+    expect(sheet[`${col('Status Pesanan')}3`].v).toBe('Dibatalkan');
+  });
 });
 
 describe('orderExportService helpers', () => {
-  it('sanitizeCellText memberi awalan apostrof hanya pada teks berbahaya', () => {
+  it('getExportMaxRows memakai fallback default 5000 saat env belum diatur atau tidak valid', () => {
+    expect(DEFAULT_EXPORT_MAX_ROWS).toBe(5000);
+    expect(getExportMaxRows({})).toBe(5000);
+    expect(getExportMaxRows({ ORDER_EXPORT_MAX_ROWS: '' })).toBe(5000);
+    expect(getExportMaxRows({ ORDER_EXPORT_MAX_ROWS: '0' })).toBe(5000);
+    expect(getExportMaxRows({ ORDER_EXPORT_MAX_ROWS: '2500' })).toBe(2500);
+  });
+
+  it('sanitizeCellText memberi awalan apostrof pada teks berbahaya termasuk spasi/newline di depan', () => {
     expect(sanitizeCellText('=1+1')).toBe("'=1+1");
     expect(sanitizeCellText('+SUM(A1)')).toBe("'+SUM(A1)");
     expect(sanitizeCellText('-2')).toBe("'-2");
     expect(sanitizeCellText('@x')).toBe("'@x");
     expect(sanitizeCellText('\tx')).toBe("'\tx");
     expect(sanitizeCellText('\rx')).toBe("'\rx");
+    expect(sanitizeCellText(' =CMD("calc")')).toBe(`' =CMD("calc")`);
+    expect(sanitizeCellText('\n=1+1')).toBe("'\n=1+1");
+    expect(sanitizeCellText('  +SUM(A1)')).toBe("'  +SUM(A1)");
     expect(sanitizeCellText('+6281234567890')).toBe('+6281234567890');
     expect(sanitizeCellText('Budi')).toBe('Budi');
     expect(sanitizeCellText(null)).toBe('');
@@ -355,13 +483,16 @@ describe('Normalisasi No WhatsApp ke format +62 saat export', () => {
     });
   });
 
-  it('normalizeWhatsappForExport hanya mengubah format 0 dan 62, format lain dibiarkan', () => {
+  it('normalizeWhatsappForExport menyeragamkan nomor Indonesia termasuk spasi/strip ke +62, dan fallback ke teks asli bila tidak valid', () => {
     expect(normalizeWhatsappForExport('085300001107')).toBe('+6285300001107');
     expect(normalizeWhatsappForExport('6285300001107')).toBe('+6285300001107');
     expect(normalizeWhatsappForExport('+6285300001107')).toBe('+6285300001107');
+    expect(normalizeWhatsappForExport('0853-0000-1107')).toBe('+6285300001107');
+    expect(normalizeWhatsappForExport('+62 853 0000 1107')).toBe('+6285300001107');
+    expect(normalizeWhatsappForExport('620853-0000-1107')).toBe('+6285300001107');
     expect(normalizeWhatsappForExport('+6591234567')).toBe('+6591234567');
-    expect(normalizeWhatsappForExport('0853-0000-1107')).toBe('0853-0000-1107');
     expect(normalizeWhatsappForExport('tidak ada')).toBe('tidak ada');
+    expect(normalizeWhatsappForExport('   ')).toBe('');
     expect(normalizeWhatsappForExport(null)).toBe('');
   });
 

@@ -1,5 +1,6 @@
 import XLSX from 'xlsx';
 import { AppError } from '../utils/appError.js';
+import { isValidIndonesianWhatsapp, normalizeWhatsappNumber } from '../utils/whatsapp.js';
 import { buildOrdersWhere, isDatabaseUnavailableError, ServiceUnavailableError } from './orderService.js';
 
 export const EXPORT_SHEET_NAME = 'Pesanan';
@@ -33,7 +34,7 @@ const PRODUCT_LABELS = { TAKOYAKI: 'Takoyaki', OKONOMIYAKI: 'Okonomiyaki' };
 const TOPPING_LABELS = { OCTOPUS: 'Octopus', KEJU: 'Keju', CAMPUR: 'Campur' };
 const SOURCE_LABELS = { MANUAL: 'Manual', AI: 'AI' };
 
-const FORMULA_PREFIX_PATTERN = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX_PATTERN = /^\s*[=+\-@\t\r\n]/;
 const SAFE_PHONE_PATTERN = /^\+\d{8,15}$/;
 const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
 const MS_PER_DAY = 86400000;
@@ -44,8 +45,9 @@ export function getExportMaxRows(env = process.env) {
 }
 
 /**
- * Prevent spreadsheet formula injection: text starting with = + - @ TAB CR gets a leading
- * apostrophe. A pure validated phone number (+628...) can never be a formula, so it is kept as is.
+ * Prevent spreadsheet formula injection: text starting with = + - @ TAB CR LF (even after
+ * leading whitespace) gets a leading apostrophe. A pure validated phone number (+628...)
+ * can never be a formula, so it is kept as is in a string cell (t: 's').
  */
 export function sanitizeCellText(value) {
   if (value === null || value === undefined) return '';
@@ -55,15 +57,18 @@ export function sanitizeCellText(value) {
 }
 
 /**
- * Export-only display normalization of WhatsApp numbers to +62 (data in the DB is untouched):
- * "0853..." -> "+62853...", "62853..." -> "+62853...", "+62..." unchanged, anything else as is.
- * Only digit-only values are rewritten, so free text is never mangled.
+ * Export-only display normalization of Indonesian WhatsApp numbers to +62 (data in the DB is untouched):
+ * reuses whatsapp.js so "0853...", "0853-0000-1107", "62853...", "+62 853..." all become "+62853...".
+ * Invalid, non-Indonesian, or free-text values fall back to the trimmed original text.
  */
 export function normalizeWhatsappForExport(value) {
   if (value === null || value === undefined) return '';
   const text = String(value).trim();
-  if (/^0\d+$/.test(text)) return `+62${text.slice(1)}`;
-  if (/^62\d+$/.test(text)) return `+${text}`;
+  if (!text) return '';
+  const normalized = normalizeWhatsappNumber(text);
+  if (isValidIndonesianWhatsapp(normalized)) {
+    return normalized;
+  }
   return text;
 }
 
