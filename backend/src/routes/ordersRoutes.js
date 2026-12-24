@@ -18,6 +18,7 @@ import {
   updateOrderStatus,
   updatePaymentStatus,
 } from '../services/orderService.js';
+import { EXPORT_CONTENT_TYPE, exportOrdersToExcel } from '../services/orderExportService.js';
 
 export function createOrdersRouter({ db, requireAdmin }) {
   const router = Router();
@@ -28,6 +29,20 @@ export function createOrdersRouter({ db, requireAdmin }) {
     try {
       const result = await listOrders(db, req.query);
       return res.status(200).json(result);
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  // GET /api/v1/orders/export — Excel export with the same filters as API-05.
+  // Registered before /:orderId so "export" is never treated as an order identifier.
+  router.get('/export', authGuard, validateRequest({ query: listOrdersQuerySchema }), async (req, res, next) => {
+    try {
+      const { buffer, filename } = await exportOrdersToExcel(db, req.query);
+      res.setHeader('Content-Type', EXPORT_CONTENT_TYPE);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', buffer.length);
+      return res.status(200).end(buffer);
     } catch (err) {
       return next(err);
     }

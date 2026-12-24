@@ -181,6 +181,50 @@ export function buildOpenApiSpec() {
           },
         },
       },
+      '/orders/export': {
+        get: {
+          tags: ['Orders'],
+          summary: 'Export daftar pesanan ke Excel (.xlsx), satu baris per item, memakai filter yang sama dengan API-05',
+          description:
+            'Kolom: Kode Pesanan, Tanggal Dicatat, Nama Pelanggan, No WhatsApp, Jadwal Pemenuhan, Status Pesanan, Status Pembayaran, Produk, Isi per Box, Jumlah Box, Total Pcs, Topping, Sumber. Tanpa harga. Tanggal ditulis sebagai sel tanggal dd/mm/yyyy (Asia/Jakarta). Parameter page dan per_page diabaikan. Batas baris dari ORDER_EXPORT_MAX_ROWS (default 5000).',
+          security: [{ cookieAuth: [] }],
+          parameters: [
+            { name: 'q', in: 'query', required: false, schema: { type: 'string', maxLength: 100 } },
+            { name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ['DIPROSES', 'SELESAI', 'DIBATALKAN'] } },
+            { name: 'payment_status', in: 'query', required: false, schema: { type: 'string', enum: ['BELUM_DIBAYAR', 'LUNAS'] } },
+            { name: 'fulfillment_date_from', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+            { name: 'fulfillment_date_to', in: 'query', required: false, schema: { type: 'string', format: 'date' } },
+            {
+              name: 'sort',
+              in: 'query',
+              required: false,
+              schema: {
+                type: 'string',
+                enum: ['created_at:desc', 'created_at:asc', 'fulfillment_date:asc', 'fulfillment_date:desc'],
+                default: 'created_at:desc',
+              },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'File sumoyaki-pesanan-YYYYMMDD.xlsx (sheet "Pesanan")',
+              headers: {
+                'Content-Disposition': {
+                  schema: { type: 'string', example: 'attachment; filename="sumoyaki-pesanan-20261224.xlsx"' },
+                },
+              },
+              content: {
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+                  schema: { type: 'string', format: 'binary' },
+                },
+              },
+            },
+            401: { description: 'UNAUTHENTICATED' },
+            422: { description: 'VALIDATION_ERROR atau EXPORT_LIMIT_EXCEEDED' },
+            503: { description: 'SERVICE_UNAVAILABLE' },
+          },
+        },
+      },
       '/orders/{orderId}': {
         get: {
           tags: ['Orders'],

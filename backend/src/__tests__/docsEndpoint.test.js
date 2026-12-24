@@ -22,6 +22,7 @@ describe('Dokumentasi API utama Express.js (LOG-14 / FS-17)', () => {
     expect(res.body.paths).toHaveProperty('/auth/me');
     expect(res.body.paths).toHaveProperty('/auth/logout');
     expect(res.body.paths).toHaveProperty('/orders');
+    expect(res.body.paths).toHaveProperty('/orders/export');
     expect(res.body.paths).toHaveProperty('/orders/{orderId}');
     expect(res.body.paths).toHaveProperty('/orders/{orderId}/status');
     expect(res.body.paths).toHaveProperty('/orders/{orderId}/payment-status');

@@ -41,6 +41,7 @@ export function createCorsMiddleware({ allowedOrigin = process.env.CORS_ORIGIN |
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Accept,X-Request-Id');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
     }
 
     if (req.method === 'OPTIONS') {
