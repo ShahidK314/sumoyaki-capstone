@@ -6,7 +6,8 @@ import OrderSummaryBar from '../components/orders/OrderSummaryBar';
 import OrderFiltersBar from '../components/orders/OrderFiltersBar';
 import { Icon } from '../components/icons/SumoyakiIcons';
 import { MOCK_ORDERS } from '../utils/mockOrderService';
-import { fetchOrdersList } from '../api/ordersApi';
+import ExportOrdersButton from '../components/orders/ExportOrdersButton';
+import { exportOrdersExcel, fetchOrdersList } from '../api/ordersApi';
 
 const DEFAULT_USE_API = import.meta.env.MODE !== 'test';
 
@@ -65,6 +66,7 @@ export default function OrdersPage({
   orders,
   useApi = orders === undefined && DEFAULT_USE_API,
   fetchOrders = fetchOrdersList,
+  exportOrders = exportOrdersExcel,
 }) {
   const staticOrders = useMemo(
     () => (Array.isArray(orders) ? orders : MOCK_ORDERS),
@@ -141,6 +143,19 @@ export default function OrdersPage({
     [useApi, apiOrders, safeOrders, searchQuery, statusFilter, paymentFilter, dateFrom, dateTo]
   );
 
+  // Same filters as the list request (without pagination) so the file matches what is shown.
+  const exportFilters = useMemo(
+    () => ({
+      q: searchQuery.trim() || undefined,
+      status: statusFilter !== 'ALL' ? statusFilter : undefined,
+      payment_status: paymentFilter !== 'ALL' ? paymentFilter : undefined,
+      fulfillment_date_from: dateFrom || undefined,
+      fulfillment_date_to: dateTo || undefined,
+      sort: 'created_at:desc',
+    }),
+    [searchQuery, statusFilter, paymentFilter, dateFrom, dateTo]
+  );
+
   const hasSearch = searchQuery.trim().length > 0;
   const hasFilterControls =
     statusFilter !== 'ALL' || paymentFilter !== 'ALL' || Boolean(dateFrom) || Boolean(dateTo);
@@ -193,13 +208,16 @@ export default function OrdersPage({
             )}
           </div>
 
-          <Link
-            to="/admin/orders/new"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold shadow-2xs transition-colors shrink-0"
-          >
-            <Icon name="plus" size={18} />
-            <span>Tambah Pesanan</span>
-          </Link>
+          <div className="flex flex-col-reverse sm:flex-row sm:items-start gap-2 shrink-0">
+            <ExportOrdersButton filters={exportFilters} exportFn={exportOrders} />
+            <Link
+              to="/admin/orders/new"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#AE3024] hover:bg-[#8F241A] text-white text-[14px] font-bold shadow-2xs transition-colors shrink-0"
+            >
+              <Icon name="plus" size={18} />
+              <span>Tambah Pesanan</span>
+            </Link>
+          </div>
         </div>
 
         <OrderFiltersBar
