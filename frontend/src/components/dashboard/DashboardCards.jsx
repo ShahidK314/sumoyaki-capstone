@@ -8,6 +8,7 @@ import ProductPortionCard, { CardHeader, MetricProgressBar } from './ProductPort
 import OkonomiyakiCard from './OkonomiyakiCard';
 import ProductionQuickActionsCard from './ProductionQuickActionsCard';
 import ToppingRecommendationCard from './ToppingRecommendationCard';
+import PackagingRecommendationCard from './PackagingRecommendationCard';
 
 export {
   DashboardFilterBar,
@@ -17,6 +18,7 @@ export {
   OkonomiyakiCard,
   ProductionQuickActionsCard,
   ToppingRecommendationCard,
+  PackagingRecommendationCard,
 };
 
 export function DemandRecapCard({ totalOrders, byStatus = {}, products = [], toppings = [] }) {
